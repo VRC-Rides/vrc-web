@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+:root {
+  --bg: 40 33% 95%;
+  --surface: 36 28% 91%;
+  --muted: 36 20% 86%;
+  --border: 30 18% 72%;
+  --text: 182 36% 17%;
+  --textMuted: 178 18% 32%;
+  --primary: 172 36% 33%;
+  --primaryHover: 172 38% 28%;
+  --accent: 29 36% 43%;
+  --success: 145 38% 36%;
+  --warning: 34 78% 42%;
+  --danger: 8 62% 44%;
+}
+
+.dark {
+  --bg: 186 22% 10%;
+  --surface: 184 20% 14%;
+  --muted: 182 16% 19%;
+  --border: 180 14% 30%;
+  --text: 45 20% 91%;
+  --textMuted: 42 14% 70%;
+  --primary: 162 30% 54%;
+  --primaryHover: 162 30% 48%;
+  --accent: 30 35% 55%;
+  --success: 145 34% 52%;
+  --warning: 39 74% 56%;
+  --danger: 8 72% 63%;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: hsl(var(--bg));
+  color: hsl(var(--text));
+}
