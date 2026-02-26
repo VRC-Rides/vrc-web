@@ -10,13 +10,13 @@ import {
   type ReactNode,
 } from "react";
 
-import { getCurrentUser, login as loginRequest, logout as logoutRequest } from "@/lib/auth";
-import type { User } from "@/types/user";
+import { login as loginRequest, logout as logoutRequest, me as meRequest } from "@/lib/auth";
+import type { UserMe } from "@/types/user";
 
 interface AuthContextValue {
-  user: User | null;
+  user: UserMe | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  login: (email: string, password: string) => Promise<UserMe>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -24,13 +24,13 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }): JSX.Element {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserMe | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   const refreshUser = useCallback(async (): Promise<void> => {
     setLoading(true);
     try {
-      const currentUser = await getCurrentUser();
+      const currentUser = await meRequest();
       setUser(currentUser);
     } catch {
       setUser(null);
@@ -39,11 +39,11 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     }
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<User> => {
+  const login = useCallback(async (email: string, password: string): Promise<UserMe> => {
     setLoading(true);
     try {
-      await loginRequest({ email, password });
-      const currentUser = await getCurrentUser();
+      await loginRequest(email, password);
+      const currentUser = await meRequest();
       if (!currentUser) {
         throw new Error("Unable to load user profile after login.");
       }

@@ -1,9 +1,15 @@
-export type UserRole = "customer" | "host" | "host_staff" | "admin";
+export type UserRole = "admin" | "customer" | "host_staff";
 
-export interface User {
+export interface OrganizationMembership {
+  organization_id: string;
+  organization_name: string;
+  member_role: "owner" | "manager" | "staff";
+}
+
+export interface UserMe {
   id: string;
   email: string;
-  fullName: string;
   role: UserRole;
-  organizationId?: string | null;
+  country: "US" | "IN";
+  organizations: OrganizationMembership[];
 }

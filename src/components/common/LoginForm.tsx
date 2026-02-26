@@ -14,7 +14,7 @@ function getRouteForRole(role: UserRole): string {
   if (role === "admin") {
     return ROUTES.ADMIN_DASHBOARD;
   }
-  if (role === "host" || role === "host_staff") {
+  if (role === "host_staff") {
     return ROUTES.HOST_DASHBOARD;
   }
   return ROUTES.CUSTOMER_DASHBOARD;
@@ -68,6 +68,7 @@ export function LoginForm(): JSX.Element {
       ) : (
         <Muted>Sign in with your account credentials.</Muted>
       )}
+      <Muted>Remember: cookies are secure and handled by the backend.</Muted>
       <Button className="w-full" loading={loading} type="submit">
         Sign in
       </Button>

@@ -61,15 +61,21 @@ Backend requirements for cookie auth:
 - Theme selection persists via `localStorage` and respects system preference on first load
 - All primary colors are token-based CSS variables in `src/app/globals.css`
 
-## Auth Strategy (Scaffold)
+## Auth Strategy
 
 - Frontend requests use `credentials: "include"`
 - No JWT storage in localStorage
-- `src/lib/auth.ts` includes skeleton functions:
-  - `login` -> `POST /api/token/`
-  - `refreshToken` -> `POST /api/token/refresh/`
-  - `logout` -> `POST /api/logout/` (TODO: confirm backend support)
-  - `getCurrentUser` -> `GET /api/me/` (TODO: confirm response)
+- Backend cookie endpoints used by `src/lib/auth.ts`:
+  - `login` -> `POST /api/auth/login/`
+  - `refresh` -> `POST /api/auth/refresh/`
+  - `logout` -> `POST /api/auth/logout/`
+  - `me` -> `GET /api/auth/me/`
+
+Backend CORS/cookie requirements:
+
+- `CORS_ALLOW_CREDENTIALS=True`
+- include frontend origin in `CORS_ALLOWED_ORIGINS`
+- auth cookies should be configured for environment (`Secure`, `SameSite`, optional domain)
 
 ## Routes Created
 
