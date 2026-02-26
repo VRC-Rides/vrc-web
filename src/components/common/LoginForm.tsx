@@ -1,0 +1,76 @@
+"use client";
+
+import { useMemo, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Muted } from "@/components/ui/Typography";
+import { ROUTES } from "@/lib/constants";
+import { useAuth } from "@/providers/AuthProvider";
+import type { UserRole } from "@/types/user";
+
+function getRouteForRole(role: UserRole): string {
+  if (role === "admin") {
+    return ROUTES.ADMIN_DASHBOARD;
+  }
+  if (role === "host" || role === "host_staff") {
+    return ROUTES.HOST_DASHBOARD;
+  }
+  return ROUTES.CUSTOMER_DASHBOARD;
+}
+
+export function LoginForm(): JSX.Element {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { login, loading } = useAuth();
+
+  const [email, setEmail] = useState<string>("");
+  const [password, setPassword] = useState<string>("");
+  const [error, setError] = useState<string>("");
+
+  const nextPath = useMemo(() => searchParams.get("next"), [searchParams]);
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    setError("");
+
+    try {
+      const user = await login(email, password);
+      const redirectPath =
+        nextPath && nextPath.startsWith("/") ? nextPath : getRouteForRole(user.role);
+      router.replace(redirectPath);
+    } catch {
+      setError("Invalid email or password. Please try again.");
+    }
+  };
+
+  return (
+    <form className="space-y-4" onSubmit={onSubmit}>
+      <Input
+        label="Email"
+        type="email"
+        placeholder="you@example.com"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        required
+      />
+      <Input
+        label="Password"
+        type="password"
+        placeholder="********"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        required
+      />
+      {error ? (
+        <p className="text-danger text-sm">{error}</p>
+      ) : (
+        <Muted>Sign in with your account credentials.</Muted>
+      )}
+      <Button className="w-full" loading={loading} type="submit">
+        Sign in
+      </Button>
+    </form>
+  );
+}

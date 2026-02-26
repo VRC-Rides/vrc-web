@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { DashboardHeaderActions } from "@/components/layout/DashboardHeaderActions";
 import { ROUTES } from "@/lib/constants";
 
 export function DashboardLayout({ children }: { children: ReactNode }): JSX.Element {
@@ -33,7 +33,7 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
 
       <div className="flex min-h-screen flex-col">
         <header className="border-border flex h-16 items-center justify-end border-b px-4">
-          <ThemeToggle />
+          <DashboardHeaderActions />
         </header>
         <main className="flex-1 p-6">{children}</main>
       </div>

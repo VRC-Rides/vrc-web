@@ -6,31 +6,33 @@ interface LoginPayload {
   password: string;
 }
 
-interface TokenResponse {
-  access?: string;
-  refresh?: string;
+interface LoginResponse {
+  detail?: string;
 }
 
-export async function login(payload: LoginPayload): Promise<TokenResponse | null> {
-  const response = await apiPost<TokenResponse, LoginPayload>("/api/token/", payload);
-  // TODO: Production should rely on httpOnly auth cookies set by backend.
-  // If backend returns body tokens for local/dev, keep handling only in memory.
+interface RefreshResponse {
+  detail?: string;
+}
+
+interface LogoutResponse {
+  detail?: string;
+}
+
+export async function login(payload: LoginPayload): Promise<LoginResponse | null> {
+  const response = await apiPost<LoginResponse, LoginPayload>("/api/auth/login/", payload);
   return response.data;
 }
 
-export async function refreshToken(): Promise<TokenResponse | null> {
-  const response = await apiPost<TokenResponse>("/api/token/refresh/");
-  // TODO: In cookie-based auth, refresh endpoint should rotate cookies server-side.
+export async function refreshToken(): Promise<RefreshResponse | null> {
+  const response = await apiPost<RefreshResponse>("/api/auth/refresh/");
   return response.data;
 }
 
 export async function logout(): Promise<void> {
-  // TODO: Confirm backend logout endpoint and cookie clearing behavior.
-  await apiPost<unknown>("/api/logout/");
+  await apiPost<LogoutResponse>("/api/auth/logout/");
 }
 
 export async function getCurrentUser(): Promise<User | null> {
-  // TODO: Confirm `/api/me/` response shape with backend contract.
-  const response = await apiGet<User>("/api/me/");
+  const response = await apiGet<User>("/api/auth/me/");
   return response.data;
 }
