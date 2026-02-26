@@ -2,7 +2,11 @@ export const APP_NAME = "VRCRides";
 
 export const ROUTES = {
   HOME: "/",
+  VEHICLES: "/vehicles",
   LOGIN: "/login",
+  BOOKING_REQUEST: "/booking/request",
+  BOOKING_CONFIRM: "/booking/confirm",
+  BOOKING_PAYMENT: "/booking/payment",
   CUSTOMER_DASHBOARD: "/customer",
   HOST_DASHBOARD: "/host",
   ADMIN_DASHBOARD: "/admin",

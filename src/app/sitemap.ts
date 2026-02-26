@@ -1,0 +1,28 @@
+import type { MetadataRoute } from "next";
+
+import { CURATED_CITIES } from "@/lib/cities";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const staticRoutes: MetadataRoute.Sitemap = [
+    {
+      url: `${SITE_URL}/`,
+      changeFrequency: "daily",
+      priority: 1,
+    },
+    {
+      url: `${SITE_URL}/login`,
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+  ];
+
+  const cityRoutes: MetadataRoute.Sitemap = CURATED_CITIES.map((city) => ({
+    url: `${SITE_URL}/cars-in/${city}`,
+    changeFrequency: "daily",
+    priority: 0.8,
+  }));
+
+  return [...staticRoutes, ...cityRoutes];
+}
