@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { createBooking } from "@/lib/bookings";
 import { ROUTES } from "@/lib/constants";
+import type { ApiError } from "@/types/api";
 
 interface ConfirmBookingButtonProps {
   vehicleId: string;
@@ -28,6 +29,14 @@ export function ConfirmBookingButton({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function getRequestHref(): string {
+    return `${ROUTES.BOOKING_REQUEST}?vehicleId=${encodeURIComponent(
+      vehicleId,
+    )}&packageId=${encodeURIComponent(packageId)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(
+      to,
+    )}&type=${encodeURIComponent(type)}`;
+  }
+
   async function handleConfirm(): Promise<void> {
     setSubmitting(true);
     setError(null);
@@ -47,8 +56,23 @@ export function ConfirmBookingButton({
         packageId,
       )}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&type=${encodeURIComponent(type)}`;
       router.push(paymentHref);
-    } catch {
-      setError("Unable to create booking. Please login as customer and try again.");
+    } catch (unknownError) {
+      const apiError = unknownError as ApiError;
+      if (apiError?.status === 401 || apiError?.status === 403) {
+        const next = encodeURIComponent(getRequestHref());
+        router.push(`${ROUTES.LOGIN}?next=${next}`);
+        return;
+      }
+
+      const detailsMessage =
+        typeof apiError?.details === "object" && apiError?.details !== null
+          ? JSON.stringify(apiError.details)
+          : null;
+      setError(
+        apiError?.message ||
+          detailsMessage ||
+          "Unable to create booking right now. Please verify inputs and try again.",
+      );
     } finally {
       setSubmitting(false);
     }

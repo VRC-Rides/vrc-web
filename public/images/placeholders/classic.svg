@@ -1,0 +1,9 @@
+<svg width="1200" height="750" viewBox="0 0 1200 750" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="750" fill="#F3EDE4"/>
+  <rect x="60" y="60" width="1080" height="630" rx="24" fill="#D7C4A9"/>
+  <circle cx="360" cy="560" r="64" fill="#4B3A2A"/>
+  <circle cx="840" cy="560" r="64" fill="#4B3A2A"/>
+  <rect x="250" y="350" width="700" height="150" rx="30" fill="#7A5E42"/>
+  <rect x="420" y="280" width="360" height="90" rx="20" fill="#8E6D4E"/>
+  <text x="600" y="150" text-anchor="middle" fill="#4B3A2A" font-size="52" font-family="Arial, sans-serif" font-weight="700">Classic Ride</text>
+</svg>

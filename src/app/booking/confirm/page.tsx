@@ -70,7 +70,13 @@ export default async function BookingConfirmPage({
               </Text>
               <Link
                 href={
-                  vehicleId ? `${ROUTES.BOOKING_REQUEST}?vehicleId=${vehicleId}` : ROUTES.VEHICLES
+                  vehicleId
+                    ? `${ROUTES.BOOKING_REQUEST}?vehicleId=${encodeURIComponent(
+                        vehicleId,
+                      )}&packageId=${encodeURIComponent(packageId)}&from=${encodeURIComponent(
+                        from,
+                      )}&to=${encodeURIComponent(to)}&type=${encodeURIComponent(type)}`
+                    : ROUTES.VEHICLES
                 }
               >
                 <Button>Back to request form</Button>

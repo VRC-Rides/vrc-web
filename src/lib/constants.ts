@@ -8,8 +8,11 @@ export const ROUTES = {
   BOOKING_CONFIRM: "/booking/confirm",
   BOOKING_PAYMENT: "/booking/payment",
   CUSTOMER_DASHBOARD: "/customer",
+  CUSTOMER_BOOKINGS: "/customer/bookings",
   HOST_DASHBOARD: "/host",
+  HOST_BOOKINGS: "/host/bookings",
   ADMIN_DASHBOARD: "/admin",
+  ADMIN_BOOKINGS: "/admin/bookings",
 } as const;
 
 export const AUTH_COOKIE_NAME = "access";

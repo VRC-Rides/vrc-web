@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Badge } from "@/components/ui/Badge";
@@ -32,9 +33,16 @@ export default async function BookingPaymentPage({
 }: BookingPaymentPageProps): Promise<JSX.Element> {
   const params = await searchParams;
   const bookingId = firstValue(params.bookingId);
+
+  if (bookingId) {
+    redirect(`/customer/bookings/${encodeURIComponent(bookingId)}`);
+  }
+
   const vehicleId = firstValue(params.vehicleId);
+  const packageId = firstValue(params.packageId);
   const from = firstValue(params.from);
   const to = firstValue(params.to);
+  const type = firstValue(params.type) || "any";
   const vehicle = vehicleId ? await getVehicleById(vehicleId) : null;
 
   if (!vehicle) {
@@ -106,7 +114,9 @@ export default async function BookingPaymentPage({
                 <Link
                   href={`${ROUTES.BOOKING_CONFIRM}?vehicleId=${encodeURIComponent(
                     vehicle.id,
-                  )}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`}
+                  )}&packageId=${encodeURIComponent(packageId)}&from=${encodeURIComponent(
+                    from,
+                  )}&to=${encodeURIComponent(to)}&type=${encodeURIComponent(type)}`}
                 >
                   <Button variant="secondary" className="w-full">
                     Back to confirmation

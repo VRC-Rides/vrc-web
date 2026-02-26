@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import Image from "next/image";
 
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Badge } from "@/components/ui/Badge";
@@ -9,6 +10,7 @@ import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { H1, H2, Muted, Text } from "@/components/ui/Typography";
 import { ROUTES } from "@/lib/constants";
+import { getVehiclePlaceholderImage } from "@/lib/vehicle-media";
 import { getVehicleById } from "@/lib/vehicles";
 
 interface VehicleDetailsPageProps {
@@ -76,6 +78,7 @@ export default async function VehicleDetailsPage({
   const tags = [vehicle.category, vehicle.capacity ? `${vehicle.capacity} seats` : null].filter(
     Boolean,
   ) as string[];
+  const imageSrc = getVehiclePlaceholderImage(vehicle.category);
 
   return (
     <PublicLayout>
@@ -84,10 +87,13 @@ export default async function VehicleDetailsPage({
           <div className="lg:col-span-3">
             <Card className="space-y-4 p-4 sm:p-6">
               <div className="bg-muted border-border relative aspect-[16/10] overflow-hidden rounded-lg border">
-                <div className="from-muted to-surface absolute inset-0 bg-gradient-to-br" />
-                <div className="text-textMuted absolute inset-0 flex items-center justify-center text-xs font-semibold tracking-widest uppercase">
-                  Vehicle Preview
-                </div>
+                <Image
+                  src={imageSrc}
+                  alt={title}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 1024px) 100vw, 60vw"
+                />
               </div>
 
               <div className="space-y-2">

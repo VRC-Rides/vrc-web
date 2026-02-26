@@ -15,13 +15,13 @@ export function Navbar(): JSX.Element {
         <nav className="flex items-center gap-2">
           <Link
             href={ROUTES.VEHICLES}
-            className="text-text hover:bg-muted rounded-md px-3 py-2 text-sm"
+            className="text-text hover:bg-primary/10 hover:text-primary rounded-md px-3 py-2 text-sm transition-colors"
           >
             Browse
           </Link>
           <Link
             href={ROUTES.LOGIN}
-            className="text-text hover:bg-muted rounded-md px-3 py-2 text-sm"
+            className="text-text hover:bg-primary/10 hover:text-primary rounded-md px-3 py-2 text-sm transition-colors"
           >
             Login
           </Link>

@@ -25,7 +25,7 @@ const config: Config = {
         xl: "1rem",
       },
       boxShadow: {
-        card: "0 8px 20px -12px hsl(var(--text) / 0.3)",
+        card: "0 4px 16px -4px hsl(var(--text) / 0.12), 0 2px 6px -2px hsl(var(--text) / 0.08)",
       },
     },
   },

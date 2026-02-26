@@ -1,33 +1,34 @@
 @import "tailwindcss";
 
+/* Vintage palette: creamy yellow #F9F9E5, sage #B4C9AD, teal #46918E, slate #40585C, terracotta #8A605A */
 :root {
-  --bg: 40 33% 95%;
-  --surface: 36 28% 91%;
-  --muted: 36 20% 86%;
-  --border: 30 18% 72%;
-  --text: 182 36% 17%;
-  --textMuted: 178 18% 32%;
-  --primary: 172 36% 33%;
-  --primaryHover: 172 38% 28%;
-  --accent: 29 36% 43%;
-  --success: 145 38% 36%;
-  --warning: 34 78% 42%;
-  --danger: 8 62% 44%;
+  --bg: 60 62% 94%;
+  --surface: 104 22% 73%;
+  --muted: 104 18% 68%;
+  --border: 104 15% 62%;
+  --text: 191 18% 31%;
+  --textMuted: 191 12% 40%;
+  --primary: 177 35% 42%;
+  --primaryHover: 177 38% 35%;
+  --accent: 9 21% 45%;
+  --success: 177 32% 38%;
+  --warning: 9 25% 48%;
+  --danger: 5 32% 42%;
 }
 
 .dark {
-  --bg: 186 22% 10%;
-  --surface: 184 20% 14%;
-  --muted: 182 16% 19%;
-  --border: 180 14% 30%;
-  --text: 45 20% 91%;
-  --textMuted: 42 14% 70%;
-  --primary: 162 30% 54%;
-  --primaryHover: 162 30% 48%;
-  --accent: 30 35% 55%;
-  --success: 145 34% 52%;
-  --warning: 39 74% 56%;
-  --danger: 8 72% 63%;
+  --bg: 191 22% 12%;
+  --surface: 191 18% 18%;
+  --muted: 191 14% 24%;
+  --border: 191 12% 30%;
+  --text: 60 20% 92%;
+  --textMuted: 104 15% 72%;
+  --primary: 177 35% 48%;
+  --primaryHover: 177 38% 55%;
+  --accent: 9 25% 55%;
+  --success: 177 34% 52%;
+  --warning: 9 30% 58%;
+  --danger: 5 40% 55%;
 }
 
 * {
