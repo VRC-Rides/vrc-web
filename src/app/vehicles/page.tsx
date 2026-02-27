@@ -6,6 +6,7 @@ import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Section } from "@/components/ui/Section";
 import { H1, H2, Muted, Text } from "@/components/ui/Typography";
@@ -13,7 +14,7 @@ import { ROUTES } from "@/lib/constants";
 import { listVehicles, toVehicleCardVM } from "@/lib/vehicles";
 
 export const metadata: Metadata = {
-  title: "Browse Vehicles | VRCRides",
+  title: "Browse Vehicles",
   description: "Search vintage, retro, and classic rides across supported cities.",
 };
 
@@ -161,12 +162,10 @@ export default async function VehiclesSearchPage({
                 ))}
               </div>
             ) : (
-              <Card className="space-y-3 text-center">
-                <Text>No vehicles match these filters yet.</Text>
-                <Link href={ROUTES.VEHICLES}>
-                  <Button variant="secondary">Clear filters</Button>
-                </Link>
-              </Card>
+              <EmptyState
+                message="No vehicles match these filters yet. Try a different city or type."
+                action={{ label: "Clear filters", href: ROUTES.VEHICLES }}
+              />
             )}
 
             {totalResults > 0 ? (

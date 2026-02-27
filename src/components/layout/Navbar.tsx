@@ -1,33 +1,144 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useCallback, useState } from "react";
 
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Container } from "@/components/ui/Container";
 import { APP_NAME, ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+
+const NAV_LINKS = [
+  { href: ROUTES.VEHICLES, label: "Browse" },
+  { href: ROUTES.SIGNUP, label: "Sign up" },
+  { href: ROUTES.LOGIN, label: "Login" },
+] as const;
+
+function NavLink({
+  href,
+  label,
+  isActive,
+  className,
+}: {
+  href: string;
+  label: string;
+  isActive: boolean;
+  className?: string;
+}): JSX.Element {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "text-text hover:bg-primary/10 hover:text-primary flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 py-2 text-sm transition-colors",
+        isActive && "text-primary font-semibold",
+        className,
+      )}
+    >
+      {label}
+    </Link>
+  );
+}
 
 export function Navbar(): JSX.Element {
+  const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const isActive = useCallback(
+    (href: string) => {
+      if (href === ROUTES.HOME) return pathname === "/";
+      return pathname === href || pathname.startsWith(href + "/");
+    },
+    [pathname],
+  );
+
   return (
-    <header className="border-border bg-bg/90 sticky top-0 z-40 border-b backdrop-blur">
+    <header
+      className="border-border bg-headerBg sticky top-0 z-40 border-b shadow-sm"
+      role="banner"
+    >
       <Container className="flex h-16 items-center justify-between">
-        <Link href={ROUTES.HOME} className="text-text text-lg font-semibold">
+        <Link
+          href={ROUTES.HOME}
+          className="text-text hover:text-primary flex min-h-[44px] items-center text-lg font-semibold transition-colors"
+        >
           {APP_NAME}
         </Link>
 
-        <nav className="flex items-center gap-2">
-          <Link
-            href={ROUTES.VEHICLES}
-            className="text-text hover:bg-primary/10 hover:text-primary rounded-md px-3 py-2 text-sm transition-colors"
-          >
-            Browse
-          </Link>
-          <Link
-            href={ROUTES.LOGIN}
-            className="text-text hover:bg-primary/10 hover:text-primary rounded-md px-3 py-2 text-sm transition-colors"
-          >
-            Login
-          </Link>
-          <ThemeToggle />
+        {/* Desktop nav */}
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+          {NAV_LINKS.map(({ href, label }) => (
+            <NavLink key={href} href={href} label={label} isActive={isActive(href)} />
+          ))}
+          <div className="flex min-h-[44px] min-w-[44px] items-center">
+            <ThemeToggle />
+          </div>
         </nav>
+
+        {/* Mobile menu button */}
+        <div className="flex min-h-[44px] min-w-[44px] items-center md:hidden">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            className="text-text hover:bg-primary/10 hover:text-primary flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md transition-colors"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+          >
+            <span className="sr-only">{menuOpen ? "Close menu" : "Open menu"}</span>
+            <svg
+              className="h-6 w-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden
+            >
+              {menuOpen ? (
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              ) : (
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              )}
+            </svg>
+          </button>
+        </div>
       </Container>
+
+      {/* Mobile nav panel */}
+      <div
+        id="mobile-nav"
+        className={cn("border-border bg-headerBg border-t md:hidden", !menuOpen && "hidden")}
+        role="navigation"
+        aria-label="Main"
+      >
+        <Container className="flex flex-col py-2">
+          {NAV_LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setMenuOpen(false)}
+              className={cn(
+                "text-text hover:bg-primary/10 hover:text-primary flex min-h-[48px] items-center rounded-lg px-3 text-sm transition-colors",
+                isActive(href) && "text-primary font-semibold",
+              )}
+            >
+              {label}
+            </Link>
+          ))}
+          <div className="border-border flex min-h-[48px] items-center border-t pt-2">
+            <ThemeToggle />
+          </div>
+        </Container>
+      </div>
     </header>
   );
 }

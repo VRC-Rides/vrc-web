@@ -1,9 +1,10 @@
-export const APP_NAME = "VRCRides";
+export const APP_NAME = "VRC Rides";
 
 export const ROUTES = {
   HOME: "/",
   VEHICLES: "/vehicles",
   LOGIN: "/login",
+  SIGNUP: "/signup",
   BOOKING_REQUEST: "/booking/request",
   BOOKING_CONFIRM: "/booking/confirm",
   BOOKING_PAYMENT: "/booking/payment",
@@ -13,6 +14,10 @@ export const ROUTES = {
   HOST_BOOKINGS: "/host/bookings",
   ADMIN_DASHBOARD: "/admin",
   ADMIN_BOOKINGS: "/admin/bookings",
+  ABOUT: "/about",
+  CONTACT: "/contact",
+  PRIVACY: "/privacy",
+  TERMS: "/terms",
 } as const;
 
 export const AUTH_COOKIE_NAME = "access";

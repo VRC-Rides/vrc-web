@@ -5,6 +5,9 @@ const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+      },
       colors: {
         bg: "hsl(var(--bg))",
         surface: "hsl(var(--surface))",
@@ -18,6 +21,8 @@ const config: Config = {
         success: "hsl(var(--success))",
         warning: "hsl(var(--warning))",
         danger: "hsl(var(--danger))",
+        headerBg: "hsl(var(--header-bg))",
+        footerBg: "hsl(var(--footer-bg))",
       },
       borderRadius: {
         md: "0.5rem",

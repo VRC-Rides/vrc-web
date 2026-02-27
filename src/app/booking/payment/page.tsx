@@ -13,7 +13,7 @@ import { ROUTES } from "@/lib/constants";
 import { getVehicleById } from "@/lib/vehicles";
 
 export const metadata: Metadata = {
-  title: "Payment | VRCRides",
+  title: "Payment",
   description: "Booking payment placeholder for upcoming Stripe and Razorpay integration.",
 };
 

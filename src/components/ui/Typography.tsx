@@ -9,7 +9,20 @@ interface TypographyProps {
 
 export function H1({ children, className }: TypographyProps): JSX.Element {
   return (
-    <h1 className={cn("text-text text-4xl font-semibold tracking-tight", className)}>{children}</h1>
+    <h1
+      className={cn(
+        "text-text text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl",
+        className,
+      )}
+    >
+      {children}
+    </h1>
+  );
+}
+
+export function Lead({ children, className }: TypographyProps): JSX.Element {
+  return (
+    <p className={cn("text-textMuted text-lg leading-relaxed sm:text-xl", className)}>{children}</p>
   );
 }
 

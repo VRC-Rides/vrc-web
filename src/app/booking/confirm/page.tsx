@@ -14,7 +14,7 @@ import { listPackages } from "@/lib/packages";
 import { getVehicleById } from "@/lib/vehicles";
 
 export const metadata: Metadata = {
-  title: "Confirm Booking | VRCRides",
+  title: "Confirm Booking",
   description: "Review your booking summary before moving to payment.",
 };
 

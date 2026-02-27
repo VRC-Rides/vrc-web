@@ -10,8 +10,8 @@ export default function LoginPage(): JSX.Element {
       <Container className="py-14">
         <Card className="mx-auto max-w-md">
           <CardHeader>
-            <H2>Login</H2>
-            <Muted>Secure cookie-based sign in for VRCRides dashboard access.</Muted>
+            <H2>Sign in</H2>
+            <Muted>Sign in to manage your bookings, list your ride, or access the dashboard.</Muted>
           </CardHeader>
           <CardBody>
             <LoginForm />

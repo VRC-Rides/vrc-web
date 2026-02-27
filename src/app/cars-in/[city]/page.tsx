@@ -3,8 +3,8 @@ import Link from "next/link";
 
 import { VehicleCard } from "@/components/features/VehicleCard";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Section } from "@/components/ui/Section";
 import { H1, H2, Muted, Text } from "@/components/ui/Typography";
 import { CURATED_CITIES, slugToDisplayCity } from "@/lib/cities";
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
   const cityDisplay = cityFromSlug(city);
 
   return {
-    title: `Vintage Car Rentals in ${cityDisplay} | VRCRides`,
+    title: `Vintage Car Rentals in ${cityDisplay}`,
     description: `Browse vintage, retro and classic rentals in ${cityDisplay}. Book from verified hosts with flexible pickup options.`,
   };
 }
@@ -60,12 +60,10 @@ export default async function CityPage({ params }: CityPageProps): Promise<JSX.E
               ))}
             </div>
           ) : (
-            <Card className="space-y-4">
-              <Text>No vehicles are listed in {cityDisplay} yet.</Text>
-              <Link href="/" className="text-primary hover:text-primaryHover text-sm font-medium">
-                Return to homepage
-              </Link>
-            </Card>
+            <EmptyState
+              message={`No vehicles are listed in ${cityDisplay} yet. Try another city or check back later.`}
+              action={{ label: "Browse all cities", href: "/" }}
+            />
           )}
         </Container>
       </Section>

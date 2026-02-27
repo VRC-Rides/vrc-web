@@ -14,6 +14,8 @@
   --success: 177 32% 38%;
   --warning: 9 25% 48%;
   --danger: 5 32% 42%;
+  --header-bg: 104 22% 78%;
+  --footer-bg: 104 20% 70%;
 }
 
 .dark {
@@ -29,10 +31,16 @@
   --success: 177 34% 52%;
   --warning: 9 30% 58%;
   --danger: 5 40% 55%;
+  --header-bg: 191 18% 16%;
+  --footer-bg: 191 16% 14%;
 }
 
 * {
   border-color: hsl(var(--border));
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html,
@@ -42,5 +50,10 @@ body {
 
 body {
   background: hsl(var(--bg));
+  color: hsl(var(--text));
+}
+
+::selection {
+  background: hsl(var(--primary) / 0.25);
   color: hsl(var(--text));
 }

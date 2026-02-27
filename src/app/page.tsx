@@ -7,26 +7,12 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
-import { H1, H2, H3, Muted, Text } from "@/components/ui/Typography";
+import { H1, H2, H3, Lead, Muted, Text } from "@/components/ui/Typography";
 import { CURATED_CITIES, slugToDisplayCity } from "@/lib/cities";
 import { listVehicles, toVehicleCardVM } from "@/lib/vehicles";
+import { ROUTES } from "@/lib/constants";
 
 export const revalidate = 300;
-
-const HOW_IT_WORKS_STEPS = [
-  {
-    title: "Search",
-    description: "Choose your city and dates to discover unique vintage rides near you.",
-  },
-  {
-    title: "Book",
-    description: "Confirm your ride with verified hosts and clear pickup details.",
-  },
-  {
-    title: "Drive",
-    description: "Enjoy your retro experience with flexible hosting support.",
-  },
-] as const;
 
 export default async function HomePage(): Promise<JSX.Element> {
   const vehicles = await listVehicles();
@@ -39,13 +25,13 @@ export default async function HomePage(): Promise<JSX.Element> {
 
   return (
     <PublicLayout>
-      <Section className="bg-bg">
-        <Container className="space-y-8">
-          <div className="mx-auto max-w-3xl space-y-4 text-center">
+      <Section className="bg-headerBg/50 py-14 sm:py-20">
+        <Container className="space-y-10">
+          <div className="mx-auto max-w-3xl space-y-5 text-center">
             <H1 className="text-balance">Vintage, Retro &amp; Classic Rides — On Demand</H1>
-            <Text className="text-textMuted text-lg">
-              Book unique rides from verified hosts across the US and India.
-            </Text>
+            <Lead className="text-balance">
+              Book unique rides from verified hosts. Search by city, choose your dates, and drive.
+            </Lead>
           </div>
           <HeroSearchForm />
         </Container>
@@ -83,68 +69,54 @@ export default async function HomePage(): Promise<JSX.Element> {
           </div>
 
           <div className="space-y-4">
-            <div className="space-y-3">
-              <H3 className="text-xl">United States</H3>
+            <div className="space-y-2">
+              <H3 className="text-textMuted text-lg">United States</H3>
               <div className="flex flex-wrap gap-2">
                 {usCities.map((city) => (
                   <Link
                     key={city}
                     href={`/cars-in/${city}`}
-                    className="border-border bg-surface text-text hover:bg-muted rounded-full border px-4 py-2 text-sm font-medium transition"
+                    className="border-border bg-surface text-text hover:border-primary hover:bg-muted rounded-full border px-4 py-2.5 text-sm font-medium transition-all duration-200"
                   >
                     {slugToDisplayCity(city)}
                   </Link>
                 ))}
               </div>
             </div>
-
-            <div className="space-y-3">
-              <H3 className="text-xl">India</H3>
+            <div className="space-y-2">
+              <H3 className="text-textMuted text-lg">India</H3>
               <div className="flex flex-wrap gap-2">
                 {indiaCities.map((city) => (
                   <Link
                     key={city}
                     href={`/cars-in/${city}`}
-                    className="border-border bg-surface text-text hover:bg-muted rounded-full border px-4 py-2 text-sm font-medium transition"
+                    className="border-border bg-surface text-text hover:border-primary hover:bg-muted rounded-full border px-4 py-2.5 text-sm font-medium transition-all duration-200"
                   >
                     {slugToDisplayCity(city)}
                   </Link>
                 ))}
               </div>
             </div>
-          </div>
-        </Container>
-      </Section>
-
-      <Section>
-        <Container className="space-y-6">
-          <div className="space-y-2">
-            <H2>How it works</H2>
-            <Muted>Three simple steps from discovery to your vintage drive.</Muted>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            {HOW_IT_WORKS_STEPS.map((step, index) => (
-              <Card key={step.title} className="space-y-2">
-                <p className="text-primary text-sm font-semibold">Step {index + 1}</p>
-                <H3 className="text-xl">{step.title}</H3>
-                <Text className="text-textMuted text-sm">{step.description}</Text>
-              </Card>
-            ))}
           </div>
         </Container>
       </Section>
 
       <Section className="pb-16">
         <Container>
-          <Card className="space-y-4">
+          <Card className="border-primary/30 bg-primary/5 space-y-5">
             <H2>Earn by listing your vintage ride</H2>
-            <Text className="text-textMuted">
-              Join VRCRides as a host and start receiving bookings from enthusiasts in your city.
+            <Text className="text-textMuted max-w-xl">
+              New to VRC Rides? Sign up to create an account. Once you have an account, you can list
+              your vehicle as a host and start receiving bookings.
             </Text>
-            <div>
-              <Link href="/login?next=/host">
-                <Button size="lg">Become a host</Button>
+            <div className="flex flex-wrap gap-3">
+              <Link href={ROUTES.SIGNUP}>
+                <Button size="lg">Sign up</Button>
+              </Link>
+              <Link href={ROUTES.LOGIN}>
+                <Button variant="secondary" size="lg">
+                  Sign in
+                </Button>
               </Link>
             </div>
           </Card>

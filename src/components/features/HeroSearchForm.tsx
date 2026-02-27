@@ -49,7 +49,7 @@ export function HeroSearchForm(): JSX.Element {
         <Input
           required
           label="Location"
-          placeholder="Enter city"
+          placeholder="e.g. Austin, Hyderabad"
           value={location}
           onChange={(event) => setLocation(event.target.value)}
           className="lg:col-span-2"
@@ -65,6 +65,7 @@ export function HeroSearchForm(): JSX.Element {
           type="date"
           value={endDate}
           onChange={(event) => setEndDate(event.target.value)}
+          min={startDate || undefined}
         />
         <div className="w-full space-y-1.5">
           <label htmlFor="hero-type" className="text-text text-sm font-medium">

@@ -31,8 +31,8 @@ export async function generateMetadata({ params }: VehicleDetailsPageProps): Pro
   const title = getVehicleDisplayName(vehicle?.name);
 
   return {
-    title: `${title} | VRCRides`,
-    description: `Explore details for ${title} on VRCRides. Pricing and instant booking features are coming soon.`,
+    title: `${title}`,
+    description: `Explore details for ${title} on VRC Rides. Pricing and instant booking features are coming soon.`,
   };
 }
 

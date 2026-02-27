@@ -13,7 +13,7 @@ import { listPackages } from "@/lib/packages";
 import { getVehicleById } from "@/lib/vehicles";
 
 export const metadata: Metadata = {
-  title: "Request Booking | VRCRides",
+  title: "Request Booking",
   description: "Start a booking request for your selected vintage ride.",
 };
 

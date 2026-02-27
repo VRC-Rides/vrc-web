@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -72,6 +73,17 @@ export function LoginForm(): JSX.Element {
       <Button className="w-full" loading={loading} type="submit">
         Sign in
       </Button>
+      <div className="flex flex-col gap-2 pt-2 text-center text-sm">
+        <Link
+          href={ROUTES.SIGNUP}
+          className="text-primary hover:text-primaryHover font-medium transition-colors"
+        >
+          Don&apos;t have an account? Sign up
+        </Link>
+        <Link href={ROUTES.CONTACT} className="text-textMuted hover:text-primary transition-colors">
+          Forgot password?
+        </Link>
+      </div>
     </form>
   );
 }
