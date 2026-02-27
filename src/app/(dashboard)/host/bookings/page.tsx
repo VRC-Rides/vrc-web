@@ -72,7 +72,7 @@ export default function HostBookingsPage(): JSX.Element {
             detailBasePath="/host/bookings"
             initialBookings={bookings ?? []}
             enableClientFilters
-            filters={{ status: "pending", sort: "newest" }}
+            filters={{ status: "created", sort: "newest" }}
             hideBrowseLink
           />
           <BookingsPanel

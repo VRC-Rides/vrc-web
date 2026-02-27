@@ -77,7 +77,7 @@ export default async function VehiclesSearchPage({
     startDate: from || undefined,
     endDate: to || undefined,
   });
-  const activeVehicles = vehicles.filter((vehicle) => vehicle.active);
+  const activeVehicles = vehicles.filter((vehicle) => vehicle.is_active);
   const typeFilteredVehicles =
     type && type !== "any"
       ? activeVehicles.filter((vehicle) =>

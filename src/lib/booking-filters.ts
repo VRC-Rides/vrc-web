@@ -3,6 +3,7 @@ import type { Booking, BookingFiltersState, BookingStatus } from "@/types/bookin
 const STATUS_MAP: Record<BookingFiltersState["status"], BookingStatus[] | null> = {
   all: null,
   pending: ["created", "pending"],
+  created: ["created"],
   confirmed: ["confirmed", "completed"],
   cancelled: ["cancelled"],
 };

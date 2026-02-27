@@ -125,7 +125,7 @@ export default async function VehicleDetailsPage({
                 </div>
                 <div>
                   <Muted className="text-xs">Status</Muted>
-                  <Text>{vehicle.active ? "Available" : "Unavailable"}</Text>
+                  <Text>{vehicle.is_active ? "Available" : "Unavailable"}</Text>
                 </div>
               </div>
             </Card>

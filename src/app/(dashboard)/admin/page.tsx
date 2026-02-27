@@ -29,12 +29,19 @@ function useAdminOverview(): {
 
   useEffect(() => {
     let active = true;
-    getAdminSnapshot().then((data) => {
-      if (active) {
-        setSnapshot(data);
-        setLoading(false);
-      }
-    });
+    getAdminSnapshot()
+      .then((data) => {
+        if (active) {
+          setSnapshot(data);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setSnapshot(null);
+          setLoading(false);
+        }
+      });
     return () => {
       active = false;
     };
@@ -57,9 +64,7 @@ function computeMetrics(snapshot: AdminSnapshot): {
 } {
   const vehicles = snapshot.vehicles;
   const totalVehicles = vehicles.length;
-  const activeVehicles = vehicles.filter(
-    (v: VehiclePublic) => v.active === true || v.is_active === true,
-  ).length;
+  const activeVehicles = vehicles.filter((v: VehiclePublic) => v.is_active === true).length;
 
   const bookings = snapshot.bookings;
   const totalBookings = bookings.length;

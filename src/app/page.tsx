@@ -17,7 +17,7 @@ export const revalidate = 300;
 export default async function HomePage(): Promise<JSX.Element> {
   const vehicles = await listVehicles();
   const featuredVehicles = vehicles
-    .filter((vehicle) => vehicle.active)
+    .filter((vehicle) => vehicle.is_active)
     .slice(0, 6)
     .map(toVehicleCardVM);
   const usCities = CURATED_CITIES.slice(0, 5);

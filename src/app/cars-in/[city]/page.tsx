@@ -34,7 +34,7 @@ export default async function CityPage({ params }: CityPageProps): Promise<JSX.E
   const { city } = await params;
   const cityDisplay = cityFromSlug(city);
   const vehicles = await listVehicles({ city: cityDisplay });
-  const activeVehicles = vehicles.filter((vehicle) => vehicle.active).map(toVehicleCardVM);
+  const activeVehicles = vehicles.filter((vehicle) => vehicle.is_active).map(toVehicleCardVM);
   const otherCities = CURATED_CITIES.filter((slug) => slug !== city).slice(0, 8);
 
   return (

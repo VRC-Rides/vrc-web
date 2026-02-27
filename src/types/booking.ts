@@ -1,7 +1,7 @@
 export type BookingStatus = "created" | "pending" | "confirmed" | "cancelled" | "completed";
 
-/** UI filter: All, Pending (created/pending), Confirmed, Cancelled */
-export type BookingStatusFilter = "all" | "pending" | "confirmed" | "cancelled";
+/** UI filter: All, Pending (created/pending), Created (needs confirmation), Confirmed, Cancelled */
+export type BookingStatusFilter = "all" | "pending" | "created" | "confirmed" | "cancelled";
 
 export type BookingSort = "newest" | "oldest";
 
