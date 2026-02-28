@@ -22,6 +22,39 @@
   --footer-bg: 92 25% 50%;
 }
 
+/* Header/footer: light text on green for production contrast */
+.header-bg {
+  background-color: hsl(var(--header-bg));
+  color: rgba(255, 255, 255, 0.95);
+}
+.header-bg a,
+.header-bg button {
+  color: inherit;
+}
+.header-bg a:hover,
+.header-bg button:hover {
+  color: #fff;
+}
+
+.footer-bg {
+  background-color: hsl(var(--footer-bg));
+  color: rgba(255, 255, 255, 0.95);
+}
+.footer-bg a,
+.footer-bg h3 {
+  color: inherit;
+}
+.footer-bg .footer-muted {
+  color: rgba(255, 255, 255, 0.75);
+}
+.footer-bg a:hover {
+  color: #fff;
+}
+
+.header-bg-subtle {
+  background-color: hsl(var(--header-bg) / 0.5);
+}
+
 .dark {
   --bg: 180 25% 10%;
   --surface: 180 25% 16%;

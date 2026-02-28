@@ -11,8 +11,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: ROUTES.VEHICLES, label: "Browse" },
-  { href: ROUTES.SIGNUP, label: "Sign up" },
-  { href: ROUTES.LOGIN, label: "Login" },
+  { href: ROUTES.LOGIN, label: "Log in" },
 ] as const;
 
 function NavLink({
@@ -53,10 +52,7 @@ export function Navbar(): JSX.Element {
   );
 
   return (
-    <header
-      className="border-border bg-headerBg sticky top-0 z-40 border-b shadow-sm"
-      role="banner"
-    >
+    <header className="header-bg border-border sticky top-0 z-40 border-b shadow-sm" role="banner">
       <Container className="flex h-16 items-center justify-between">
         <Link
           href={ROUTES.HOME}
@@ -116,7 +112,7 @@ export function Navbar(): JSX.Element {
       {/* Mobile nav panel */}
       <div
         id="mobile-nav"
-        className={cn("border-border bg-headerBg border-t md:hidden", !menuOpen && "hidden")}
+        className={cn("header-bg border-border border-t md:hidden", !menuOpen && "hidden")}
         role="navigation"
         aria-label="Main"
       >

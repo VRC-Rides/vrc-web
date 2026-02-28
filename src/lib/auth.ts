@@ -1,6 +1,19 @@
 import { apiGet, apiPost } from "@/lib/api";
 import type { UserMe } from "@/types/user";
 
+export type RegisterRole = "customer" | "host_staff";
+export type RegisterCountry = "US" | "IN";
+
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  role: RegisterRole;
+  country: RegisterCountry;
+  first_name?: string;
+  last_name?: string;
+  organization_name?: string;
+}
+
 interface LoginPayload {
   email: string;
   password: string;
@@ -32,6 +45,40 @@ export async function login(
   if (!responseUser) {
     throw {
       message: "Login response did not include user data.",
+      status: response.status,
+      details: response.data,
+    };
+  }
+  return {
+    ok: response.data?.ok ?? true,
+    user: responseUser,
+  };
+}
+
+interface RegisterResponse {
+  ok?: boolean;
+  user?: UserMe;
+  detail?: string;
+  email?: string[];
+  password?: string[];
+  role?: string[];
+  country?: string[];
+  organization_name?: string[];
+}
+
+export async function register(payload: RegisterPayload): Promise<{ ok: boolean; user: UserMe }> {
+  const response = await apiPost<RegisterResponse, RegisterPayload>("/api/auth/register/", payload);
+  const responseUser = response.data?.user;
+  if (!responseUser) {
+    const details = response.data as Record<string, unknown>;
+    const firstError =
+      (Array.isArray(details?.email) && details.email[0]) ||
+      (Array.isArray(details?.password) && details.password[0]) ||
+      (Array.isArray(details?.organization_name) && details.organization_name[0]) ||
+      (typeof details?.detail === "string" && details.detail) ||
+      "Registration failed.";
+    throw {
+      message: typeof firstError === "string" ? firstError : "Registration failed.",
       status: response.status,
       details: response.data,
     };

@@ -10,13 +10,20 @@ import {
   type ReactNode,
 } from "react";
 
-import { login as loginRequest, logout as logoutRequest, me as meRequest } from "@/lib/auth";
+import {
+  login as loginRequest,
+  logout as logoutRequest,
+  me as meRequest,
+  register as registerRequest,
+} from "@/lib/auth";
+import type { RegisterPayload } from "@/lib/auth";
 import type { UserMe } from "@/types/user";
 
 interface AuthContextValue {
   user: UserMe | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<UserMe>;
+  register: (payload: RegisterPayload) => Promise<UserMe>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -54,6 +61,20 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     }
   }, []);
 
+  const register = useCallback(async (payload: RegisterPayload): Promise<UserMe> => {
+    setLoading(true);
+    try {
+      const { user: newUser } = await registerRequest(payload);
+      if (!newUser) {
+        throw new Error("Unable to load user profile after registration.");
+      }
+      setUser(newUser);
+      return newUser;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   const logout = useCallback(async (): Promise<void> => {
     setLoading(true);
     try {
@@ -73,10 +94,11 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       user,
       loading,
       login,
+      register,
       logout,
       refreshUser,
     }),
-    [loading, login, logout, refreshUser, user],
+    [loading, login, register, logout, refreshUser, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

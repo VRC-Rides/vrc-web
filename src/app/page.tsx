@@ -25,7 +25,7 @@ export default async function HomePage(): Promise<JSX.Element> {
 
   return (
     <PublicLayout>
-      <Section className="bg-headerBg/50 py-14 sm:py-20">
+      <Section className="header-bg-subtle py-14 sm:py-20">
         <Container className="space-y-10">
           <div className="mx-auto max-w-3xl space-y-5 text-center">
             <H1 className="text-balance">Vintage, Retro &amp; Classic Rides — On Demand</H1>
@@ -110,13 +110,8 @@ export default async function HomePage(): Promise<JSX.Element> {
               your vehicle as a host and start receiving bookings.
             </Text>
             <div className="flex flex-wrap gap-3">
-              <Link href={ROUTES.SIGNUP}>
-                <Button size="lg">Sign up</Button>
-              </Link>
               <Link href={ROUTES.LOGIN}>
-                <Button variant="secondary" size="lg">
-                  Sign in
-                </Button>
+                <Button size="lg">Log in / Sign up</Button>
               </Link>
             </div>
           </Card>

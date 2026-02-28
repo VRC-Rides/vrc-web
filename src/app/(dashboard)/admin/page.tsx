@@ -74,9 +74,7 @@ function computeMetrics(snapshot: AdminSnapshot): {
     const created = b.created_at ? new Date(b.created_at).getTime() : 0;
     return created >= sevenDaysAgo;
   }).length;
-  const pendingConfirmations = bookings.filter(
-    (b: Booking) => b.status === "created" || b.status === "pending",
-  ).length;
+  const pendingConfirmations = bookings.filter((b: Booking) => b.status === "created").length;
   const cancelledCount = bookings.filter((b: Booking) => b.status === "cancelled").length;
   const confirmedCount = bookings.filter(
     (b: Booking) => b.status === "confirmed" || b.status === "completed",

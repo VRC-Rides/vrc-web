@@ -21,7 +21,11 @@ function getRouteForRole(role: UserRole): string {
   return ROUTES.CUSTOMER_DASHBOARD;
 }
 
-export function LoginForm(): JSX.Element {
+export function LoginForm({
+  onSwitchToSignup,
+}: {
+  onSwitchToSignup?: () => void;
+} = {}): JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, loading } = useAuth();
@@ -74,12 +78,22 @@ export function LoginForm(): JSX.Element {
         Sign in
       </Button>
       <div className="flex flex-col gap-2 pt-2 text-center text-sm">
-        <Link
-          href={ROUTES.SIGNUP}
-          className="text-primary hover:text-primaryHover font-medium transition-colors"
-        >
-          Don&apos;t have an account? Sign up
-        </Link>
+        {onSwitchToSignup ? (
+          <button
+            type="button"
+            onClick={onSwitchToSignup}
+            className="text-primary hover:text-primaryHover font-medium transition-colors"
+          >
+            Don&apos;t have an account? Sign up
+          </button>
+        ) : (
+          <Link
+            href={`${ROUTES.LOGIN}?mode=signup`}
+            className="text-primary hover:text-primaryHover font-medium transition-colors"
+          >
+            Don&apos;t have an account? Sign up
+          </Link>
+        )}
         <Link href={ROUTES.CONTACT} className="text-textMuted hover:text-primary transition-colors">
           Forgot password?
         </Link>
