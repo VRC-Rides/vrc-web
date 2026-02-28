@@ -59,6 +59,19 @@ export default async function BookingConfirmPage({
   const isValid = Boolean(vehicle && selectedPackage && from && to && days);
 
   if (!isValid || !vehicle) {
+    const backUrl = vehicleId
+      ? (() => {
+          const search = new URLSearchParams();
+          search.set("vehicleId", vehicleId);
+          if (packageId) search.set("packageId", packageId);
+          if (from) search.set("from", from);
+          if (to) search.set("to", to);
+          if (type) search.set("type", type);
+          const qs = search.toString();
+          return qs ? `${ROUTES.BOOKING_REQUEST}?${qs}` : ROUTES.BOOKING_REQUEST;
+        })()
+      : ROUTES.VEHICLES;
+
     return (
       <PublicLayout>
         <Section className="py-20">
@@ -68,17 +81,7 @@ export default async function BookingConfirmPage({
               <Text className="text-textMuted">
                 Please return to booking request and select a valid date range.
               </Text>
-              <Link
-                href={
-                  vehicleId
-                    ? `${ROUTES.BOOKING_REQUEST}?vehicleId=${encodeURIComponent(
-                        vehicleId,
-                      )}&packageId=${encodeURIComponent(packageId)}&from=${encodeURIComponent(
-                        from,
-                      )}&to=${encodeURIComponent(to)}&type=${encodeURIComponent(type)}`
-                    : ROUTES.VEHICLES
-                }
-              >
+              <Link href={backUrl}>
                 <Button>Back to request form</Button>
               </Link>
             </Card>

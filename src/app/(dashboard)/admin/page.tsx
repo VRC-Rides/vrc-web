@@ -130,10 +130,10 @@ export default function AdminOverviewPage(): JSX.Element {
 
   const metrics = computeMetrics(snapshot);
   const recentBookings = [...snapshot.bookings]
-    .sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")))
+    .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())
     .slice(0, 10);
   const recentPayments = [...snapshot.payments]
-    .sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")))
+    .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())
     .slice(0, 8);
 
   return (
@@ -302,7 +302,7 @@ export default function AdminOverviewPage(): JSX.Element {
                             {p.status}
                           </Badge>
                         </td>
-                        <td className="p-3">{p.gateway ?? p.provider ?? "—"}</td>
+                        <td className="p-3">{p.gateway ?? "—"}</td>
                         <td className="p-3">
                           {p.amount != null && p.amount !== ""
                             ? `${p.amount} ${p.currency ?? ""}`

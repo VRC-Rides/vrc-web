@@ -112,11 +112,16 @@ export default async function BookingPaymentPage({
               <Text className="text-sm">Booking ID: {bookingId || "Pending"}</Text>
               <div className="space-y-2 pt-2">
                 <Link
-                  href={`${ROUTES.BOOKING_CONFIRM}?vehicleId=${encodeURIComponent(
-                    vehicle.id,
-                  )}&packageId=${encodeURIComponent(packageId)}&from=${encodeURIComponent(
-                    from,
-                  )}&to=${encodeURIComponent(to)}&type=${encodeURIComponent(type)}`}
+                  href={(() => {
+                    const search = new URLSearchParams();
+                    search.set("vehicleId", vehicle.id);
+                    if (packageId) search.set("packageId", packageId);
+                    if (from) search.set("from", from);
+                    if (to) search.set("to", to);
+                    if (type) search.set("type", type);
+                    const qs = search.toString();
+                    return qs ? `${ROUTES.BOOKING_CONFIRM}?${qs}` : ROUTES.BOOKING_CONFIRM;
+                  })()}
                 >
                   <Button variant="secondary" className="w-full">
                     Back to confirmation
