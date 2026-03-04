@@ -49,9 +49,11 @@ export function BookingDetailPanel({
       setBooking(result);
       if (actor === "customer") {
         const payments = await listPaymentsByBooking(String(result.id));
-        const mostRecent = [...payments].sort((a, b) =>
-          String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")),
-        )[payments.length - 1];
+        const mostRecent = payments
+          .slice()
+          .sort(
+            (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
+          )[0];
         setPayment(mostRecent ?? null);
       } else {
         setPayment(null);
