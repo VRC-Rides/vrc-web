@@ -56,6 +56,8 @@ export function SignupForm({
   const [error, setError] = useState("");
 
   const nextPath = useMemo(() => searchParams.get("next"), [searchParams]);
+  const safeNextPath =
+    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : null;
 
   const isBusiness = signupType === "business";
 
@@ -73,8 +75,7 @@ export function SignupForm({
         last_name: lastName.trim() || undefined,
         organization_name: isBusiness ? organizationName.trim() : undefined,
       });
-      const redirectPath =
-        nextPath && nextPath.startsWith("/") ? nextPath : getRouteForRole(user.role);
+      const redirectPath = safeNextPath ?? getRouteForRole(user.role);
       router.replace(redirectPath);
     } catch (err: unknown) {
       const message =

@@ -35,6 +35,8 @@ export function LoginForm({
   const [error, setError] = useState<string>("");
 
   const nextPath = useMemo(() => searchParams.get("next"), [searchParams]);
+  const safeNextPath =
+    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : null;
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -42,8 +44,7 @@ export function LoginForm({
 
     try {
       const user = await login(email, password);
-      const redirectPath =
-        nextPath && nextPath.startsWith("/") ? nextPath : getRouteForRole(user.role);
+      const redirectPath = safeNextPath ?? getRouteForRole(user.role);
       router.replace(redirectPath);
     } catch {
       setError("Invalid email or password. Please try again.");
