@@ -1,9 +1,15 @@
 import { ImageResponse } from "next/og";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 export const size = { width: 32, height: 32 };
 export const contentType = "image/png";
 
-export default function Icon(): ImageResponse {
+export default async function Icon(): Promise<ImageResponse> {
+  const logoPath = path.join(process.cwd(), "public", "images", "brand", "logo.png");
+  const logoFile = await readFile(logoPath);
+  const logoSrc = `data:image/png;base64,${logoFile.toString("base64")}`;
+
   return new ImageResponse(
     <div
       style={{
@@ -12,14 +18,16 @@ export default function Icon(): ImageResponse {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "hsl(177 35% 42%)",
-        borderRadius: 6,
-        fontSize: 18,
-        fontWeight: 700,
-        color: "white",
+        background: "transparent",
       }}
     >
-      V
+      <img
+        src={logoSrc}
+        width={32}
+        height={32}
+        style={{ width: 32, height: 32, objectFit: "contain" }}
+        alt="VRC Rides"
+      />
     </div>,
     { ...size },
   );

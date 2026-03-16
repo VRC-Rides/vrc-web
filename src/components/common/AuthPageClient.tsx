@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
@@ -39,6 +40,16 @@ export function AuthPageClient(): JSX.Element {
     <Container className="py-14">
       <Card className="mx-auto max-w-md">
         <CardHeader>
+          <div className="mb-5 flex justify-center">
+            <Image
+              src="/images/brand/logo.png"
+              alt="VRC Rides logo"
+              width={220}
+              height={220}
+              className="h-auto w-44"
+              priority
+            />
+          </div>
           <div className="border-border mb-4 flex rounded-lg border p-1">
             <button
               type="button"

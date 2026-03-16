@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -56,9 +57,17 @@ export function Navbar(): JSX.Element {
       <Container className="flex h-16 items-center justify-between">
         <Link
           href={ROUTES.HOME}
-          className="text-text hover:text-primary flex min-h-[44px] items-center text-lg font-semibold transition-colors"
+          className="text-text hover:text-primary flex min-h-[44px] items-center gap-2 text-lg font-semibold transition-colors"
         >
-          {APP_NAME}
+          <Image
+            src="/images/brand/logo.png"
+            alt={`${APP_NAME} logo`}
+            width={36}
+            height={36}
+            className="h-9 w-9"
+            priority
+          />
+          <span className="hidden sm:inline">{APP_NAME}</span>
         </Link>
 
         {/* Desktop nav */}
