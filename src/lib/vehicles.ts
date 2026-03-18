@@ -1,5 +1,10 @@
-import { apiGet } from "@/lib/api";
-import type { VehicleCardVM, VehiclePublic } from "@/types/vehicle";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPostFormData } from "@/lib/api";
+import type {
+  VehicleCardVM,
+  VehicleCreatePayload,
+  VehicleImageVM,
+  VehiclePublic,
+} from "@/types/vehicle";
 
 interface VehiclesQuery {
   city?: string;
@@ -65,11 +70,74 @@ export function toVehicleCardVM(vehicle: VehiclePublic): VehicleCardVM {
     Boolean,
   ) as string[];
 
+  const firstImage = vehicle.images?.[0];
   return {
-    id: vehicle.id,
+    id: String(vehicle.id),
     title: vehicle.name ?? "Vintage Ride",
     location,
     priceText: "Pricing available soon",
     tags: tags.length > 0 ? tags : ["Vintage"],
+    imageUrl: firstImage?.url ?? null,
   };
+}
+
+export async function createVehicle(payload: VehicleCreatePayload): Promise<VehiclePublic> {
+  const res = await apiPost<VehiclePublic, VehicleCreatePayload>("/api/vehicles/", payload);
+  return res.data;
+}
+
+export async function updateVehicle(
+  id: number | string,
+  payload: Partial<VehicleCreatePayload>,
+): Promise<VehiclePublic> {
+  const res = await apiPatch<VehiclePublic, Partial<VehicleCreatePayload>>(
+    `/api/vehicles/${id}/`,
+    payload,
+  );
+  return res.data;
+}
+
+export async function deleteVehicle(id: number | string): Promise<void> {
+  await apiDelete(`/api/vehicles/${id}/`);
+}
+
+export async function addVehicleImage(
+  vehicleId: number | string,
+  file: File,
+): Promise<VehicleImageVM> {
+  const formData = new FormData();
+  formData.set("image", file);
+  const res = await apiPostFormData<VehicleImageVM>(
+    `/api/vehicles/${vehicleId}/add_image/`,
+    formData,
+  );
+  return res.data;
+}
+
+export async function removeVehicleImage(
+  vehicleId: number | string,
+  imageId: number,
+): Promise<void> {
+  await apiPost<Record<string, never>>(`/api/vehicles/${vehicleId}/images/${imageId}/remove/`, {});
+}
+
+export interface AvailableSlot {
+  start_date: string;
+  end_date: string;
+}
+
+export async function getAvailableSlots(
+  vehicleId: number | string,
+  params?: { after?: string; slot_days?: number; limit?: number },
+): Promise<AvailableSlot[]> {
+  const search = new URLSearchParams();
+  if (params?.after) search.set("after", params.after);
+  if (params?.slot_days != null) search.set("slot_days", String(params.slot_days));
+  if (params?.limit != null) search.set("limit", String(params.limit));
+  const qs = search.toString();
+  const path = qs
+    ? `/api/vehicles/${vehicleId}/available_slots/?${qs}`
+    : `/api/vehicles/${vehicleId}/available_slots/`;
+  const res = await apiGet<AvailableSlot[]>(path);
+  return Array.isArray(res.data) ? res.data : [];
 }

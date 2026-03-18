@@ -1,5 +1,11 @@
+export interface VehicleImageVM {
+  id: number;
+  url: string | null;
+  position?: number;
+}
+
 export interface VehiclePublic {
-  id: string;
+  id: string | number;
   active?: boolean;
   is_active?: boolean;
   city?: string | null;
@@ -8,6 +14,20 @@ export interface VehiclePublic {
   name?: string;
   category?: string;
   capacity?: number;
+  registration_number?: string;
+  organization?: number | null;
+  images?: VehicleImageVM[];
+}
+
+export interface VehicleCreatePayload {
+  organization: number;
+  name: string;
+  category: string;
+  city: string;
+  state: string;
+  registration_number: string;
+  capacity: number;
+  is_active?: boolean;
 }
 
 export interface VehicleCardVM {
@@ -16,4 +36,5 @@ export interface VehicleCardVM {
   location: string;
   priceText: string;
   tags: string[];
+  imageUrl?: string | null;
 }

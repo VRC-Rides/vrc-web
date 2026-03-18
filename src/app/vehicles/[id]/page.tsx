@@ -78,7 +78,9 @@ export default async function VehicleDetailsPage({
   const tags = [vehicle.category, vehicle.capacity ? `${vehicle.capacity} seats` : null].filter(
     Boolean,
   ) as string[];
-  const imageSrc = getVehiclePlaceholderImage(vehicle.category);
+  const images = vehicle.images ?? [];
+  const mainImageUrl = images[0]?.url;
+  const placeholderSrc = getVehiclePlaceholderImage(vehicle.category);
 
   return (
     <PublicLayout>
@@ -87,14 +89,32 @@ export default async function VehicleDetailsPage({
           <div className="lg:col-span-3">
             <Card className="space-y-4 p-4 sm:p-6">
               <div className="bg-muted border-border relative aspect-[16/10] overflow-hidden rounded-lg border">
-                <Image
-                  src={imageSrc}
-                  alt={title}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 1024px) 100vw, 60vw"
-                />
+                {mainImageUrl ? (
+                  <img src={mainImageUrl} alt={title} className="h-full w-full object-cover" />
+                ) : (
+                  <Image
+                    src={placeholderSrc}
+                    alt={title}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 1024px) 100vw, 60vw"
+                  />
+                )}
               </div>
+              {images.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto">
+                  {images.slice(1, 6).map((img) => (
+                    <div
+                      key={img.id}
+                      className="border-border h-16 w-24 shrink-0 overflow-hidden rounded border"
+                    >
+                      {img.url ? (
+                        <img src={img.url} alt="" className="h-full w-full object-cover" />
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="space-y-2">
                 <H1 className="text-3xl">{title}</H1>

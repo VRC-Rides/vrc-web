@@ -12,20 +12,29 @@ interface VehicleCardProps {
 }
 
 export function VehicleCard({ vehicle }: VehicleCardProps): JSX.Element {
-  const imageSrc = getVehiclePlaceholderImage(vehicle.tags[0]);
+  const placeholderSrc = getVehiclePlaceholderImage(vehicle.tags[0]);
+  const imageSrc = vehicle.imageUrl ?? placeholderSrc;
   const href = `/vehicles/${vehicle.id}`;
 
   return (
     <Link href={href} className="block h-full">
       <Card className="border-border hover:border-primary/40 flex h-full flex-col gap-4 p-4">
         <div className="bg-muted border-border relative aspect-[16/10] overflow-hidden rounded-lg border">
-          <Image
-            src={imageSrc}
-            alt={vehicle.title}
-            fill
-            className="object-cover"
-            sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-          />
+          {vehicle.imageUrl ? (
+            <img
+              src={vehicle.imageUrl}
+              alt={vehicle.title}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <Image
+              src={placeholderSrc}
+              alt={vehicle.title}
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+            />
+          )}
         </div>
 
         <div className="space-y-1">

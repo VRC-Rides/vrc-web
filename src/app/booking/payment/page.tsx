@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
+import { PayBookingButton } from "@/components/features/PayBookingButton";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +14,7 @@ import { getVehicleById } from "@/lib/vehicles";
 
 export const metadata: Metadata = {
   title: "Payment",
-  description: "Booking payment placeholder for upcoming Stripe and Razorpay integration.",
+  description: "Complete payment for your VRC Rides booking.",
 };
 
 interface BookingPaymentPageProps {
@@ -33,11 +33,6 @@ export default async function BookingPaymentPage({
 }: BookingPaymentPageProps): Promise<JSX.Element> {
   const params = await searchParams;
   const bookingId = firstValue(params.bookingId);
-
-  if (bookingId) {
-    redirect(`/customer/bookings/${encodeURIComponent(bookingId)}`);
-  }
-
   const vehicleId = firstValue(params.vehicleId);
   const packageId = firstValue(params.packageId);
   const from = firstValue(params.from);
@@ -45,27 +40,76 @@ export default async function BookingPaymentPage({
   const type = firstValue(params.type) || "any";
   const vehicle = vehicleId ? await getVehicleById(vehicleId) : null;
 
-  if (!vehicle) {
+  if (!bookingId) {
+    if (!vehicle) {
+      return (
+        <PublicLayout>
+          <Section className="py-20">
+            <Container className="max-w-3xl">
+              <Card className="space-y-4 text-center">
+                <H1 className="text-3xl">Payment session unavailable</H1>
+                <Text className="text-textMuted">
+                  Please restart your booking from the vehicle page to generate a fresh summary.
+                </Text>
+                <Link href={ROUTES.VEHICLES}>
+                  <Button>Browse vehicles</Button>
+                </Link>
+              </Card>
+            </Container>
+          </Section>
+        </PublicLayout>
+      );
+    }
+    const recommendedProvider = vehicle.state?.toLowerCase().includes("india")
+      ? "Razorpay"
+      : "Stripe";
     return (
       <PublicLayout>
-        <Section className="py-20">
-          <Container className="max-w-3xl">
-            <Card className="space-y-4 text-center">
-              <H1 className="text-3xl">Payment session unavailable</H1>
-              <Text className="text-textMuted">
-                Please restart your booking from the vehicle page to generate a fresh summary.
-              </Text>
-              <Link href={ROUTES.VEHICLES}>
-                <Button>Browse vehicles</Button>
-              </Link>
-            </Card>
+        <Section>
+          <Container className="grid gap-6 lg:grid-cols-5">
+            <div className="lg:col-span-3">
+              <Card className="space-y-4">
+                <H1 className="text-3xl">Payment step</H1>
+                <Text className="text-textMuted">
+                  Complete your booking by proceeding to payment. You will need to be signed in.
+                </Text>
+                <div className="flex flex-wrap gap-2">
+                  <Badge>Stripe</Badge>
+                  <Badge>Razorpay</Badge>
+                </div>
+                <Card className="bg-muted p-4">
+                  <Muted className="text-xs">Recommended provider</Muted>
+                  <Text>
+                    For this booking: <strong>{recommendedProvider}</strong>
+                  </Text>
+                </Card>
+              </Card>
+            </div>
+            <div className="lg:col-span-2">
+              <Card className="space-y-3">
+                <H2 className="text-xl">Booking summary</H2>
+                <Text>{vehicle.name ?? "Vintage Ride"}</Text>
+                <Muted>
+                  {vehicle.city ?? "City coming soon"}
+                  {vehicle.state ? `, ${vehicle.state}` : ""}
+                </Muted>
+                <Text className="text-sm">From: {from || "TBD"}</Text>
+                <Text className="text-sm">To: {to || "TBD"}</Text>
+                <Muted className="text-xs">
+                  No booking ID yet. Confirm on the previous step first.
+                </Muted>
+                <Link href={ROUTES.VEHICLES}>
+                  <Button className="w-full">Browse vehicles</Button>
+                </Link>
+              </Card>
+            </div>
           </Container>
         </Section>
       </PublicLayout>
     );
   }
 
-  const recommendedProvider = vehicle.state?.toLowerCase().includes("india")
+  const recommendedProvider = vehicle?.state?.toLowerCase().includes("india")
     ? "Razorpay"
     : "Stripe";
 
@@ -75,60 +119,44 @@ export default async function BookingPaymentPage({
         <Container className="grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <Card className="space-y-4">
-              <H1 className="text-3xl">Payment step</H1>
+              <H1 className="text-3xl">Payment</H1>
               <Text className="text-textMuted">
-                Payment gateway integration is next. This placeholder validates the booking journey
-                end-to-end.
+                Complete payment for booking #{bookingId}. Amount will be charged per your booking
+                summary.
               </Text>
-
-              <div className="space-y-2">
-                <H2 className="text-xl">Upcoming integrations</H2>
-                <div className="flex flex-wrap gap-2">
-                  <Badge>Stripe</Badge>
-                  <Badge>Razorpay</Badge>
-                </div>
+              <div className="flex flex-wrap gap-2">
+                <Badge>Stripe</Badge>
+                <Badge>Razorpay</Badge>
               </div>
-
               <Card className="bg-muted p-4">
-                <Muted className="text-xs">Status</Muted>
+                <Muted className="text-xs">Provider</Muted>
                 <Text>
-                  Payment UI pending. Recommended provider for this booking:{" "}
-                  <strong>{recommendedProvider}</strong>
+                  Gateway for this booking: <strong>{recommendedProvider}</strong>
                 </Text>
               </Card>
+              <PayBookingButton bookingId={bookingId} />
             </Card>
           </div>
 
           <div className="lg:col-span-2">
             <Card className="space-y-3">
               <H2 className="text-xl">Booking summary</H2>
-              <Text>{vehicle.name ?? "Vintage Ride"}</Text>
+              <Text>{vehicle?.name ?? "Vintage Ride"}</Text>
               <Muted>
-                {vehicle.city ?? "City coming soon"}
-                {vehicle.state ? `, ${vehicle.state}` : ""}
+                {vehicle?.city ?? "—"}
+                {vehicle?.state ? `, ${vehicle.state}` : ""}
               </Muted>
               <Text className="text-sm">From: {from || "TBD"}</Text>
               <Text className="text-sm">To: {to || "TBD"}</Text>
-              <Text className="text-sm">Booking ID: {bookingId || "Pending"}</Text>
+              <Text className="text-sm">Booking ID: {bookingId}</Text>
               <div className="space-y-2 pt-2">
-                <Link
-                  href={(() => {
-                    const search = new URLSearchParams();
-                    search.set("vehicleId", vehicle.id);
-                    if (packageId) search.set("packageId", packageId);
-                    if (from) search.set("from", from);
-                    if (to) search.set("to", to);
-                    if (type) search.set("type", type);
-                    const qs = search.toString();
-                    return qs ? `${ROUTES.BOOKING_CONFIRM}?${qs}` : ROUTES.BOOKING_CONFIRM;
-                  })()}
-                >
+                <Link href={`${ROUTES.CUSTOMER_BOOKINGS}/${encodeURIComponent(bookingId)}`}>
                   <Button variant="secondary" className="w-full">
-                    Back to confirmation
+                    View booking
                   </Button>
                 </Link>
                 <Link href={ROUTES.VEHICLES}>
-                  <Button className="w-full">Continue browsing</Button>
+                  <Button className="w-full">Browse vehicles</Button>
                 </Link>
               </div>
             </Card>

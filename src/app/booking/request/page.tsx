@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 import { BookingRequestForm } from "@/components/features/BookingRequestForm";
+import { SuggestedDates } from "@/components/features/SuggestedDates";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -81,14 +82,17 @@ export default async function BookingRequestPage({
             </Card>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className="space-y-4 lg:col-span-2">
             <Card className="space-y-3">
               <H2 className="text-xl">{vehicle.name ?? "Vintage Ride"}</H2>
               <Text className="text-textMuted">
                 {vehicle.city ?? "City coming soon"}
                 {vehicle.state ? `, ${vehicle.state}` : ""}
               </Text>
-              <Text className="text-sm">Pricing available at payment stage (placeholder).</Text>
+              <Text className="text-sm">Pricing available at payment stage.</Text>
+            </Card>
+            <Card className="space-y-3 p-4">
+              <SuggestedDates vehicleId={vehicle.id} />
             </Card>
           </div>
         </Container>
