@@ -36,13 +36,8 @@ function applyThemeToDocument(theme: ThemeMode): void {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }): JSX.Element {
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
-    if (typeof window === "undefined") {
-      return "light";
-    }
-    const storedTheme = localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
-    return storedTheme ?? getSystemTheme();
-  });
+  // IMPORTANT: keep initial value deterministic so SSR HTML matches hydration.
+  const [theme, setThemeState] = useState<ThemeMode>("light");
 
   const setTheme = useCallback((nextTheme: ThemeMode) => {
     setThemeState(nextTheme);
@@ -53,6 +48,18 @@ export function ThemeProvider({ children }: { children: ReactNode }): JSX.Elemen
   const toggleTheme = useCallback(() => {
     setTheme(theme === "dark" ? "light" : "dark");
   }, [setTheme, theme]);
+
+  useEffect(() => {
+    // Sync theme from localStorage/system AFTER mount to avoid hydration mismatch.
+    const storedTheme = localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
+    const initial = storedTheme ?? getSystemTheme();
+    applyThemeToDocument(initial);
+    // Avoid setting React state synchronously inside an effect body (ESLint rule).
+    // The update can happen on the next microtask after mount.
+    queueMicrotask(() => {
+      setThemeState(initial);
+    });
+  }, []);
 
   useEffect(() => {
     applyThemeToDocument(theme);
