@@ -1,12 +1,36 @@
 import type { ApiError, ApiResponse, HttpMethod } from "@/types/api";
 import { API_BASE_URL } from "@/lib/constants";
 
+/** Paths where a 401 must not trigger refresh (avoid loops / wrong semantics). */
+const AUTH_PATHS_NO_REFRESH = new Set([
+  "/api/auth/login/",
+  "/api/auth/register/",
+  "/api/auth/logout/",
+  "/api/auth/refresh/",
+]);
+
+async function tryRefreshAccessToken(): Promise<boolean> {
+  try {
+    const r = await fetch(`${API_BASE_URL}/api/auth/refresh/`, {
+      method: "POST",
+      credentials: "include",
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 interface RequestConfig extends Omit<RequestInit, "body" | "method"> {
   method?: HttpMethod;
   body?: unknown;
 }
 
-async function request<T>(path: string, config: RequestConfig = {}): Promise<ApiResponse<T>> {
+async function request<T>(
+  path: string,
+  config: RequestConfig = {},
+  isRetryAfterRefresh = false,
+): Promise<ApiResponse<T>> {
   const { method = "GET", body, headers, ...rest } = config;
   const url = `${API_BASE_URL}${path}`;
 
@@ -24,6 +48,15 @@ async function request<T>(path: string, config: RequestConfig = {}): Promise<Api
   const contentType = response.headers.get("content-type");
   const isJson = contentType?.includes("application/json");
   const payload = isJson ? await response.json() : null;
+
+  if (
+    response.status === 401 &&
+    !isRetryAfterRefresh &&
+    !AUTH_PATHS_NO_REFRESH.has(path) &&
+    (await tryRefreshAccessToken())
+  ) {
+    return request<T>(path, config, true);
+  }
 
   if (!response.ok) {
     const normalizedError: ApiError = {
@@ -60,6 +93,7 @@ export async function apiPostFormData<T>(
   path: string,
   formData: FormData,
   config?: Omit<RequestConfig, "body">,
+  isRetryAfterRefresh = false,
 ): Promise<ApiResponse<T>> {
   const { headers, ...rest } = config ?? {};
   const url = `${API_BASE_URL}${path}`;
@@ -73,6 +107,16 @@ export async function apiPostFormData<T>(
   const contentType = response.headers.get("content-type");
   const isJson = contentType?.includes("application/json");
   const payload = isJson ? await response.json() : null;
+
+  if (
+    response.status === 401 &&
+    !isRetryAfterRefresh &&
+    !AUTH_PATHS_NO_REFRESH.has(path) &&
+    (await tryRefreshAccessToken())
+  ) {
+    return apiPostFormData<T>(path, formData, config, true);
+  }
+
   if (!response.ok) {
     const normalizedError: ApiError = {
       message: (payload as { detail?: string } | null)?.detail ?? "Request failed.",

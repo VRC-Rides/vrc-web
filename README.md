@@ -2,6 +2,8 @@
 
 Production-grade frontend foundation for VRCRides marketplace using Next.js App Router, strict TypeScript, tokenized Tailwind design system, cookie-based auth strategy, and enterprise-ready scaffolding.
 
+**Extended docs:** [docs/README.md](docs/README.md) — architecture, tech stack, route map, and design system notes. Backend API docs live in **VRCRides-Backend** under `docs/`.
+
 ## Stack
 
 - Next.js (App Router) + React + TypeScript (strict)
