@@ -143,7 +143,7 @@ export default async function BookingConfirmPage({
               </div>
               <Badge>Creates booking, then moves to payment</Badge>
               <ConfirmBookingButton
-                vehicleId={vehicle.id}
+                vehicleId={String(vehicle.id)}
                 packageId={packageId}
                 from={from}
                 to={to}

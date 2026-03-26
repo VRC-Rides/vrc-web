@@ -5,11 +5,13 @@ export interface Payment {
   id: string | number;
   booking?: string | number;
   bookingId?: string | number;
-  gateway?: PaymentProvider;
-  provider?: PaymentProvider;
-  amount: number | string;
-  currency: "USD" | "INR" | string;
-  status: PaymentStatus;
+  /** API may return a plain string (e.g. stripe / razorpay). */
+  gateway?: PaymentProvider | string;
+  provider?: PaymentProvider | string;
+  amount?: number | string;
+  currency?: "USD" | "INR" | string;
+  status?: PaymentStatus | string;
+  booking_details?: { vehicle_name?: string; total_amount?: string };
   transaction_id?: string;
   created_at?: string;
   updated_at?: string;

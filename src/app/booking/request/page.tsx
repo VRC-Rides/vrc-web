@@ -72,7 +72,7 @@ export default async function BookingRequestPage({
                 Complete your trip details. You will review everything before moving to payment.
               </Text>
               <BookingRequestForm
-                vehicleId={vehicle.id}
+                vehicleId={String(vehicle.id)}
                 initialFrom={from}
                 initialTo={to}
                 initialType={type}

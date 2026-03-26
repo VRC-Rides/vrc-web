@@ -1,15 +1,7 @@
 import { apiGet, apiPost } from "@/lib/api";
+import type { Payment } from "@/types/payment";
 
-export interface Payment {
-  id: number;
-  booking: number;
-  status: string;
-  amount?: string;
-  currency?: string;
-  gateway?: string;
-  created_at?: string;
-  booking_details?: { vehicle_name?: string; total_amount?: string };
-}
+export type { Payment };
 
 export async function createPaymentForBooking(
   bookingId: number | string,
@@ -31,4 +23,19 @@ export async function listMyPayments(): Promise<Payment[]> {
   const res = await apiGet<Payment[] | { results: Payment[] }>("/api/payments/");
   const list = Array.isArray(res.data) ? res.data : (res.data?.results ?? []);
   return list;
+}
+
+/** Alias: same API as `listMyPayments` — list is scoped by role (admin sees all, etc.). */
+export async function listPayments(): Promise<Payment[]> {
+  return listMyPayments();
+}
+
+/**
+ * Payments for one booking. The API returns a role-scoped full list; we filter client-side.
+ * (For large datasets, add `?booking=` filtering on the backend.)
+ */
+export async function listPaymentsByBooking(bookingId: number | string): Promise<Payment[]> {
+  const id = String(bookingId);
+  const all = await listMyPayments();
+  return all.filter((p) => String(p.booking) === id);
 }
