@@ -44,51 +44,62 @@ export function HeroSearchForm(): JSX.Element {
   }
 
   return (
-    <Card className="border-border bg-surface/90 p-4 backdrop-blur sm:p-6">
-      <form onSubmit={onSubmit} className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
-        <Input
-          required
-          label="Location"
-          placeholder="e.g. Austin, Hyderabad"
-          value={location}
-          onChange={(event) => setLocation(event.target.value)}
-          className="lg:col-span-2"
-        />
-        <Input
-          label="Start date"
-          type="date"
-          value={startDate}
-          onChange={(event) => setStartDate(event.target.value)}
-        />
-        <Input
-          label="End date"
-          type="date"
-          value={endDate}
-          onChange={(event) => setEndDate(event.target.value)}
-          min={startDate || undefined}
-        />
-        <div className="w-full space-y-1.5">
-          <label htmlFor="hero-type" className="text-text text-sm font-medium">
-            Type
-          </label>
-          <select
-            id="hero-type"
-            value={vehicleType}
-            onChange={(event) =>
-              setVehicleType(event.target.value as (typeof VEHICLE_TYPES)[number])
-            }
-            className="border-border bg-surface text-text focus-visible:ring-primary/50 h-10 w-full rounded-md border px-3 text-sm transition outline-none focus-visible:ring-2"
-          >
-            {VEHICLE_TYPES.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
+    <Card className="border-border/80 shadow-card max-w-4xl border bg-white/90 p-5 backdrop-blur-md lg:mx-0 lg:max-w-none xl:max-w-5xl dark:bg-[hsl(var(--surface)/0.92)]">
+      <form onSubmit={onSubmit} className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Input
+            required
+            label="Location"
+            placeholder="e.g. Austin, Hyderabad"
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+            className="sm:col-span-2 lg:col-span-2"
+          />
+          <Input
+            label="Start date"
+            type="date"
+            value={startDate}
+            onChange={(event) => setStartDate(event.target.value)}
+          />
+          <Input
+            label="End date"
+            type="date"
+            value={endDate}
+            onChange={(event) => setEndDate(event.target.value)}
+            min={startDate || undefined}
+          />
         </div>
-        <Button type="submit" className="w-full self-end lg:col-span-5">
-          Search rides
-        </Button>
+        <div className="grid gap-4 lg:grid-cols-4 lg:items-end">
+          <div className="w-full space-y-1.5 lg:col-span-1">
+            <label htmlFor="hero-type" className="text-text text-sm font-medium">
+              Type
+            </label>
+            <select
+              id="hero-type"
+              value={vehicleType}
+              onChange={(event) =>
+                setVehicleType(event.target.value as (typeof VEHICLE_TYPES)[number])
+              }
+              className="border-border bg-surface text-text focus-visible:ring-primary/50 h-11 w-full rounded-lg border px-3 text-sm transition outline-none focus-visible:ring-2"
+            >
+              {VEHICLE_TYPES.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex lg:col-span-3 lg:justify-end">
+            <Button
+              type="submit"
+              size="lg"
+              disabled={!canSubmit}
+              className="w-full min-w-[min(100%,14rem)] px-10 font-semibold lg:w-auto"
+            >
+              Search rides
+            </Button>
+          </div>
+        </div>
       </form>
     </Card>
   );

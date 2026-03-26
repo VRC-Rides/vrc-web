@@ -42,7 +42,7 @@ export function Footer(): JSX.Element {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold">Product</h3>
+            <h3 className="text-sm font-semibold text-white">Product</h3>
             <ul className="mt-3 space-y-2">
               {FOOTER_LINKS.Product.map(({ label, href }) => (
                 <li key={label}>
@@ -58,7 +58,7 @@ export function Footer(): JSX.Element {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold">Company</h3>
+            <h3 className="text-sm font-semibold text-white">Company</h3>
             <ul className="mt-3 space-y-2">
               {FOOTER_LINKS.Company.map(({ label, href }) => (
                 <li key={label}>
@@ -74,7 +74,7 @@ export function Footer(): JSX.Element {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold">Legal</h3>
+            <h3 className="text-sm font-semibold text-white">Legal</h3>
             <ul className="mt-3 space-y-2">
               {FOOTER_LINKS.Legal.map(({ label, href }) => (
                 <li key={label}>

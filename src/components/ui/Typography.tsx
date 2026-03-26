@@ -11,7 +11,7 @@ export function H1({ children, className }: TypographyProps): JSX.Element {
   return (
     <h1
       className={cn(
-        "text-text text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl",
+        "font-display text-text text-4xl font-medium tracking-tight sm:text-5xl lg:text-6xl",
         className,
       )}
     >
@@ -28,13 +28,17 @@ export function Lead({ children, className }: TypographyProps): JSX.Element {
 
 export function H2({ children, className }: TypographyProps): JSX.Element {
   return (
-    <h2 className={cn("text-text text-3xl font-semibold tracking-tight", className)}>{children}</h2>
+    <h2 className={cn("font-display text-text text-3xl font-medium tracking-tight", className)}>
+      {children}
+    </h2>
   );
 }
 
 export function H3({ children, className }: TypographyProps): JSX.Element {
   return (
-    <h3 className={cn("text-text text-2xl font-semibold tracking-tight", className)}>{children}</h3>
+    <h3 className={cn("font-display text-text text-2xl font-medium tracking-tight", className)}>
+      {children}
+    </h3>
   );
 }
 

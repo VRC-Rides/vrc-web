@@ -56,7 +56,7 @@ export function AuthPageClient(): JSX.Element {
               onClick={switchToLogin}
               className={cn(
                 "flex-1 rounded-md py-2 text-sm font-medium transition",
-                activeTab === "login" ? "bg-primary text-bg" : "text-textMuted hover:text-text",
+                activeTab === "login" ? "bg-primary text-white" : "text-textMuted hover:text-text",
               )}
             >
               Sign in
@@ -66,7 +66,7 @@ export function AuthPageClient(): JSX.Element {
               onClick={switchToSignup}
               className={cn(
                 "flex-1 rounded-md py-2 text-sm font-medium transition",
-                activeTab === "signup" ? "bg-primary text-bg" : "text-textMuted hover:text-text",
+                activeTab === "signup" ? "bg-primary text-white" : "text-textMuted hover:text-text",
               )}
             >
               Sign up

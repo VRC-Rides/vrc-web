@@ -30,8 +30,8 @@ function NavLink({
     <Link
       href={href}
       className={cn(
-        "text-text hover:bg-primary/10 hover:text-primary flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 py-2 text-sm transition-colors",
-        isActive && "text-primary font-semibold",
+        "flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white",
+        isActive && "text-accent font-semibold",
         className,
       )}
     >
@@ -53,11 +53,14 @@ export function Navbar(): JSX.Element {
   );
 
   return (
-    <header className="header-bg border-border sticky top-0 z-40 border-b shadow-sm" role="banner">
-      <Container className="flex h-16 items-center justify-between">
+    <header
+      className="header-bg sticky top-0 z-40 border-b border-white/10 shadow-md shadow-black/10 backdrop-blur-sm"
+      role="banner"
+    >
+      <Container className="flex h-[4.25rem] items-center justify-between">
         <Link
           href={ROUTES.HOME}
-          className="text-text hover:text-primary flex min-h-[44px] items-center gap-2 text-lg font-semibold transition-colors"
+          className="hover:text-accent flex min-h-[44px] items-center gap-2.5 text-lg font-semibold tracking-tight text-white transition-colors"
         >
           <Image
             src="/images/brand/logo.png"
@@ -76,7 +79,7 @@ export function Navbar(): JSX.Element {
             <NavLink key={href} href={href} label={label} isActive={isActive(href)} />
           ))}
           <div className="flex min-h-[44px] min-w-[44px] items-center">
-            <ThemeToggle />
+            <ThemeToggle variant="onDark" />
           </div>
         </nav>
 
@@ -85,7 +88,7 @@ export function Navbar(): JSX.Element {
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
-            className="text-text hover:bg-primary/10 hover:text-primary flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md transition-colors"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/10 hover:text-white"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -121,7 +124,7 @@ export function Navbar(): JSX.Element {
       {/* Mobile nav panel */}
       <div
         id="mobile-nav"
-        className={cn("header-bg border-border border-t md:hidden", !menuOpen && "hidden")}
+        className={cn("header-bg border-t border-white/10 md:hidden", !menuOpen && "hidden")}
         role="navigation"
         aria-label="Main"
       >
@@ -132,15 +135,15 @@ export function Navbar(): JSX.Element {
               href={href}
               onClick={() => setMenuOpen(false)}
               className={cn(
-                "text-text hover:bg-primary/10 hover:text-primary flex min-h-[48px] items-center rounded-lg px-3 text-sm transition-colors",
-                isActive(href) && "text-primary font-semibold",
+                "flex min-h-[48px] items-center rounded-lg px-3 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white",
+                isActive(href) && "text-accent font-semibold",
               )}
             >
               {label}
             </Link>
           ))}
           <div className="border-border flex min-h-[48px] items-center border-t pt-2">
-            <ThemeToggle />
+            <ThemeToggle variant="onDark" />
           </div>
         </Container>
       </div>

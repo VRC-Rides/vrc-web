@@ -36,7 +36,7 @@ export function BrowseByCity(): JSX.Element {
                   <Link
                     key={city}
                     href={`/cars-in/${city}`}
-                    className="border-border bg-surface text-text hover:border-primary hover:bg-muted rounded-full border px-4 py-2.5 text-sm font-medium transition-all duration-200"
+                    className="border-border bg-surface text-text hover:border-primary/60 hover:bg-muted rounded-full border px-4 py-2.5 text-sm font-medium shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
                   >
                     {slugToDisplayCity(city)}
                   </Link>
@@ -52,7 +52,7 @@ export function BrowseByCity(): JSX.Element {
                   <Link
                     key={city}
                     href={`/cars-in/${city}`}
-                    className="border-border bg-surface text-text hover:border-primary hover:bg-muted rounded-full border px-4 py-2.5 text-sm font-medium transition-all duration-200"
+                    className="border-border bg-surface text-text hover:border-primary/60 hover:bg-muted rounded-full border px-4 py-2.5 text-sm font-medium shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
                   >
                     {slugToDisplayCity(city)}
                   </Link>

@@ -45,7 +45,7 @@ export function EmptyState({ message, action, className, icon }: EmptyStateProps
       <Text className="text-textMuted mb-4 max-w-sm">{message}</Text>
       {action ? (
         <Link href={action.href}>
-          <Button variant="secondary">{action.label}</Button>
+          <Button variant="primary">{action.label}</Button>
         </Link>
       ) : null}
     </Card>

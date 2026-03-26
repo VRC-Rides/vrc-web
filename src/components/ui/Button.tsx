@@ -13,10 +13,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClassMap: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-bg hover:bg-primaryHover",
+  primary:
+    "bg-primary text-white shadow-md shadow-primary/25 hover:bg-primaryHover hover:shadow-lg hover:shadow-primary/20",
   secondary: "bg-surface text-text border border-border hover:bg-muted",
   ghost: "bg-transparent text-text hover:bg-muted",
-  danger: "bg-danger text-bg hover:brightness-95",
+  danger: "bg-danger text-white hover:brightness-95",
 };
 
 const sizeClassMap: Record<ButtonSize, string> = {
