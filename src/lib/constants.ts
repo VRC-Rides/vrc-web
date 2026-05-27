@@ -27,3 +27,10 @@ export const ROUTES = {
 export const AUTH_COOKIE_NAME = "access";
 export const ROLE_COOKIE_NAME = "role";
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+
+/**
+ * Stripe publishable key for client-side Stripe.js. Always safe to expose.
+ * The backend returns the matching key inside provider_data on payment create,
+ * but having an env-level fallback makes local dev simpler.
+ */
+export const STRIPE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";

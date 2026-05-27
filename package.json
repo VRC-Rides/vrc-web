@@ -12,6 +12,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@stripe/stripe-js": "^4.1.0",
     "clsx": "latest",
     "next": "latest",
     "react": "latest",

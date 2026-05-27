@@ -1,13 +1,24 @@
 #!/bin/sh
 set -e
 
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-
-# Force a healthy Node runtime for git hooks (non-interactive shells skip .zshrc).
-export PATH="$HOME/.nvm/versions/node/v20.20.0/bin:$PATH"
-if command -v nvm >/dev/null 2>&1; then
-  nvm use --silent v20.20.0 >/dev/null 2>&1 || true
+# Use NVM if it's present (typical macOS/Linux dev environment); otherwise
+# rely on the Node already on PATH (Windows / CI / Dockerized contexts).
+if [ -d "$HOME/.nvm" ]; then
+  export NVM_DIR="$HOME/.nvm"
+  [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+  export PATH="$HOME/.nvm/versions/node/v20.20.0/bin:$PATH"
+  if command -v nvm >/dev/null 2>&1; then
+    nvm use --silent v20.20.0 >/dev/null 2>&1 || true
+  fi
 fi
 
-npx lint-staged
+# Invoke lint-staged via node directly, avoiding `npx` and the .bin shell
+# wrapper. The latter relies on platform-specific shims (.cmd / .ps1) that
+# don't exist when node_modules is set up on a different OS than the dev
+# machine — common when devs move between macOS and Windows.
+LINT_STAGED_JS="./node_modules/lint-staged/bin/lint-staged.js"
+if [ -f "$LINT_STAGED_JS" ]; then
+  node "$LINT_STAGED_JS"
+else
+  npx lint-staged
+fi

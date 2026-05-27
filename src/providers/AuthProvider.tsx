@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { AUTH_EXPIRED_EVENT } from "@/lib/api";
 import {
   login as loginRequest,
   logout as logoutRequest,
@@ -88,6 +89,21 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   useEffect(() => {
     void refreshUser();
   }, [refreshUser]);
+
+  // When the API client detects a failed refresh, clear in-memory user state
+  // immediately so consumers stop showing "authenticated" UI. The redirect to
+  // /login is handled inside api.ts.
+  useEffect(() => {
+    function handleExpired(): void {
+      setUser(null);
+      setLoading(false);
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+      return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+    }
+    return undefined;
+  }, []);
 
   const value = useMemo(
     () => ({

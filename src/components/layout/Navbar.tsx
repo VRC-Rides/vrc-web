@@ -2,18 +2,27 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Container } from "@/components/ui/Container";
 import { APP_NAME, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/providers/AuthProvider";
 
-const NAV_LINKS = [
-  { href: ROUTES.VEHICLES, label: "Browse" },
+const PUBLIC_LINKS = [{ href: ROUTES.VEHICLES, label: "Browse" }] as const;
+
+const ANON_LINKS = [
   { href: ROUTES.LOGIN, label: "Log in" },
+  { href: ROUTES.SIGNUP, label: "Sign up" },
 ] as const;
+
+function dashboardHrefForRole(role: string | undefined): string {
+  if (role === "admin") return ROUTES.ADMIN_DASHBOARD;
+  if (role === "host_staff") return ROUTES.HOST_DASHBOARD;
+  return ROUTES.CUSTOMER_DASHBOARD;
+}
 
 function NavLink({
   href,
@@ -42,6 +51,8 @@ function NavLink({
 
 export function Navbar(): JSX.Element {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const isActive = useCallback(
@@ -51,6 +62,16 @@ export function Navbar(): JSX.Element {
     },
     [pathname],
   );
+
+  const handleLogout = useCallback(async () => {
+    setMenuOpen(false);
+    await logout();
+    router.push(ROUTES.HOME);
+  }, [logout, router]);
+
+  const authedLinks = user
+    ? [...PUBLIC_LINKS, { href: dashboardHrefForRole(user.role), label: "Dashboard" }]
+    : [...PUBLIC_LINKS, ...ANON_LINKS];
 
   return (
     <header
@@ -75,9 +96,18 @@ export function Navbar(): JSX.Element {
 
         {/* Desktop nav */}
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {NAV_LINKS.map(({ href, label }) => (
+          {authedLinks.map(({ href, label }) => (
             <NavLink key={href} href={href} label={label} isActive={isActive(href)} />
           ))}
+          {user ? (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              Log out
+            </button>
+          ) : null}
           <div className="flex min-h-[44px] min-w-[44px] items-center">
             <ThemeToggle variant="onDark" />
           </div>
@@ -129,7 +159,7 @@ export function Navbar(): JSX.Element {
         aria-label="Main"
       >
         <Container className="flex flex-col py-2">
-          {NAV_LINKS.map(({ href, label }) => (
+          {authedLinks.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
@@ -142,6 +172,15 @@ export function Navbar(): JSX.Element {
               {label}
             </Link>
           ))}
+          {user ? (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex min-h-[48px] items-center rounded-lg px-3 text-left text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              Log out
+            </button>
+          ) : null}
           <div className="border-border flex min-h-[48px] items-center border-t pt-2">
             <ThemeToggle variant="onDark" />
           </div>

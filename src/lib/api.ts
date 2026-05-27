@@ -1,5 +1,5 @@
 import type { ApiError, ApiResponse, HttpMethod } from "@/types/api";
-import { API_BASE_URL } from "@/lib/constants";
+import { API_BASE_URL, ROUTES } from "@/lib/constants";
 
 /** Paths where a 401 must not trigger refresh (avoid loops / wrong semantics). */
 const AUTH_PATHS_NO_REFRESH = new Set([
@@ -9,14 +9,39 @@ const AUTH_PATHS_NO_REFRESH = new Set([
   "/api/auth/refresh/",
 ]);
 
+/** Event dispatched when the access token can't be refreshed (session expired). */
+export const AUTH_EXPIRED_EVENT = "vrc:auth-expired";
+
+let sessionExpiredHandled = false;
+
+function dispatchSessionExpired(): void {
+  if (typeof window === "undefined" || sessionExpiredHandled) {
+    return;
+  }
+  sessionExpiredHandled = true;
+  // Let any listeners (AuthProvider) clear in-memory user state first.
+  window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
+  // Then bounce to login with a return path, but skip if we're already on /login.
+  if (!window.location.pathname.startsWith(ROUTES.LOGIN)) {
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.assign(`${ROUTES.LOGIN}?next=${next}&reason=expired`);
+  }
+}
+
 async function tryRefreshAccessToken(): Promise<boolean> {
   try {
     const r = await fetch(`${API_BASE_URL}/api/auth/refresh/`, {
       method: "POST",
       credentials: "include",
     });
-    return r.ok;
+    if (r.ok) {
+      sessionExpiredHandled = false;
+      return true;
+    }
+    dispatchSessionExpired();
+    return false;
   } catch {
+    dispatchSessionExpired();
     return false;
   }
 }
