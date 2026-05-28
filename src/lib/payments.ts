@@ -39,3 +39,14 @@ export async function listPaymentsByBooking(bookingId: number | string): Promise
   const all = await listMyPayments();
   return all.filter((p) => String(p.booking) === id);
 }
+
+/**
+ * Refund a payment (full if amount omitted, else partial). Backend enforces
+ * who may refund (admin: any; host: own org; customer: own). Idempotent on the
+ * server — a second call won't double-refund.
+ */
+export async function refundPayment(paymentId: number | string, amount?: string): Promise<Payment> {
+  const body = amount ? { amount } : {};
+  const res = await apiPost<Payment>(`/api/payments/${paymentId}/refund/`, body);
+  return res.data;
+}

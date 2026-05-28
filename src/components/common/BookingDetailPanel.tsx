@@ -9,7 +9,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { H2, H3, Muted, Text } from "@/components/ui/Typography";
 import { cancelBooking, confirmBooking, getBookingById } from "@/lib/bookings";
 import { ROUTES } from "@/lib/constants";
-import { listPaymentsByBooking } from "@/lib/payments";
+import { listPaymentsByBooking, refundPayment } from "@/lib/payments";
 import type { Booking } from "@/types/booking";
 import type { Payment } from "@/types/payment";
 
@@ -47,23 +47,21 @@ export function BookingDetailPanel({
     try {
       const result = await getBookingById(bookingId);
       setBooking(result);
-      if (actor === "customer") {
-        const payments = await listPaymentsByBooking(String(result.id));
-        const mostRecent = payments
-          .slice()
-          .sort(
-            (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
-          )[0];
-        setPayment(mostRecent ?? null);
-      } else {
-        setPayment(null);
-      }
+      // All actors can see the latest payment (admin/host need it to refund;
+      // the API scopes what each role is allowed to see).
+      const payments = await listPaymentsByBooking(String(result.id));
+      const mostRecent = payments
+        .slice()
+        .sort(
+          (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
+        )[0];
+      setPayment(mostRecent ?? null);
     } catch {
       setError("Unable to load booking details.");
     } finally {
       setLoading(false);
     }
-  }, [bookingId, actor]);
+  }, [bookingId]);
 
   useEffect(() => {
     void loadBooking();
@@ -82,6 +80,11 @@ export function BookingDetailPanel({
   );
   const paymentStatus = payment?.status ?? null;
   const isPaid = paymentStatus === "succeeded" || paymentStatus === "success";
+  const isRefunded = paymentStatus === "refunded";
+  const canRefund = useMemo(
+    () => (actor === "host" || actor === "admin") && isPaid,
+    [actor, isPaid],
+  );
   const canPayNow = Boolean(
     actor === "customer" &&
     booking &&
@@ -118,6 +121,25 @@ export function BookingDetailPanel({
       setBooking(updated);
     } catch {
       setError("Unable to confirm booking right now.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRefund(): Promise<void> {
+    if (!payment) {
+      return;
+    }
+    if (typeof window !== "undefined" && !window.confirm("Issue a full refund for this payment?")) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const updated = await refundPayment(payment.id);
+      setPayment(updated);
+    } catch {
+      setError("Unable to issue refund right now.");
     } finally {
       setBusy(false);
     }
@@ -172,36 +194,44 @@ export function BookingDetailPanel({
                   Mark as confirmed
                 </Button>
               ) : null}
+              {canRefund ? (
+                <Button variant="danger" loading={busy} onClick={() => void onRefund()}>
+                  Issue refund
+                </Button>
+              ) : null}
               <Link href={backHref}>
                 <Button variant="secondary">Back</Button>
               </Link>
             </div>
 
-            {actor === "customer" ? (
-              <Card className="space-y-2 p-4">
-                <H3>Payment</H3>
-                {payment ? (
-                  <div className="space-y-1">
-                    <Muted>
-                      Latest payment ID: {payment.id} (
-                      {payment.transaction_id ?? "transaction pending"})
-                    </Muted>
-                    <div>
+            <Card className="space-y-2 p-4">
+              <H3>Payment</H3>
+              {payment ? (
+                <div className="space-y-1">
+                  <Muted>
+                    Latest payment ID: {payment.id} (
+                    {payment.transaction_id ?? "transaction pending"})
+                  </Muted>
+                  <div className="flex flex-wrap gap-2">
+                    {isPaid ? (
+                      <Badge variant="success">Paid</Badge>
+                    ) : isRefunded ? (
+                      <Badge variant="warning">Refunded</Badge>
+                    ) : (
                       <Badge>{payment.status}</Badge>
-                    </div>
+                    )}
                   </div>
-                ) : (
-                  <Muted>No payment created yet.</Muted>
-                )}
+                </div>
+              ) : (
+                <Muted>No payment created yet.</Muted>
+              )}
 
-                {isPaid ? <Badge variant="success">Paid</Badge> : null}
-                {canPayNow ? (
-                  <Link href={payNowHref}>
-                    <Button>Pay now</Button>
-                  </Link>
-                ) : null}
-              </Card>
-            ) : null}
+              {actor === "customer" && canPayNow ? (
+                <Link href={payNowHref}>
+                  <Button>Pay now</Button>
+                </Link>
+              ) : null}
+            </Card>
           </>
         ) : null}
         {!loading && !booking && !error ? (
