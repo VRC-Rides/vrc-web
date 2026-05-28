@@ -86,6 +86,18 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
               >
                 My vehicles
               </Link>
+              <Link
+                className="hover:bg-primary/10 hover:text-primary block rounded-md px-3 py-2 text-sm transition-colors"
+                href={ROUTES.HOST_KYC}
+              >
+                KYC
+              </Link>
+              <Link
+                className="hover:bg-primary/10 hover:text-primary block rounded-md px-3 py-2 text-sm transition-colors"
+                href={ROUTES.HOST_PAYOUTS}
+              >
+                Payouts
+              </Link>
             </>
           )}
           {role === "admin" && (

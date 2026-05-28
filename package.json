@@ -12,6 +12,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@sentry/nextjs": "^8.36.0",
     "@stripe/stripe-js": "^4.1.0",
     "clsx": "latest",
     "next": "latest",

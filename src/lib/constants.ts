@@ -18,6 +18,8 @@ export const ROUTES = {
   ADMIN_KYC: "/admin/kyc",
   HOST_VEHICLES: "/host/vehicles",
   HOST_VEHICLES_NEW: "/host/vehicles/new",
+  HOST_KYC: "/host/kyc",
+  HOST_PAYOUTS: "/host/payouts",
   ABOUT: "/about",
   CONTACT: "/contact",
   PRIVACY: "/privacy",

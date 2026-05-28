@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { ROUTES } from "@/lib/constants";
+import { captureException } from "@/lib/sentry";
 
 interface ErrorPageProps {
   error: Error & { digest?: string };
@@ -16,6 +17,8 @@ export default function GlobalRouteError({ error, reset }: ErrorPageProps): JSX.
     if (process.env.NODE_ENV !== "production") {
       console.error("Route error:", error);
     }
+    // Forward to Sentry. No-op if DSN isn't configured.
+    void captureException(error);
   }, [error]);
 
   return (
