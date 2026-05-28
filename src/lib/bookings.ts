@@ -45,3 +45,28 @@ export async function confirmBooking(id: string): Promise<Booking> {
   await apiPost<{ ok: boolean; status: string }>(`/api/bookings/${id}/confirm/`, {});
   return getBookingById(id);
 }
+
+export interface BookingQuote {
+  base_price: string;
+  days: number;
+  subtotal: string;
+  service_fee: string;
+  deposit: string;
+  total: string;
+  currency: string;
+}
+
+/** Authoritative pricing breakdown from the server (no client-side math). */
+export async function getQuote(params: {
+  packageId: string;
+  startAt: string;
+  endAt: string;
+}): Promise<BookingQuote> {
+  const search = new URLSearchParams({
+    package: params.packageId,
+    start_at: params.startAt,
+    end_at: params.endAt,
+  });
+  const response = await apiGet<BookingQuote>(`/api/bookings/quote/?${search.toString()}`);
+  return response.data;
+}

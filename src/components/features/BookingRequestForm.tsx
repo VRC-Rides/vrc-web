@@ -38,6 +38,8 @@ export function BookingRequestForm({
 
   const hasPackages = packages.length > 0;
   const isDateInvalid = useMemo(() => Boolean(from && to && from > to), [from, to]);
+  // No bookings in the past; return can't precede pickup.
+  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -72,14 +74,23 @@ export function BookingRequestForm({
         type="date"
         label="Pickup date"
         required
+        min={today}
         value={from}
-        onChange={(event) => setFrom(event.target.value)}
+        onChange={(event) => {
+          const next = event.target.value;
+          setFrom(next);
+          // Keep return on/after pickup.
+          if (to && next && to < next) {
+            setTo(next);
+          }
+        }}
       />
       <Input
         name="to"
         type="date"
         label="Return date"
         required
+        min={from || today}
         value={to}
         onChange={(event) => setTo(event.target.value)}
       />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 import { ConfirmBookingButton } from "@/components/features/ConfirmBookingButton";
+import { PriceBreakdown } from "@/components/features/PriceBreakdown";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { H1, H2, Muted, Text } from "@/components/ui/Typography";
+import { getQuote, type BookingQuote } from "@/lib/bookings";
 import { ROUTES } from "@/lib/constants";
 import { listPackages } from "@/lib/packages";
 import { getVehicleById } from "@/lib/vehicles";
@@ -91,8 +93,20 @@ export default async function BookingConfirmPage({
     );
   }
 
+  // Server-authoritative quote. Falls back to a local estimate only if the
+  // quote endpoint is unreachable, so the page still renders.
+  let quote: BookingQuote | null = null;
+  try {
+    quote = await getQuote({
+      packageId: packageId,
+      startAt: `${from}T00:00:00Z`,
+      endAt: `${to}T23:59:59Z`,
+    });
+  } catch {
+    quote = null;
+  }
   const basePrice = Number.parseFloat(selectedPackage?.base_price ?? "0");
-  const estimatedTotal = basePrice * (days ?? 1);
+  const estimatedTotal = quote ? Number.parseFloat(quote.total) : basePrice * (days ?? 1);
 
   return (
     <PublicLayout>
@@ -102,7 +116,7 @@ export default async function BookingConfirmPage({
             <Card className="space-y-4">
               <H1 className="text-3xl">Confirm booking</H1>
               <Text className="text-textMuted">
-                Review this summary. In the next step we will integrate live payment processing.
+                Review this summary, then continue to secure payment.
               </Text>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -133,14 +147,19 @@ export default async function BookingConfirmPage({
           <div className="lg:col-span-2">
             <Card className="space-y-4">
               <H2 className="text-xl">Trip summary</H2>
-              <div className="space-y-1">
-                <Text>Duration: {days} day(s)</Text>
-                <Text>
-                  Location: {vehicle.city ?? "City coming soon"}
-                  {vehicle.state ? `, ${vehicle.state}` : ""}
-                </Text>
-                <Text>Estimated total: {estimatedTotal.toFixed(2)}</Text>
-              </div>
+              <Text className="text-sm">
+                Location: {vehicle.city ?? "City coming soon"}
+                {vehicle.state ? `, ${vehicle.state}` : ""}
+              </Text>
+              {quote ? (
+                <PriceBreakdown quote={quote} />
+              ) : (
+                <div className="space-y-1">
+                  <Text>Duration: {days} day(s)</Text>
+                  <Text>Estimated total: {estimatedTotal.toFixed(2)}</Text>
+                  <Muted className="text-xs">Final total is confirmed at checkout.</Muted>
+                </div>
+              )}
               <Badge>Creates booking, then moves to payment</Badge>
               <ConfirmBookingButton
                 vehicleId={String(vehicle.id)}
