@@ -318,7 +318,12 @@ export interface PayoutSettings {
 }
 export const payments = {
   list: (booking?: number) => apiGet<Paged<Payment>>(`/api/payments/${qs({ booking })}`),
-  create: (booking: number) => apiPost<Payment>("/api/payments/", { booking, gateway: "stripe" }),
+  create: (booking: number, idempotencyKey?: string) =>
+    apiPost<Payment>(
+      "/api/payments/",
+      { booking_id: booking },
+      idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined,
+    ),
   status: (id: number) => apiGet<Payment>(`/api/payments/${id}/payment_status/`),
   refund: (id: number, amount?: string, note?: string) =>
     apiPost(`/api/payments/${id}/refund/`, { amount, note }),

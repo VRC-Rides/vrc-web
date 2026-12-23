@@ -79,7 +79,7 @@ export function Checkout(): JSX.Element {
     setStarting(true);
     setError(null);
     try {
-      const res = await payments.create(bookingId);
+      const res = await payments.create(bookingId, `pay-${bookingId}`);
       const pd = res.data.provider_data;
       if (!pd?.client_secret) throw { message: "Payment could not be started. Please try again." };
       setSecret({ clientSecret: pd.client_secret, key: pd.publishable_key });
