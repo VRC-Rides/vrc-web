@@ -1,9 +1,8 @@
 import { STRIPE_PUBLISHABLE_KEY } from "@/lib/constants";
 
 /**
- * Minimal Stripe.js surface used by this app — declared locally so the project
- * type-checks even before `@stripe/stripe-js` is installed (e.g. on a fresh clone).
- * After `npm install` the real types take over for any new call sites.
+ * Minimal Stripe.js surface used by this app — declared locally; Stripe.js
+ * itself is loaded from js.stripe.com at runtime.
  */
 export interface StripeAppearance {
   theme?: "stripe" | "night" | "flat";
@@ -34,26 +33,46 @@ export interface Stripe {
   confirmPayment(params: StripeConfirmPaymentParams): Promise<{ error?: { message?: string } }>;
 }
 
+declare global {
+  interface Window {
+    Stripe?: (key: string) => Stripe;
+  }
+}
+
+const STRIPE_JS = "https://js.stripe.com/v3";
 let stripePromise: Promise<Stripe | null> | null = null;
 
+function loadScript(): Promise<void> {
+  if (typeof window === "undefined") return Promise.reject(new Error("no window"));
+  if (window.Stripe) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${STRIPE_JS}"]`);
+    const script = existing ?? document.createElement("script");
+    script.addEventListener("load", () => resolve());
+    script.addEventListener("error", () => reject(new Error("Stripe.js failed to load")));
+    if (!existing) {
+      script.src = STRIPE_JS;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  });
+}
+
 /**
- * Lazily load and memoize the Stripe.js singleton. The publishable key can come
- * from NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY or the provider_data returned by
- * POST /api/payments/. Returns null if no key is available.
+ * Lazily load Stripe.js from js.stripe.com (Stripe requires loading it from there)
+ * and memoize the instance. The key can come from NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+ * or the provider_data returned by POST /api/payments/. Returns null if no key.
  */
 export function getStripe(publishableKey?: string | null): Promise<Stripe | null> {
   const key = publishableKey || STRIPE_PUBLISHABLE_KEY;
-  if (!key) {
-    return Promise.resolve(null);
-  }
+  if (!key) return Promise.resolve(null);
   if (!stripePromise) {
-    // Dynamic + untyped import so tsc passes whether or not the package is installed.
-    // After `npm install @stripe/stripe-js`, this resolves at runtime to the real module.
-    stripePromise = import(
-      /* webpackIgnore: true */ /* @vite-ignore */ "@stripe/stripe-js" as string
-    )
-      .then((mod: { loadStripe: (k: string) => Promise<Stripe | null> }) => mod.loadStripe(key))
-      .catch(() => null);
+    stripePromise = loadScript()
+      .then(() => (window.Stripe ? window.Stripe(key) : null))
+      .catch(() => {
+        stripePromise = null;
+        return null;
+      });
   }
   return stripePromise;
 }

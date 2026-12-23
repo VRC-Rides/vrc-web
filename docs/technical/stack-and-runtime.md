@@ -13,14 +13,14 @@
 
 ## Key paths
 
-| Path                | Purpose                                              |
-| ------------------- | ---------------------------------------------------- |
-| `src/app/`          | Routes, layouts, `globals.css`                       |
-| `src/components/`   | Layout, marketing, booking, dashboard, UI primitives |
-| `src/lib/`          | `api.ts`, `auth.ts`, `constants.ts`, utilities       |
-| `src/context/`      | `AuthContext`, `AuthProvider`                        |
-| `src/types/`        | Shared TS types (e.g. `api.ts`)                      |
-| `src/middleware.ts` | Protected route cookie gate                          |
+| Path              | Purpose                                              |
+| ----------------- | ---------------------------------------------------- |
+| `src/app/`        | Routes, layouts, `globals.css`                       |
+| `src/components/` | Layout, marketing, booking, dashboard, UI primitives |
+| `src/lib/`        | `api.ts`, `auth.ts`, `constants.ts`, utilities       |
+| `src/context/`    | `AuthContext`, `AuthProvider`                        |
+| `src/types/`      | Shared TS types (e.g. `api.ts`)                      |
+| `src/proxy.ts`    | Protected route cookie gate                          |
 
 ## Environment
 

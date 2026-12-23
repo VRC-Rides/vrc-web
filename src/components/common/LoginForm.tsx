@@ -12,13 +12,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import type { UserRole } from "@/types/user";
 
 function getRouteForRole(role: UserRole): string {
-  if (role === "admin") {
-    return ROUTES.ADMIN_DASHBOARD;
-  }
-  if (role === "host_staff") {
-    return ROUTES.HOST_DASHBOARD;
-  }
-  return ROUTES.CUSTOMER_DASHBOARD;
+  return role === "admin" ? ROUTES.ADMIN : ROUTES.DASHBOARD;
 }
 
 export function LoginForm({
@@ -89,7 +83,7 @@ export function LoginForm({
           </button>
         ) : (
           <Link
-            href={`${ROUTES.LOGIN}?mode=signup`}
+            href={ROUTES.SIGNUP}
             className="text-primary hover:text-primaryHover font-medium transition-colors"
           >
             Don&apos;t have an account? Sign up

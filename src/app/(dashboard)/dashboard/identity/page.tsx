@@ -1,0 +1,203 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, type FormEvent } from "react";
+
+import { FileInput, FormError, Select } from "@/components/common/Fields";
+import { Loading, Notice, PageTitle, StatusBadge } from "@/components/common/States";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { useAction, useLoad } from "@/hooks/useLoad";
+import { localDate } from "@/lib/format";
+import { identity, type DriverLicence, type OwnerVerification } from "@/lib/vrc";
+
+function useOptional<T>(loader: () => Promise<{ data: T }>) {
+  return useLoad(async () => {
+    try {
+      return await loader();
+    } catch (err) {
+      if ((err as { status?: number }).status === 404) return { data: null as T | null };
+      throw err;
+    }
+  });
+}
+
+function OwnerVerificationCard(): JSX.Element {
+  const { data, loading, reload } = useOptional<OwnerVerification | null>(() =>
+    identity.myVerification(),
+  );
+  const { busy, error, run } = useAction();
+  if (loading) return <Loading />;
+  const resubmit = data?.status === "rejected";
+
+  async function submit(e: FormEvent<HTMLFormElement>): Promise<void> {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    if (
+      await run(() =>
+        resubmit ? identity.resubmitVerification(fd) : identity.submitVerification(fd),
+      )
+    )
+      await reload();
+  }
+
+  return (
+    <Card className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">Owner verification</h2>
+        {data ? <StatusBadge status={data.status} /> : null}
+      </div>
+      <p className="text-textMuted text-sm">
+        Needed to list cars or sell. Upload a government photo ID and proof that you own the car
+        (title or registration).
+      </p>
+      {data?.status === "pending" ? (
+        <Notice>
+          Submitted {localDate(data.submitted_at)}. An admin usually reviews within 2 business days.
+        </Notice>
+      ) : null}
+      {data?.status === "approved" ? <Notice tone="success">You&apos;re verified.</Notice> : null}
+      {resubmit ? (
+        <Notice tone="warning">
+          Not approved: {data?.rejection_reason}. Upload new documents below.
+        </Notice>
+      ) : null}
+      {!data || resubmit ? (
+        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+          {!resubmit ? (
+            <>
+              <Input label="Legal name" name="legal_name" required />
+              <Select label="ID type" name="document_type" defaultValue="drivers_license">
+                <option value="drivers_license">Driver&apos;s licence</option>
+                <option value="passport">Passport</option>
+                <option value="state_id">State / provincial ID</option>
+              </Select>
+              <Input
+                label="ID number"
+                name="document_number"
+                required
+                helperText="Stored privately; only the last 4 characters are shown."
+              />
+              <div />
+            </>
+          ) : null}
+          <FileInput label="Photo ID" name="id_document" required />
+          <FileInput
+            label="Proof of ownership (title or registration)"
+            name="ownership_document"
+            required={!resubmit}
+          />
+          <FormError message={error} />
+          <div className="sm:col-span-2">
+            <Button type="submit" loading={busy}>
+              {resubmit ? "Resubmit" : "Submit for review"}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+    </Card>
+  );
+}
+
+function LicenceCard(): JSX.Element {
+  const { data, loading, reload } = useOptional<DriverLicence | null>(() => identity.myLicence());
+  const { busy, error, run } = useAction();
+  if (loading) return <Loading />;
+  const resubmit = data?.status === "rejected";
+
+  async function submit(e: FormEvent<HTMLFormElement>): Promise<void> {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    if (await run(() => (resubmit ? identity.resubmitLicence(fd) : identity.submitLicence(fd))))
+      await reload();
+  }
+
+  return (
+    <Card className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">Driving licence</h2>
+        {data ? <StatusBadge status={data.status} /> : null}
+      </div>
+      <p className="text-textMuted text-sm">
+        Needed to drive a self-drive car yourself. You must meet the car&apos;s minimum age on the
+        pickup day and your licence must be valid through the return date.
+      </p>
+      {data && !resubmit ? (
+        <p className="text-sm">
+          {data.legal_name} · {data.license_number_masked} · {data.issuing_region},{" "}
+          {data.issuing_country} · expires {localDate(data.expiry_date)}
+        </p>
+      ) : null}
+      {resubmit ? (
+        <Notice tone="warning">
+          Not approved: {data?.rejection_reason}. Correct the details and resubmit.
+        </Notice>
+      ) : null}
+      {!data || resubmit ? (
+        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+          <Input label="Name on licence" name="legal_name" required />
+          <Input label="Licence number" name="license_number" required />
+          <Select label="Issuing country" name="issuing_country" defaultValue="US">
+            <option value="US">United States</option>
+            <option value="CA">Canada</option>
+          </Select>
+          <Input
+            label="Issuing state / province"
+            name="issuing_region"
+            placeholder="ID, ON…"
+            required
+          />
+          <Input label="Expiry date" name="expiry_date" type="date" required />
+          <Input label="Date of birth" name="date_of_birth" type="date" required />
+          <FileInput
+            label="Front of licence"
+            name="front_image"
+            accept="image/jpeg,image/png,image/webp,image/heic"
+            required
+          />
+          <FileInput
+            label="Back of licence"
+            name="back_image"
+            accept="image/jpeg,image/png,image/webp,image/heic"
+          />
+          <FormError message={error} />
+          <div className="sm:col-span-2">
+            <Button type="submit" loading={busy}>
+              {resubmit ? "Resubmit" : "Submit licence"}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+    </Card>
+  );
+}
+
+function IdentityContent(): JSX.Element {
+  const next = useSearchParams().get("next");
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  return (
+    <div className="max-w-3xl space-y-6">
+      <PageTitle
+        title="Identity"
+        subtitle="Documents are stored privately and seen only by you and VRC Rides admins."
+      />
+      {safeNext ? (
+        <Link className="text-primary text-sm underline" href={safeNext}>
+          ← Back to checkout
+        </Link>
+      ) : null}
+      <LicenceCard />
+      <OwnerVerificationCard />
+    </div>
+  );
+}
+
+export default function IdentityPage(): JSX.Element {
+  return (
+    <Suspense fallback={<Loading />}>
+      <IdentityContent />
+    </Suspense>
+  );
+}

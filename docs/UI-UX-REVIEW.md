@@ -19,14 +19,14 @@ _Review based on codebase audit (layout, components, pages, tokens). Run the app
 - Single background (`bg-bg`) for entire page; hero doesn’t feel distinct.
 - Hero search card uses `bg-surface/90` and sits directly under headline.
 - Sections use uniform `Section` padding; no clear “above the fold” emphasis.
-- “Browse by city” is one long list of pills (US + India mixed) with no grouping or visual break.
+- “Browse by city” is one long list of pills (US + Canada mixed) with no grouping or visual break.
 - Host CTA is one card at bottom with Sign up / Sign in.
 
 ### Recommendations
 
 - **Hero block:** Give the hero its own background (e.g. `bg-headerBg` or a subtle gradient `from-headerBg to-bg`) and increase vertical padding (`py-14 sm:py-20`) so it reads as a distinct “above the fold” zone.
 - **Hero search:** Add a light shadow or border so the search card reads as the primary action; consider a short, one-line hint under the CTA (e.g. “Search by city name”).
-- **Browse by city:** Add a visual separator or subheading between regions (e.g. “US” / “India”) so the list isn’t one undifferentiated strip; keep pills but add slight spacing between groups.
+- **Browse by city:** Add a visual separator or subheading between regions (e.g. “USA” / “Canada”) so the list isn’t one undifferentiated strip; keep pills but add slight spacing between groups.
 - **Host CTA:** Add a small icon or visual cue (e.g. car/key) to make the block feel like a distinct “path” for hosts; ensure primary CTA is “Sign up” and secondary is “Sign in.”
 
 ---

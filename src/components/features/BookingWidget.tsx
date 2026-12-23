@@ -1,0 +1,203 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { Select, TextArea } from "@/components/common/Fields";
+import { PriceLines } from "@/components/features/PriceLines";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { bookingHref, ROUTES } from "@/lib/constants";
+import { addDays, money, POLICY_TEXT } from "@/lib/format";
+import { bookings, cars, errorMessage, type BusyRange, type Quote, type Vehicle } from "@/lib/vrc";
+import { useAuth } from "@/providers/AuthProvider";
+
+function overlaps(start: string, end: string, busy: BusyRange[]): boolean {
+  // Return day is exclusive (the car comes back that morning).
+  return busy.some((b) => start <= b.end_date && addDays(end, -1) >= b.start_date);
+}
+
+export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }): JSX.Element {
+  const router = useRouter();
+  const { user } = useAuth();
+  const today = new Date().toISOString().slice(0, 10);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [addon, setAddon] = useState("");
+  const [message, setMessage] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busyState, setBusyState] = useState(false);
+
+  const clash = start && end ? overlaps(start, end, busy) : false;
+
+  useEffect(() => {
+    setQuote(null);
+    setError(null);
+    if (!start || !end || end <= start || clash) return;
+    const t = setTimeout(() => {
+      cars
+        .quote({ vehicle: car.id, start_date: start, end_date: end, package: addon || undefined })
+        .then((r) => setQuote(r.data))
+        .catch((err) => setError(errorMessage(err)));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [car.id, start, end, addon, clash]);
+
+  async function book(): Promise<void> {
+    if (!user) {
+      router.push(`${ROUTES.LOGIN}?next=/vehicles/${car.id}`);
+      return;
+    }
+    setBusyState(true);
+    setError(null);
+    try {
+      const res = await bookings.create({
+        vehicle: car.id,
+        start_date: start,
+        end_date: end,
+        package: addon ? Number(addon) : undefined,
+        message,
+      });
+      router.push(
+        res.data.status === "awaiting_payment"
+          ? `${ROUTES.BOOKING_PAYMENT}?bookingId=${res.data.id}`
+          : bookingHref(res.data.id),
+      );
+    } catch (err) {
+      setError(errorMessage(err, "Could not book these dates."));
+    } finally {
+      setBusyState(false);
+    }
+  }
+
+  return (
+    <Card className="space-y-4 lg:sticky lg:top-24">
+      <p>
+        <span className="text-2xl font-semibold">{money(car.daily_rate, car.currency)}</span>
+        <span className="text-textMuted"> / day</span>
+        {car.weekend_rate ? (
+          <span className="text-textMuted block text-sm">
+            Sat &amp; Sun: {money(car.weekend_rate, car.currency)} / day
+          </span>
+        ) : null}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Input
+          label="Pickup"
+          type="date"
+          min={today}
+          value={start}
+          onChange={(e) => setStart(e.target.value)}
+        />
+        <Input
+          label="Return"
+          type="date"
+          min={start || today}
+          value={end}
+          onChange={(e) => setEnd(e.target.value)}
+        />
+      </div>
+      <p className="text-textMuted text-xs">
+        Pickup and return at 10:00 local time ({car.timezone.replace("_", " ")}). Minimum{" "}
+        {car.min_days} day
+        {car.min_days === 1 ? "" : "s"}.
+      </p>
+      {car.addons.length ? (
+        <Select label="Add-on (optional)" value={addon} onChange={(e) => setAddon(e.target.value)}>
+          <option value="">None</option>
+          {car.addons.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name} (+{money(a.base_price, car.currency)})
+            </option>
+          ))}
+        </Select>
+      ) : null}
+      {clash ? (
+        <p role="alert" className="text-danger text-sm">
+          The car is not available on some of those dates.
+        </p>
+      ) : null}
+      {quote ? (
+        <PriceLines
+          currency={quote.currency}
+          lines={[
+            ...(quote.weekday_days
+              ? [
+                  {
+                    label: `${money(quote.daily_rate, quote.currency)} × ${quote.weekday_days} weekday${quote.weekday_days === 1 ? "" : "s"}`,
+                    amount: Number(quote.daily_rate) * quote.weekday_days,
+                  },
+                ]
+              : []),
+            ...(quote.weekend_days
+              ? [
+                  {
+                    label: `${money(quote.weekend_rate ?? quote.daily_rate, quote.currency)} × ${quote.weekend_days} weekend day${quote.weekend_days === 1 ? "" : "s"}`,
+                    amount: Number(quote.weekend_rate ?? quote.daily_rate) * quote.weekend_days,
+                  },
+                ]
+              : []),
+            ...(Number(quote.addon_amount)
+              ? [{ label: "Add-on", amount: quote.addon_amount }]
+              : []),
+            ...(Number(quote.service_fee)
+              ? [{ label: "Service fee", amount: quote.service_fee }]
+              : []),
+            ...(Number(quote.tax)
+              ? [{ label: `Tax (${quote.tax_percent}%)`, amount: quote.tax }]
+              : []),
+            { label: "Total", amount: quote.total, strong: true },
+            ...(Number(quote.deposit)
+              ? [
+                  {
+                    label: "Refundable deposit hold (not charged)",
+                    amount: quote.deposit,
+                    muted: true,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      ) : null}
+      {!car.instant_book && quote ? (
+        <TextArea
+          label="Message to the owner (optional)"
+          value={message}
+          maxLength={1000}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-danger text-sm">
+          {error}
+        </p>
+      ) : null}
+      <Button
+        className="w-full"
+        size="lg"
+        disabled={!quote || clash}
+        loading={busyState}
+        onClick={book}
+      >
+        {car.instant_book ? "Book now" : "Request to book"}
+      </Button>
+      <p className="text-textMuted text-xs">
+        {car.instant_book
+          ? "You'll pay right away to confirm."
+          : "The owner has 24 hours to accept. You pay only after they accept."}{" "}
+        {POLICY_TEXT[car.cancellation_policy]}
+      </p>
+      {car.for_sale_listing_id ? (
+        <Link
+          href={`/buy/${car.for_sale_listing_id}`}
+          className="text-primary block text-sm underline"
+        >
+          This car is also for sale
+        </Link>
+      ) : null}
+    </Card>
+  );
+}

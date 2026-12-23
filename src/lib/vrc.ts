@@ -1,0 +1,640 @@
+/**
+ * Typed client for the VRC Rides API (marketplace v1). One account can rent,
+ * list cars, sell and buy; only "admin" is a role.
+ */
+import { apiDelete, apiGet, apiPatch, apiPost, apiPostFormData } from "@/lib/api";
+
+export type Country = "US" | "CA";
+export type Paged<T> = { results: T[]; count?: number; next?: string | null } | T[];
+
+export function rows<T>(data: Paged<T> | null | undefined): T[] {
+  if (!data) return [];
+  return Array.isArray(data) ? data : data.results;
+}
+
+function qs(params: Record<string, string | number | boolean | undefined | null>): string {
+  const sp = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") sp.set(k, String(v));
+  });
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+/* ---------- Cars (rent) ---------- */
+export interface VehicleImage {
+  id: number;
+  url?: string;
+  image?: string;
+  position: number;
+}
+export interface OwnerSummary {
+  name: string;
+  organization_name: string;
+  member_since: string | null;
+  approved: boolean;
+  rating: number | null;
+  review_count: number;
+}
+export interface Addon {
+  id: number;
+  name: string;
+  base_price: string;
+  description?: string;
+  is_active?: boolean;
+}
+export type DriveMode = "self_drive" | "chauffeur_only";
+export type CancellationPolicy = "flexible" | "strict";
+export interface Vehicle {
+  id: number;
+  name: string;
+  year: number;
+  make: string;
+  model: string;
+  trim: string;
+  era: string;
+  description: string;
+  mileage: number | null;
+  distance_unit: "mi" | "km";
+  transmission: string;
+  fuel: string;
+  condition: string;
+  seats: number;
+  country: Country;
+  state: string;
+  city: string;
+  timezone: string;
+  min_renter_age: number;
+  daily_distance_limit: number | null;
+  drive_mode: DriveMode;
+  currency: string;
+  daily_rate: string | null;
+  weekend_rate: string | null;
+  min_days: number;
+  security_deposit: string;
+  cancellation_policy: CancellationPolicy;
+  instant_book: boolean;
+  is_active: boolean;
+  images: VehicleImage[];
+  owner: OwnerSummary | null;
+  addons: Addon[];
+  for_sale_listing_id: number | null;
+}
+export interface ChecklistItem {
+  code: string;
+  label: string;
+  done: boolean;
+}
+export interface OwnerVehicle extends Vehicle {
+  organization: number;
+  registration_number: string;
+  address_line: string;
+  postal_code: string;
+  pickup_instructions: string;
+  checklist: ChecklistItem[];
+  is_listed: boolean;
+}
+export interface Quote {
+  currency: string;
+  days: number;
+  daily_rate: string;
+  weekend_rate: string | null;
+  weekday_days: number;
+  weekend_days: number;
+  subtotal: string;
+  addon_amount: string;
+  service_fee: string;
+  service_fee_percent: string;
+  tax: string;
+  tax_percent: string;
+  total: string;
+  deposit: string;
+  cancellation_policy: CancellationPolicy;
+  instant_book: boolean;
+  min_days: number;
+  timezone: string;
+  start_at: string;
+  end_at: string;
+}
+export interface BusyRange {
+  start_date: string;
+  end_date: string;
+  kind: "booked" | "blocked";
+}
+export type SearchParams = Record<string, string | undefined>;
+
+export const cars = {
+  search: (p: SearchParams) => apiGet<Paged<Vehicle>>(`/api/vehicles/${qs(p)}`),
+  get: (id: number | string) => apiGet<Vehicle | OwnerVehicle>(`/api/vehicles/${id}/`),
+  mine: () => apiGet<OwnerVehicle[]>("/api/vehicles/mine/"),
+  create: (body: Partial<OwnerVehicle>) => apiPost<OwnerVehicle>("/api/vehicles/", body),
+  update: (id: number, body: Partial<OwnerVehicle>) =>
+    apiPatch<OwnerVehicle>(`/api/vehicles/${id}/`, body),
+  remove: (id: number) => apiDelete<{ detail?: string }>(`/api/vehicles/${id}/`),
+  addImage: (id: number, file: File) => {
+    const fd = new FormData();
+    fd.append("image", file);
+    return apiPostFormData<VehicleImage>(`/api/vehicles/${id}/add_image/`, fd);
+  },
+  removeImage: (id: number, imageId: number) =>
+    apiPost(`/api/vehicles/${id}/images/${imageId}/remove/`),
+  calendar: (id: number | string) => apiGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`),
+  blockedDates: (id: number) =>
+    apiGet<{ id: number; start_date: string; end_date: string; reason: string }[]>(
+      `/api/vehicles/${id}/blocked_dates/`,
+    ),
+  addBlockedDate: (id: number, body: { start_date: string; end_date: string; reason?: string }) =>
+    apiPost(`/api/vehicles/${id}/blocked_dates/`, body),
+  addons: (id: number) => apiGet<Addon[]>(`/api/vehicles/${id}/addons/`),
+  addAddon: (id: number, body: { name: string; base_price: string; description?: string }) =>
+    apiPost<Addon>(`/api/vehicles/${id}/addons/`, body),
+  updateAddon: (addonId: number, body: Partial<Addon>) =>
+    apiPatch<Addon>(`/api/packages/${addonId}/`, body),
+  removeBlockedDate: (id: number, blockId: number) =>
+    apiPost(`/api/vehicles/${id}/blocked_dates/${blockId}/remove/`),
+  quote: (p: {
+    vehicle: number | string;
+    start_date: string;
+    end_date: string;
+    package?: string;
+  }) => apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
+  regions: () =>
+    apiGet<Record<Country, { code: string; name: string; timezone: string }[]>>(
+      "/api/meta/regions/",
+    ),
+};
+
+/* ---------- Bookings ---------- */
+export type BookingStatus =
+  | "requested"
+  | "awaiting_payment"
+  | "confirmed"
+  | "in_progress"
+  | "completed"
+  | "cancelled"
+  | "expired"
+  | "declined"
+  | "created";
+export interface Booking {
+  id: number;
+  vehicle: number;
+  vehicle_name: string;
+  vehicle_image: string | null;
+  city: string;
+  renter_name: string;
+  user_email?: string;
+  start_at: string;
+  end_at: string;
+  status: BookingStatus;
+  timezone: string;
+  currency: string;
+  days: number;
+  subtotal: string;
+  addon_amount: string;
+  service_fee: string;
+  tax_amount: string;
+  tax_percent: string;
+  total_amount: string;
+  deposit_amount: string;
+  commission_amount?: string;
+  owner_payout_amount?: string;
+  cancellation_policy: CancellationPolicy;
+  instant_book: boolean;
+  expires_at: string | null;
+  cancelled_by: string;
+  cancellation_reason: string;
+  refund_amount: string;
+  renter_message: string;
+  viewer_role: "renter" | "owner" | "admin" | null;
+  pickup: { address_line?: string; postal_code?: string; pickup_instructions?: string } | null;
+  can_pay: boolean;
+}
+export interface CancelPreview {
+  refund_percent: string;
+  refund_amount: string;
+  paid_amount: string;
+  currency: string;
+  rule: string;
+  cancelled_by: string;
+  status: string;
+}
+export interface Requirements {
+  licence_required: boolean;
+  licence_status: string | null;
+  insurance_required: boolean;
+  insurance_ok: boolean;
+  blockers: string[];
+}
+export interface TripCheck {
+  id: number;
+  kind: "check_in" | "check_out";
+  party: "renter" | "owner";
+  odometer: number;
+  fuel_level: number;
+  notes: string;
+  photo_ids: number[];
+  created_at: string;
+}
+export interface Review {
+  id: number;
+  booking: number;
+  direction: "renter_to_owner" | "owner_to_renter";
+  rating: number;
+  comment: string;
+  author_name: string;
+  vehicle_name: string;
+  created_at: string;
+}
+export interface InsuranceRecord {
+  id: number;
+  source: "owner_policy" | "renter_proof";
+  provider_name: string;
+  policy_number: string;
+  status: "submitted" | "verified" | "rejected";
+  rejection_reason: string;
+}
+
+export const bookings = {
+  list: (p: { as?: "renter" | "owner"; status?: string; when?: string; scope?: string } = {}) =>
+    apiGet<Paged<Booking>>(`/api/bookings/${qs(p)}`),
+  get: (id: number | string) => apiGet<Booking>(`/api/bookings/${id}/`),
+  create: (body: {
+    vehicle: number;
+    start_date: string;
+    end_date: string;
+    package?: number;
+    message?: string;
+  }) => apiPost<Booking>("/api/bookings/", body),
+  accept: (id: number) => apiPost<Booking>(`/api/bookings/${id}/accept/`),
+  decline: (id: number, reason?: string) =>
+    apiPost<Booking>(`/api/bookings/${id}/decline/`, { reason }),
+  cancelPreview: (id: number, as?: string) =>
+    apiGet<CancelPreview>(`/api/bookings/${id}/cancel_preview/${qs({ as })}`),
+  cancel: (id: number, reason: string, as?: string) =>
+    apiPost<{ ok: boolean; refund_amount: string }>(`/api/bookings/${id}/cancel/`, { reason, as }),
+  requirements: (id: number | string) => apiGet<Requirements>(`/api/bookings/${id}/requirements/`),
+  insurance: (id: number) => apiGet<InsuranceRecord | null>(`/api/bookings/${id}/insurance/`),
+  uploadInsurance: (id: number, fd: FormData) =>
+    apiPostFormData<InsuranceRecord>(`/api/bookings/${id}/insurance/`, fd),
+  checks: (id: number) => apiGet<TripCheck[]>(`/api/bookings/${id}/checks/`),
+  addCheck: (id: number, fd: FormData) =>
+    apiPostFormData<TripCheck>(`/api/bookings/${id}/checks/`, fd),
+  damageClaim: (id: number, fd: FormData) =>
+    apiPostFormData(`/api/bookings/${id}/damage_claim/`, fd),
+  reviews: (id: number) => apiGet<Review[]>(`/api/bookings/${id}/reviews/`),
+  review: (id: number, rating: number, comment: string) =>
+    apiPost<Review>(`/api/bookings/${id}/reviews/`, { rating, comment }),
+  receipt: (id: number) =>
+    apiGet<{ lines: { label: string; amount: string }[]; total: string; currency: string }>(
+      `/api/bookings/${id}/receipt/`,
+    ),
+};
+
+/* ---------- Payments, payouts ---------- */
+export interface Payment {
+  id: number;
+  booking: number;
+  amount: string;
+  currency: string;
+  status: string;
+  refunded_amount: string;
+  host_payout_amount?: string;
+  payout_status?: string;
+  payout_due_at?: string | null;
+  payout_hold?: boolean;
+  created_at: string;
+  provider_data?: { client_secret?: string; publishable_key?: string; status?: string } | null;
+}
+export interface PayoutSettings {
+  id: number;
+  organization: number;
+  payouts_ready: boolean;
+  stripe_account_id: string;
+  stripe_payouts_enabled: boolean;
+  stripe_details_submitted: boolean;
+  stripe_charges_enabled: boolean;
+  stripe_account_country: string;
+  last_payout_failure?: string;
+}
+export const payments = {
+  list: (booking?: number) => apiGet<Paged<Payment>>(`/api/payments/${qs({ booking })}`),
+  create: (booking: number) => apiPost<Payment>("/api/payments/", { booking, gateway: "stripe" }),
+  status: (id: number) => apiGet<Payment>(`/api/payments/${id}/payment_status/`),
+  refund: (id: number, amount?: string, note?: string) =>
+    apiPost(`/api/payments/${id}/refund/`, { amount, note }),
+  payoutSettings: () => apiGet<Paged<PayoutSettings>>("/api/org-payouts/"),
+  startOnboarding: (orgId: number, returnUrl: string) =>
+    apiPost<{ url: string }>(`/api/org-payouts/${orgId}/connect_onboarding/`, {
+      return_url: returnUrl,
+      refresh_url: returnUrl,
+    }),
+};
+
+/* ---------- Identity ---------- */
+export type ReviewStatus = "pending" | "approved" | "rejected";
+export interface OwnerVerification {
+  id: number;
+  user_email: string;
+  legal_name: string;
+  document_type: string;
+  document_number_masked: string;
+  has_id_document: boolean;
+  has_ownership_document: boolean;
+  status: ReviewStatus;
+  rejection_reason: string;
+  submission_count: number;
+  submitted_at: string;
+}
+export interface DriverLicence {
+  id: number;
+  user_email: string;
+  legal_name: string;
+  license_number_masked: string;
+  issuing_country: Country;
+  issuing_region: string;
+  expiry_date: string;
+  date_of_birth: string;
+  has_front_image: boolean;
+  status: ReviewStatus;
+  rejection_reason: string;
+  submission_count: number;
+}
+export const identity = {
+  myVerification: () => apiGet<OwnerVerification>("/api/kyc/me/"),
+  submitVerification: (fd: FormData) => apiPostFormData<OwnerVerification>("/api/kyc/", fd),
+  resubmitVerification: (fd: FormData) =>
+    apiPostFormData<OwnerVerification>("/api/kyc/resubmit/", fd),
+  myLicence: () => apiGet<DriverLicence>("/api/licenses/me/"),
+  submitLicence: (fd: FormData) => apiPostFormData<DriverLicence>("/api/licenses/", fd),
+  resubmitLicence: (fd: FormData) => apiPostFormData<DriverLicence>("/api/licenses/resubmit/", fd),
+};
+
+/* ---------- Insurance (owner policies) ---------- */
+export interface InsurancePolicy {
+  id: number;
+  vehicle: number | null;
+  policy_number: string;
+  provider_name: string;
+  coverage_amount: string;
+  active_from: string;
+  active_to: string;
+  status: "pending" | "verified" | "rejected";
+  rejection_reason: string;
+  has_document: boolean;
+}
+export const insurance = {
+  policies: () => apiGet<Paged<InsurancePolicy>>("/api/policies/"),
+  addPolicy: (fd: FormData) => apiPostFormData<InsurancePolicy>("/api/policies/", fd),
+};
+
+/* ---------- Buy & sell ---------- */
+export type ListingStatus = "draft" | "active" | "under_offer" | "sold" | "withdrawn";
+export interface SaleListing {
+  id: number;
+  title: string;
+  year: number;
+  make: string;
+  model: string;
+  trim: string;
+  era: string;
+  description: string;
+  mileage: number | null;
+  distance_unit: "mi" | "km";
+  transmission: string;
+  country: Country;
+  state: string;
+  city: string;
+  asking_price: string;
+  currency: string;
+  negotiable: boolean;
+  vin_masked: string;
+  title_status: string;
+  condition_report: string;
+  service_history: string;
+  status: ListingStatus;
+  published_at: string | null;
+  images: { id: number; url: string; position: number }[];
+  vehicle: number | null;
+  seller: {
+    first_name: string;
+    verified: boolean;
+    rating: number | null;
+    review_count: number;
+    member_since: number;
+  };
+  is_seller: boolean;
+  sale_note: string;
+}
+export interface OwnerSaleListing extends SaleListing {
+  vin: string;
+  publish_issues: string[];
+  open_offer_count: number;
+}
+export interface Contacts {
+  buyer: { name: string; email: string; phone: string };
+  seller: { name: string; email: string; phone: string };
+}
+export interface Offer {
+  id: number;
+  listing: number;
+  listing_title: string;
+  listing_status: ListingStatus;
+  made_by: "buyer" | "seller";
+  parent: number | null;
+  amount: string;
+  currency: string;
+  message: string;
+  status: string;
+  expires_at: string;
+  created_at: string;
+  viewer_party: "buyer" | "seller" | null;
+  can_respond: boolean;
+  contacts: Contacts | null;
+  buyer_name: string;
+}
+export const market = {
+  search: (p: SearchParams) => apiGet<Paged<SaleListing>>(`/api/sale-listings/${qs(p)}`),
+  get: (id: number | string) => apiGet<SaleListing | OwnerSaleListing>(`/api/sale-listings/${id}/`),
+  mine: () => apiGet<OwnerSaleListing[]>("/api/sale-listings/mine/"),
+  create: (body: Partial<OwnerSaleListing>) =>
+    apiPost<OwnerSaleListing>("/api/sale-listings/", body),
+  update: (id: number, body: Partial<OwnerSaleListing>) =>
+    apiPatch<OwnerSaleListing>(`/api/sale-listings/${id}/`, body),
+  action: (id: number, name: "publish" | "withdraw" | "reopen" | "mark_sold") =>
+    apiPost<OwnerSaleListing>(`/api/sale-listings/${id}/${name}/`),
+  addImage: (id: number, file: File) => {
+    const fd = new FormData();
+    fd.append("image", file);
+    return apiPostFormData(`/api/sale-listings/${id}/add_image/`, fd);
+  },
+  removeImage: (id: number, imageId: number) =>
+    apiPost(`/api/sale-listings/${id}/images/${imageId}/remove/`),
+  documents: (id: number) =>
+    apiGet<{ id: number; kind: string; label: string; created_at: string }[]>(
+      `/api/sale-listings/${id}/documents/`,
+    ),
+  addDocument: (id: number, fd: FormData) =>
+    apiPostFormData(`/api/sale-listings/${id}/documents/`, fd),
+  listingOffers: (id: number) => apiGet<Offer[]>(`/api/sale-listings/${id}/offers/`),
+  makeOffer: (id: number, amount: string, message: string) =>
+    apiPost<Offer>(`/api/sale-listings/${id}/offers/`, { amount, message }),
+  myOffers: (as?: "buyer" | "seller") => apiGet<Paged<Offer>>(`/api/offers/${qs({ as })}`),
+  respond: (id: number, name: "accept" | "decline" | "withdraw") =>
+    apiPost<Offer>(`/api/offers/${id}/${name}/`),
+  counter: (id: number, amount: string, message: string) =>
+    apiPost<Offer>(`/api/offers/${id}/counter/`, { amount, message }),
+};
+
+/* ---------- Favorites, saved searches ---------- */
+export interface Favorite {
+  id: number;
+  vehicle: number | null;
+  sale_listing: number | null;
+}
+export interface SavedSearch {
+  id: number;
+  kind: "rent" | "buy";
+  name: string;
+  params: Record<string, string>;
+  alerts_enabled: boolean;
+}
+export const saved = {
+  favorites: () => apiGet<Paged<Favorite>>("/api/favorites/"),
+  addFavorite: (body: { vehicle?: number; sale_listing?: number }) =>
+    apiPost<Favorite>("/api/favorites/", body),
+  removeFavorite: (id: number) => apiDelete(`/api/favorites/${id}/`),
+  searches: () => apiGet<Paged<SavedSearch>>("/api/saved-searches/"),
+  addSearch: (body: Omit<SavedSearch, "id">) => apiPost<SavedSearch>("/api/saved-searches/", body),
+  removeSearch: (id: number) => apiDelete(`/api/saved-searches/${id}/`),
+};
+
+/* ---------- Messages ---------- */
+export interface Conversation {
+  id: number;
+  booking: number | null;
+  sale_listing: number | null;
+  subject: { type: "booking" | "sale_listing"; id: number; title: string };
+  other_party: { id: number; first_name: string } | null;
+  unread_count: number;
+  last_message: string;
+  last_message_at: string | null;
+  blocked: boolean;
+}
+export interface Message {
+  id: number;
+  body: string;
+  created_at: string;
+  is_mine: boolean;
+  sender_name: string;
+}
+export const inbox = {
+  list: () => apiGet<Paged<Conversation>>("/api/conversations/"),
+  get: (id: number | string) => apiGet<Conversation>(`/api/conversations/${id}/`),
+  start: (body: { booking?: number; sale_listing?: number; body?: string }) =>
+    apiPost<Conversation>("/api/conversations/", body),
+  messages: (id: number | string) => apiGet<Message[]>(`/api/conversations/${id}/messages/`),
+  send: (id: number | string, body: string) =>
+    apiPost<Message>(`/api/conversations/${id}/messages/`, { body }),
+  block: (id: number | string) => apiPost(`/api/conversations/${id}/block/`),
+  unblock: (id: number | string) => apiPost(`/api/conversations/${id}/unblock/`),
+  report: (body: { kind: string; object_id: number; reason: string; details?: string }) =>
+    apiPost("/api/reports/", body),
+};
+
+/* ---------- Admin ---------- */
+export const admin = {
+  verifications: (status = "pending") =>
+    apiGet<Paged<OwnerVerification>>(`/api/kyc/${qs({ status })}`),
+  licences: (status = "pending") => apiGet<Paged<DriverLicence>>(`/api/licenses/${qs({ status })}`),
+  policies: (status = "pending") =>
+    apiGet<Paged<InsurancePolicy>>(`/api/policies/${qs({ scope: "all", status })}`),
+  bookingInsurance: (status = "submitted") =>
+    apiGet<Paged<InsuranceRecord & { booking: number }>>(
+      `/api/booking-insurance/${qs({ status })}`,
+    ),
+  decide: (path: string, id: number, verb: string, reason?: string) =>
+    apiPost(`/api/${path}/${id}/${verb}/`, { reason }),
+  bookings: (status?: string) =>
+    apiGet<Paged<Booking>>(`/api/bookings/${qs({ scope: "all", status })}`),
+  disputes: () =>
+    apiGet<
+      Paged<{
+        id: number;
+        booking_id: number;
+        stripe_dispute_id: string;
+        status: string;
+        amount: string;
+        currency: string;
+        reason: string;
+        created_at: string;
+      }>
+    >("/api/disputes/"),
+  refunds: () =>
+    apiGet<
+      Paged<{
+        id: number;
+        booking_id: number;
+        amount: string;
+        currency: string;
+        status: string;
+        reason: string;
+        created_at: string;
+      }>
+    >("/api/refunds/"),
+  claims: (status = "open") =>
+    apiGet<
+      Paged<{
+        id: number;
+        booking: number;
+        description: string;
+        amount_requested: string;
+        currency: string;
+        status: string;
+        photo_ids: number[];
+      }>
+    >(`/api/damage-claims/${qs({ status })}`),
+  decideClaim: (id: number, approve: boolean, captureAmount: string, note: string) =>
+    apiPost(`/api/damage-claims/${id}/decide/`, {
+      approve,
+      capture_amount: captureAmount || "0",
+      note,
+    }),
+  reports: (status = "open") =>
+    apiGet<
+      Paged<{
+        id: number;
+        kind: string;
+        object_id: number;
+        reason: string;
+        details: string;
+        status: string;
+        created_at: string;
+      }>
+    >(`/api/reports/${qs({ status })}`),
+  resolveReport: (id: number, status: "resolved" | "dismissed", note: string) =>
+    apiPost(`/api/reports/${id}/resolve/`, { status, note }),
+};
+
+/** Private files come from authenticated endpoints; open them in a new tab (cookies are sent). */
+export function privateFileUrl(path: string): string {
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+  return `${base}${path}`;
+}
+
+export function errorMessage(
+  err: unknown,
+  fallback = "Something went wrong. Please try again.",
+): string {
+  const e = err as { message?: string; details?: unknown } | null;
+  const details = e?.details as Record<string, unknown> | unknown[] | null | undefined;
+  if (Array.isArray(details) && typeof details[0] === "string") return details[0];
+  if (details && typeof details === "object") {
+    const d = details as Record<string, unknown>;
+    if (typeof d.detail === "string") return d.detail;
+    for (const value of Object.values(d)) {
+      if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+      if (typeof value === "string") return value;
+    }
+  }
+  return e?.message && e.message !== "Request failed." ? e.message : fallback;
+}

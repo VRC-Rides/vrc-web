@@ -1,182 +1,171 @@
-import Link from "next/link";
+/* eslint-disable @next/next/no-img-element -- photos come from the API's media host */
 import type { Metadata } from "next";
-import Image from "next/image";
+import { notFound } from "next/navigation";
 
+import { BookingWidget } from "@/components/features/BookingWidget";
+import { photoUrl } from "@/components/features/Cards";
+import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
-import { H1, H2, Muted, Text } from "@/components/ui/Typography";
-import { ROUTES } from "@/lib/constants";
-import { getVehiclePlaceholderImage } from "@/lib/vehicle-media";
-import { getVehicleById } from "@/lib/vehicles";
+import { H1, H2, Muted } from "@/components/ui/Typography";
+import { ERA_LABEL, localDate, POLICY_TEXT } from "@/lib/format";
+import { serverGet } from "@/lib/server-api";
+import { rows, type BusyRange, type Paged, type Review, type Vehicle } from "@/lib/vrc";
 
-interface VehicleDetailsPageProps {
-  params: Promise<{ id: string }>;
-}
+type Props = { params: Promise<{ id: string }> };
 
-function getVehicleDisplayName(name?: string): string {
-  return name?.trim() ? name : "Vintage Ride";
-}
-
-function getLocation(city?: string | null, state?: string | null): string {
-  return `${city ?? "Location coming soon"}${state ? `, ${state}` : ""}`;
-}
-
-export async function generateMetadata({ params }: VehicleDetailsPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const vehicle = await getVehicleById(id);
-  const title = getVehicleDisplayName(vehicle?.name);
-
+  const car = await serverGet<Vehicle>(`/api/vehicles/${id}/`, 60);
+  if (!car) return { title: "Car not found" };
   return {
-    title: `${title}`,
-    description: `Explore details for ${title} on VRC Rides. Pricing and instant booking features are coming soon.`,
+    title: `Rent a ${car.year} ${car.make} ${car.model} in ${car.city}`,
+    description:
+      car.description?.slice(0, 160) || `Rent this ${car.era} ${car.make} from a verified owner.`,
   };
 }
 
-export const revalidate = 300;
-
-export default async function VehicleDetailsPage({
-  params,
-}: VehicleDetailsPageProps): Promise<JSX.Element> {
+export default async function VehiclePage({ params }: Props): Promise<JSX.Element> {
   const { id } = await params;
-  const vehicle = await getVehicleById(id);
-
-  if (!vehicle) {
-    return (
-      <PublicLayout>
-        <Section className="py-20">
-          <Container className="max-w-3xl">
-            <Card className="space-y-4 text-center">
-              <H1 className="text-3xl">Vehicle details coming soon</H1>
-              <Text className="text-textMuted">
-                We could not load this vehicle right now. Please try again shortly or explore
-                available rides.
-              </Text>
-              <div className="flex justify-center gap-3">
-                <Link href="/">
-                  <Button>Back to homepage</Button>
-                </Link>
-                <Link href="/cars-in/hyderabad">
-                  <Button variant="secondary">Browse by city</Button>
-                </Link>
-              </div>
-            </Card>
-          </Container>
-        </Section>
-      </PublicLayout>
-    );
-  }
-
-  const title = getVehicleDisplayName(vehicle.name);
-  const location = getLocation(vehicle.city, vehicle.state);
-  const citySlug = vehicle.city?.trim()
-    ? vehicle.city.toLowerCase().replaceAll(" ", "-")
-    : "hyderabad";
-  const tags = [vehicle.category, vehicle.capacity ? `${vehicle.capacity} seats` : null].filter(
-    Boolean,
-  ) as string[];
-  const images = vehicle.images ?? [];
-  const mainImageUrl = images[0]?.url;
-  const placeholderSrc = getVehiclePlaceholderImage(vehicle.category);
+  const [car, busy, reviewData] = await Promise.all([
+    serverGet<Vehicle>(`/api/vehicles/${id}/`, 30),
+    serverGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`, 30),
+    serverGet<Paged<Review>>(`/api/reviews/?vehicle=${id}`, 120),
+  ]);
+  if (!car) notFound();
+  const reviews = rows(reviewData);
+  const title = `${car.year} ${car.make} ${car.model}${car.trim ? ` ${car.trim}` : ""}`;
+  const facts: [string, string | number | null][] = [
+    ["Era", ERA_LABEL[car.era] ?? car.era],
+    ["Transmission", car.transmission],
+    ["Fuel", car.fuel],
+    ["Seats", car.seats],
+    ["Mileage", car.mileage ? `${car.mileage.toLocaleString()} ${car.distance_unit}` : null],
+    [
+      "Daily distance included",
+      car.daily_distance_limit ? `${car.daily_distance_limit} ${car.distance_unit}` : "Unlimited",
+    ],
+    [
+      "Driving",
+      car.drive_mode === "chauffeur_only" ? "Driven by the owner" : "You drive (licence check)",
+    ],
+    ["Minimum renter age", car.drive_mode === "chauffeur_only" ? null : car.min_renter_age],
+  ];
 
   return (
     <PublicLayout>
       <Section>
-        <Container className="grid gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-3">
-            <Card className="space-y-4 p-4 sm:p-6">
-              <div className="bg-muted border-border relative aspect-[16/10] overflow-hidden rounded-lg border">
-                {mainImageUrl ? (
-                  <img src={mainImageUrl} alt={title} className="h-full w-full object-cover" />
-                ) : (
-                  <Image
-                    src={placeholderSrc}
-                    alt={title}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 1024px) 100vw, 60vw"
-                  />
-                )}
+        <Container className="grid gap-8 lg:grid-cols-[1fr_380px]">
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <H1>{title}</H1>
+                <Muted>
+                  {car.city}, {car.state} · {car.country === "CA" ? "Canada" : "United States"}
+                </Muted>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Badge className="capitalize">{car.era}</Badge>
+                  {car.instant_book ? (
+                    <Badge variant="success">Instant book</Badge>
+                  ) : (
+                    <Badge>Request to book</Badge>
+                  )}
+                  <Badge className="capitalize">{car.cancellation_policy} cancellation</Badge>
+                </div>
               </div>
-              {images.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto">
-                  {images.slice(1, 6).map((img) => (
-                    <div
-                      key={img.id}
-                      className="border-border h-16 w-24 shrink-0 overflow-hidden rounded border"
-                    >
-                      {img.url ? (
-                        <img src={img.url} alt="" className="h-full w-full object-cover" />
-                      ) : null}
+              <FavoriteButton vehicle={car.id} />
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(car.images.length
+                ? car.images
+                : [{ id: 0, url: photoUrl([], car.era), position: 0 }]
+              )
+                .slice(0, 4)
+                .map((img, i) => (
+                  <img
+                    key={img.id}
+                    src={img.url ?? img.image}
+                    alt={`${title} photo ${i + 1}`}
+                    className={`border-border w-full rounded-lg border object-cover ${i === 0 ? "aspect-[16/10] sm:col-span-2" : "aspect-[4/3]"}`}
+                  />
+                ))}
+            </div>
+            {car.description ? (
+              <Card>
+                <H2 className="mb-2 text-xl">About this car</H2>
+                <p className="leading-relaxed whitespace-pre-line">{car.description}</p>
+              </Card>
+            ) : null}
+            <Card>
+              <H2 className="mb-3 text-xl">Details</H2>
+              <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                {facts
+                  .filter(([, v]) => v !== null && v !== "")
+                  .map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-3">
+                      <dt className="text-textMuted">{k}</dt>
+                      <dd className="capitalize">{v}</dd>
                     </div>
                   ))}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <H1 className="text-3xl">{title}</H1>
-                <Text className="text-textMuted">{location}</Text>
-                <div className="flex flex-wrap gap-2">
-                  {(tags.length > 0 ? tags : ["Vintage"]).map((tag) => (
-                    <Badge key={tag}>{tag}</Badge>
+              </dl>
+            </Card>
+            <Card>
+              <H2 className="mb-2 text-xl">Cancellation</H2>
+              <p className="text-sm">{POLICY_TEXT[car.cancellation_policy]}</p>
+              <p className="text-textMuted mt-2 text-sm">
+                If the owner cancels, you get a full refund.
+              </p>
+            </Card>
+            {car.owner ? (
+              <Card>
+                <H2 className="mb-2 text-xl">Owner</H2>
+                <p>
+                  {car.owner.name}
+                  {car.owner.approved ? (
+                    <Badge variant="success" className="ml-2">
+                      Verified owner
+                    </Badge>
+                  ) : null}
+                </p>
+                <Muted>
+                  {car.owner.rating
+                    ? `★ ${car.owner.rating.toFixed(1)} · ${car.owner.review_count} reviews · `
+                    : ""}
+                  Member since{" "}
+                  {car.owner.member_since ? new Date(car.owner.member_since).getFullYear() : "—"}
+                </Muted>
+                <p className="text-textMuted mt-2 text-sm">
+                  The exact pickup address is shared after your booking is confirmed. You can
+                  message the owner from your booking.
+                </p>
+              </Card>
+            ) : null}
+            <Card>
+              <H2 className="mb-3 text-xl">Reviews</H2>
+              {reviews.length ? (
+                <ul className="space-y-4">
+                  {reviews.map((r) => (
+                    <li key={r.id}>
+                      <p className="font-medium">
+                        {"★".repeat(r.rating)}
+                        <span className="text-textMuted">{"★".repeat(5 - r.rating)}</span>{" "}
+                        {r.author_name}
+                      </p>
+                      {r.comment ? <p className="text-sm">{r.comment}</p> : null}
+                      <Muted className="text-xs">{localDate(r.created_at)}</Muted>
+                    </li>
                   ))}
-                </div>
-              </div>
-
-              <div className="border-border grid gap-3 border-t pt-4 sm:grid-cols-2">
-                <div>
-                  <Muted className="text-xs">Category</Muted>
-                  <Text>{vehicle.category ?? "To be updated"}</Text>
-                </div>
-                <div>
-                  <Muted className="text-xs">Capacity</Muted>
-                  <Text>{vehicle.capacity ? `${vehicle.capacity} seats` : "To be updated"}</Text>
-                </div>
-                <div>
-                  <Muted className="text-xs">Listed on</Muted>
-                  <Text>
-                    {vehicle.created_at
-                      ? new Date(vehicle.created_at).toLocaleDateString()
-                      : "Recently"}
-                  </Text>
-                </div>
-                <div>
-                  <Muted className="text-xs">Status</Muted>
-                  <Text>{vehicle.is_active ? "Available" : "Unavailable"}</Text>
-                </div>
-              </div>
+                </ul>
+              ) : (
+                <Muted>No reviews yet.</Muted>
+              )}
             </Card>
           </div>
-
-          <div className="lg:col-span-2">
-            <Card className="space-y-4">
-              <H2 className="text-2xl">Pricing available soon</H2>
-              <Text className="text-textMuted text-sm">
-                This is a preview listing page while detailed pricing, availability calendar, and
-                booking flow are being finalized.
-              </Text>
-              <Muted className="text-xs">Vehicle ID: {vehicle.id}</Muted>
-              <div className="space-y-2">
-                <Link
-                  href={`${ROUTES.BOOKING_REQUEST}?vehicleId=${encodeURIComponent(vehicle.id)}`}
-                >
-                  <Button className="w-full">Request booking</Button>
-                </Link>
-                <Link href="/">
-                  <Button className="w-full" variant="secondary">
-                    Explore more rides
-                  </Button>
-                </Link>
-                <Link href={`/cars-in/${citySlug}`}>
-                  <Button variant="secondary" className="w-full">
-                    More in this city
-                  </Button>
-                </Link>
-              </div>
-            </Card>
+          <div>
+            <BookingWidget car={car} busy={busy ?? []} />
           </div>
         </Container>
       </Section>

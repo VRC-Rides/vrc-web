@@ -4,7 +4,7 @@ import { ROUTES } from "@/lib/constants";
 
 export const metadata = {
   title: "Sign up",
-  description: "Create an account to book rides or become a host on VRC Rides.",
+  description: "Create one account to rent, list, buy and sell collector cars.",
 };
 
 export default function SignupPage(): never {

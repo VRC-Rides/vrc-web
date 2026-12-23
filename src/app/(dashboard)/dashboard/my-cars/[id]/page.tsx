@@ -1,0 +1,344 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useState, type FormEvent } from "react";
+
+import {
+  CarBasics,
+  CarLocation,
+  CarPricing,
+  carPayload,
+  type CarDraft,
+} from "@/components/features/CarForm";
+import { ListingChecklist } from "@/components/features/ListingChecklist";
+import { PhotoManager } from "@/components/features/PhotoManager";
+import { FileInput, FormError } from "@/components/common/Fields";
+import { Async, Notice, PageTitle, StatusBadge } from "@/components/common/States";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { useAction, useLoad } from "@/hooks/useLoad";
+import { ROUTES } from "@/lib/constants";
+import { localDate, money } from "@/lib/format";
+import { cars, insurance, rows, type OwnerVehicle } from "@/lib/vrc";
+import { cn } from "@/lib/utils";
+
+const TABS = ["Listing", "Details", "Photos", "Calendar", "Add-ons", "Insurance"] as const;
+
+function DetailsTab({ car, onSaved }: { car: OwnerVehicle; onSaved: () => void }): JSX.Element {
+  const [draft, setDraft] = useState<CarDraft>({ ...car, capacity: car.seats });
+  const { busy, error, run } = useAction();
+  const [ok, setOk] = useState(false);
+  const set = (patch: CarDraft): void => {
+    setOk(false);
+    setDraft((d) => ({ ...d, ...patch }));
+  };
+  return (
+    <div className="space-y-6">
+      <CarBasics car={draft} set={set} />
+      <CarLocation car={draft} set={set} />
+      <CarPricing car={draft} set={set} />
+      <FormError message={error} />
+      {ok ? <Notice tone="success">Saved.</Notice> : null}
+      <Button
+        loading={busy}
+        onClick={() =>
+          run(async () => {
+            await cars.update(car.id, carPayload(draft));
+            setOk(true);
+            onSaved();
+          })
+        }
+      >
+        Save changes
+      </Button>
+    </div>
+  );
+}
+
+function CalendarTab({ car }: { car: OwnerVehicle }): JSX.Element {
+  const { data, reload } = useLoad(() => cars.blockedDates(car.id), [car.id]);
+  const { busy, error, run } = useAction();
+  const [form, setForm] = useState({ start_date: "", end_date: "", reason: "" });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">
+        Block dates when the car isn&apos;t available (personal use, shows, repairs). Renters only
+        see that the dates are unavailable.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
+        <Input
+          label="From"
+          type="date"
+          value={form.start_date}
+          onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+        />
+        <Input
+          label="To (inclusive)"
+          type="date"
+          min={form.start_date}
+          value={form.end_date}
+          onChange={(e) => setForm({ ...form, end_date: e.target.value })}
+        />
+        <Input
+          label="Note (private)"
+          value={form.reason}
+          onChange={(e) => setForm({ ...form, reason: e.target.value })}
+        />
+        <Button
+          loading={busy}
+          disabled={!form.start_date || !form.end_date}
+          onClick={() =>
+            run(async () => {
+              await cars.addBlockedDate(car.id, form);
+              setForm({ start_date: "", end_date: "", reason: "" });
+              await reload();
+            })
+          }
+        >
+          Block dates
+        </Button>
+      </div>
+      <FormError message={error} />
+      <ul className="space-y-2">
+        {data?.map((b) => (
+          <li key={b.id} className="flex items-center justify-between text-sm">
+            <span>
+              {localDate(b.start_date)} – {localDate(b.end_date)} {b.reason ? `· ${b.reason}` : ""}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                run(async () => {
+                  await cars.removeBlockedDate(car.id, b.id);
+                  await reload();
+                })
+              }
+            >
+              Remove
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AddonsTab({ car }: { car: OwnerVehicle }): JSX.Element {
+  const { data, reload } = useLoad(() => cars.addons(car.id), [car.id]);
+  const { busy, error, run } = useAction();
+  const [form, setForm] = useState({ name: "", base_price: "", description: "" });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">
+        Optional extras renters can add, like wedding decoration or a photo shoot hour.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
+        <Input
+          label="Name"
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+        />
+        <Input
+          label={`Price (${car.currency})`}
+          type="number"
+          min={0}
+          value={form.base_price}
+          onChange={(e) => setForm({ ...form, base_price: e.target.value })}
+        />
+        <Input
+          label="Description"
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+        />
+        <Button
+          loading={busy}
+          disabled={!form.name || !form.base_price}
+          onClick={() =>
+            run(async () => {
+              await cars.addAddon(car.id, form);
+              setForm({ name: "", base_price: "", description: "" });
+              await reload();
+            })
+          }
+        >
+          Add
+        </Button>
+      </div>
+      <FormError message={error} />
+      <ul className="space-y-2">
+        {data?.map((a) => (
+          <li key={a.id} className="flex items-center justify-between text-sm">
+            <span className={a.is_active ? "" : "text-textMuted line-through"}>
+              {a.name} · {money(a.base_price, car.currency)}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                run(async () => {
+                  await cars.updateAddon(a.id, { is_active: !a.is_active });
+                  await reload();
+                })
+              }
+            >
+              {a.is_active ? "Turn off" : "Turn on"}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
+  const { data, reload } = useLoad(() => insurance.policies(), [car.id]);
+  const { busy, error, run } = useAction();
+  const policies = rows(data).filter((p) => p.vehicle === car.id || p.vehicle === null);
+  async function submit(e: FormEvent<HTMLFormElement>): Promise<void> {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    fd.set("vehicle", String(car.id));
+    if (await run(() => insurance.addPolicy(fd))) {
+      form.reset();
+      await reload();
+    }
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">
+        Every booking needs insurance. Upload a policy that covers renting out this car; once an
+        admin verifies it, renters don&apos;t need their own proof for dates it covers.
+      </p>
+      <ul className="space-y-2">
+        {policies.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span>
+              {p.provider_name} · {p.policy_number} · {localDate(p.active_from)} –{" "}
+              {localDate(p.active_to)} {p.vehicle === null ? "(all my cars)" : ""}
+            </span>
+            <span>
+              <StatusBadge status={p.status} />{" "}
+              {p.rejection_reason ? (
+                <span className="text-danger">{p.rejection_reason}</span>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <Input label="Insurer" name="provider_name" required />
+        <Input label="Policy number" name="policy_number" required />
+        <Input
+          label={`Coverage amount (${car.currency})`}
+          name="coverage_amount"
+          type="number"
+          min={0}
+          required
+        />
+        <div />
+        <Input label="Valid from" name="active_from" type="date" required />
+        <Input label="Valid to" name="active_to" type="date" required />
+        <div className="sm:col-span-2">
+          <FileInput label="Policy document" name="document" required />
+        </div>
+        <FormError message={error} />
+        <div className="sm:col-span-2">
+          <Button type="submit" loading={busy}>
+            Upload policy
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default function CarPage(): JSX.Element {
+  const { id } = useParams<{ id: string }>();
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Listing");
+  const { data, loading, error, reload } = useLoad(
+    () => cars.get(id) as Promise<{ data: OwnerVehicle }>,
+    [id],
+  );
+  const toggle = useAction();
+
+  return (
+    <Async loading={loading} error={error} data={data} onRetry={reload}>
+      {(car) => (
+        <div className="space-y-5">
+          <PageTitle
+            title={car.name}
+            subtitle={
+              car.is_listed ? "Live: renters can find and book this car." : "Not listed yet."
+            }
+            actions={
+              <div className="flex gap-2">
+                <Link href={`/vehicles/${car.id}`}>
+                  <Button variant="secondary" size="sm">
+                    View public page
+                  </Button>
+                </Link>
+                <Link href={`${ROUTES.SELLING_NEW}?vehicle=${car.id}`}>
+                  <Button variant="secondary" size="sm">
+                    Sell this car
+                  </Button>
+                </Link>
+              </div>
+            }
+          />
+          <div role="tablist" className="flex flex-wrap gap-2">
+            {TABS.map((t) => (
+              <button
+                key={t}
+                role="tab"
+                aria-selected={tab === t}
+                onClick={() => setTab(t)}
+                className={cn(
+                  "rounded-md px-3 py-1.5 text-sm",
+                  tab === t ? "bg-primary text-white" : "bg-muted",
+                )}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <Card>
+            {tab === "Listing" ? (
+              <div className="space-y-4">
+                <ListingChecklist items={car.checklist} />
+                <FormError message={toggle.error} />
+                <Button
+                  variant={car.is_active ? "secondary" : "primary"}
+                  loading={toggle.busy}
+                  onClick={() =>
+                    toggle.run(async () => {
+                      await cars.update(car.id, { is_active: !car.is_active });
+                      await reload();
+                    })
+                  }
+                >
+                  {car.is_active ? "Pause listing" : "Turn listing on"}
+                </Button>
+              </div>
+            ) : null}
+            {tab === "Details" ? <DetailsTab car={car} onSaved={reload} /> : null}
+            {tab === "Photos" ? (
+              <PhotoManager
+                photos={car.images}
+                upload={(f) => cars.addImage(car.id, f)}
+                remove={(pid) => cars.removeImage(car.id, pid)}
+                onChange={reload}
+              />
+            ) : null}
+            {tab === "Calendar" ? <CalendarTab car={car} /> : null}
+            {tab === "Add-ons" ? <AddonsTab car={car} /> : null}
+            {tab === "Insurance" ? <InsuranceTab car={car} /> : null}
+          </Card>
+        </div>
+      )}
+    </Async>
+  );
+}

@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { LoginForm } from "@/components/common/LoginForm";
-import { SignupForm, type SignupType } from "@/components/common/SignupForm";
+import { SignupForm } from "@/components/common/SignupForm";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { H2, Muted } from "@/components/ui/Typography";
@@ -15,12 +15,6 @@ export function AuthPageClient(): JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
   const mode = searchParams.get("mode");
-  const typeParam = searchParams.get("type");
-
-  const initialSignupType = useMemo((): SignupType | undefined => {
-    if (typeParam === "host" || typeParam === "business") return typeParam;
-    return undefined;
-  }, [typeParam]);
 
   const [activeTab, setActiveTab] = useState<"login" | "signup">(
     mode === "signup" ? "signup" : "login",
@@ -82,7 +76,7 @@ export function AuthPageClient(): JSX.Element {
           ) : (
             <>
               <H2>Create account</H2>
-              <Muted>Join as a renter, host a car, or register your business.</Muted>
+              <Muted>One account to rent, list your car, sell and buy.</Muted>
             </>
           )}
         </CardHeader>
@@ -90,7 +84,7 @@ export function AuthPageClient(): JSX.Element {
           {activeTab === "login" ? (
             <LoginForm onSwitchToSignup={switchToSignup} />
           ) : (
-            <SignupForm defaultType={initialSignupType} onSwitchToLogin={switchToLogin} />
+            <SignupForm onSwitchToLogin={switchToLogin} />
           )}
         </CardBody>
       </Card>

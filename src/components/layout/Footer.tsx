@@ -5,9 +5,11 @@ import { APP_NAME, ROUTES } from "@/lib/constants";
 
 const FOOTER_LINKS = {
   Product: [
-    { label: "Browse rides", href: ROUTES.VEHICLES },
+    { label: "Rent a car", href: ROUTES.VEHICLES },
     { label: "Sign up", href: `${ROUTES.LOGIN}?mode=signup` },
-    { label: "Become a host", href: `${ROUTES.LOGIN}?mode=signup&type=host` },
+    { label: "List my car", href: ROUTES.MY_CARS_NEW },
+    { label: "Cars for sale", href: ROUTES.BUY },
+    { label: "Help", href: ROUTES.HELP },
   ],
   Company: [
     { label: "About", href: ROUTES.ABOUT },
@@ -34,10 +36,10 @@ export function Footer(): JSX.Element {
               {APP_NAME}
             </Link>
             <p className="footer-muted mt-2 max-w-xs text-sm leading-relaxed">
-              Vintage, retro and classic rides on demand. Book from verified hosts.
+              Rent, buy and sell vintage, classic and retro cars in the US and Canada.
             </p>
             <p className="footer-muted mt-4 text-xs">
-              Secure booking · Verified hosts · Flexible cancellation
+              Verified owners · Secure payments with Stripe
             </p>
           </div>
 
