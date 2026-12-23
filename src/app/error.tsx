@@ -18,7 +18,7 @@ export default function GlobalRouteError({ error, reset }: ErrorPageProps): JSX.
       console.error("Route error:", error);
     }
     // Forward to Sentry. No-op if DSN isn't configured.
-    void captureException(error);
+    captureException(error);
   }, [error]);
 
   return (

@@ -47,6 +47,32 @@ async function tryRefreshAccessToken(): Promise<boolean> {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* CSRF: cookie-authenticated writes must send Django's token.         */
+/* The API is on another origin, so the token comes from a JSON call   */
+/* (GET /api/auth/csrf/) and is kept in memory, not read from a cookie. */
+/* ------------------------------------------------------------------ */
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+let csrfToken: string | null = null;
+
+async function csrfHeaders(method: string, force = false): Promise<Record<string, string>> {
+  if (SAFE_METHODS.has(method.toUpperCase())) return {};
+  if (!csrfToken || force) {
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/auth/csrf/`, { credentials: "include" });
+      csrfToken = r.ok ? (((await r.json()) as { csrfToken?: string }).csrfToken ?? null) : null;
+    } catch {
+      csrfToken = null;
+    }
+  }
+  return csrfToken ? { "X-CSRFToken": csrfToken } : {};
+}
+
+function isCsrfFailure(status: number, payload: unknown): boolean {
+  const detail = (payload as { detail?: string } | null)?.detail ?? "";
+  return status === 403 && detail.startsWith("CSRF Failed");
+}
+
 interface RequestConfig extends Omit<RequestInit, "body" | "method"> {
   method?: HttpMethod;
   body?: unknown;
@@ -56,6 +82,7 @@ async function request<T>(
   path: string,
   config: RequestConfig = {},
   isRetryAfterRefresh = false,
+  csrfRetried = false,
 ): Promise<ApiResponse<T>> {
   const { method = "GET", body, headers, ...rest } = config;
   const url = `${API_BASE_URL}${path}`;
@@ -65,6 +92,7 @@ async function request<T>(
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(await csrfHeaders(method, csrfRetried)),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -74,6 +102,10 @@ async function request<T>(
   const contentType = response.headers.get("content-type");
   const isJson = contentType?.includes("application/json");
   const payload = isJson ? await response.json() : null;
+
+  if (isCsrfFailure(response.status, payload) && !csrfRetried) {
+    return request<T>(path, config, isRetryAfterRefresh, true); // token expired: fetch a new one once
+  }
 
   if (
     response.status === 401 &&
@@ -120,19 +152,27 @@ export async function apiPostFormData<T>(
   formData: FormData,
   config?: Omit<RequestConfig, "body">,
   isRetryAfterRefresh = false,
+  csrfRetried = false,
 ): Promise<ApiResponse<T>> {
   const { headers, ...rest } = config ?? {};
   const url = `${API_BASE_URL}${path}`;
   const response = await fetch(url, {
     method: "POST",
     credentials: "include",
-    headers: headers as HeadersInit,
+    headers: {
+      ...(await csrfHeaders("POST", csrfRetried)),
+      ...(headers as Record<string, string>),
+    },
     body: formData,
     ...rest,
   });
   const contentType = response.headers.get("content-type");
   const isJson = contentType?.includes("application/json");
   const payload = isJson ? await response.json() : null;
+
+  if (isCsrfFailure(response.status, payload) && !csrfRetried) {
+    return apiPostFormData<T>(path, formData, config, isRetryAfterRefresh, true);
+  }
 
   if (
     response.status === 401 &&
