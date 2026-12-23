@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { bookingHref, ROUTES } from "@/lib/constants";
 import { localDate, money, POLICY_TEXT } from "@/lib/format";
-import { bookings, errorMessage, payments, type Booking, type Requirements } from "@/lib/vrc";
+import { bookings, errorMessage, payments, rows, type Booking, type Requirements } from "@/lib/vrc";
 
 function useCountdown(iso: string | null): string | null {
   const [now, setNow] = useState(() => Date.now());
@@ -60,12 +60,16 @@ export function Checkout(): JSX.Element {
     if (bookingId) void load();
   }, [bookingId, load]);
 
-  // After Stripe redirects back, the webhook confirms the booking; poll briefly.
+  // After Stripe redirects back, the server confirms the booking (webhook, or the
+  // payment-status check below if the webhook is late); poll briefly.
   useEffect(() => {
     if (!returned || !booking || booking.status !== "awaiting_payment") return;
     let tries = 0;
     const t = setInterval(async () => {
       tries += 1;
+      const latest = await payments.list(bookingId).catch(() => null);
+      const payment = latest ? rows(latest.data)[0] : undefined;
+      if (payment) await payments.status(payment.id).catch(() => null);
       const b = await bookings.get(bookingId).catch(() => null);
       if (b && (b.data.status !== "awaiting_payment" || tries > 15)) {
         setBooking(b.data);

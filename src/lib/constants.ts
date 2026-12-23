@@ -32,3 +32,12 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.
 
 /** Stripe publishable key for Stripe.js (safe to expose). The API also returns it with each payment. */
 export const STRIPE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
+
+/** Pages that need a signed-in user (kept in step with the proxy matcher). */
+export const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/booking"] as const;
+
+export function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}

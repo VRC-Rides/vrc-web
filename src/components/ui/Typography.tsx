@@ -11,7 +11,7 @@ export function H1({ children, className }: TypographyProps): JSX.Element {
   return (
     <h1
       className={cn(
-        "font-display text-text text-4xl font-medium tracking-tight sm:text-5xl lg:text-6xl",
+        "font-display text-text text-4xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl lg:leading-[1.1]",
         className,
       )}
     >

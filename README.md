@@ -45,6 +45,16 @@ Backend requirements for cookie auth:
 - `npm run lint` - run ESLint
 - `npm run format` - run Prettier write
 - `npm run typecheck` - TypeScript check without emit
+- `npm run e2e` - Playwright browser tests (needs the API running; see below)
+
+## Browser tests
+
+`e2e/run-docker.sh` runs everything in Docker with no Stripe keys: the backend with seeded demo data
+and a fake Stripe, a production build of this app, and Playwright at desktop (1280x800) and phone
+(390x844) sizes. It covers renting and paying for a 1977 Corvette, making an offer on a car for sale,
+the admin queues, and screenshots of the main pages. See [e2e/README.md](e2e/README.md). Screenshots
+go to `SCREENS_DIR`, outside the repo; never commit them. CI runs typecheck, lint and build; the browser
+tests are not in CI yet because they need the backend repo.
 
 ## Architecture Overview
 

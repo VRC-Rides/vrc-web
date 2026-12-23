@@ -324,9 +324,13 @@ export const payments = {
       { booking_id: booking },
       idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined,
     ),
-  status: (id: number) => apiGet<Payment>(`/api/payments/${id}/payment_status/`),
-  refund: (id: number, amount?: string, note?: string) =>
-    apiPost(`/api/payments/${id}/refund/`, { amount, note }),
+  status: (id: number) => apiGet<Payment>(`/api/payments/${id}/status/`),
+  refund: (id: number, amount?: string, note?: string, idempotencyKey?: string) =>
+    apiPost(
+      `/api/payments/${id}/refund/`,
+      { amount, note },
+      idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined,
+    ),
   payoutSettings: () => apiGet<Paged<PayoutSettings>>("/api/org-payouts/"),
   startOnboarding: (orgId: number, returnUrl: string) =>
     apiPost<{ url: string }>(`/api/org-payouts/${orgId}/connect_onboarding/`, {

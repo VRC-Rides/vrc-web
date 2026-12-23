@@ -18,6 +18,8 @@ function RefundBox({ booking }: { booking: Booking }): JSX.Element {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [done, setDone] = useState(false);
+  // One key per refund form: a double-click or retry can't refund twice.
+  const [refundKey] = useState(() => `admin-refund-${booking.id}-${crypto.randomUUID()}`);
   const { busy, error, run } = useAction();
   const paid = list?.find((p) => ["succeeded", "partially_refunded"].includes(p.status));
   if (done) return <p className="text-success text-sm">Refund issued.</p>;
@@ -53,7 +55,7 @@ function RefundBox({ booking }: { booking: Booking }): JSX.Element {
         disabled={!amount || !note}
         onClick={() =>
           run(async () => {
-            await payments.refund(paid.id, amount, note);
+            await payments.refund(paid.id, amount, note, refundKey);
             setDone(true);
           })
         }

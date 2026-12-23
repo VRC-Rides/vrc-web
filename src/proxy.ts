@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { AUTH_COOKIE_NAME, ROUTES } from "@/lib/constants";
-
-const protectedPrefixes = ["/dashboard", "/admin", "/booking"];
-
-function isProtectedPath(pathname: string): boolean {
-  return protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
-}
+import { AUTH_COOKIE_NAME, ROUTES, isProtectedPath } from "@/lib/constants";
 
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
