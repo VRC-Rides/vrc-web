@@ -215,12 +215,19 @@ export default function BookingPage(): JSX.Element {
             !req.insurance_ok &&
             ["awaiting_payment", "confirmed", "requested"].includes(b.status) ? (
               <Card>
-                <InsuranceProofForm
-                  bookingId={b.id}
-                  onDone={() => {
-                    void reloadReq();
-                  }}
-                />
+                {req.insurance_status === "submitted" ? (
+                  <p className="text-sm" role="status">
+                    Your insurance proof is waiting for review. Your dates are held until it is
+                    checked; we&apos;ll email you, and then you&apos;ll have time to pay.
+                  </p>
+                ) : (
+                  <InsuranceProofForm
+                    bookingId={b.id}
+                    onDone={() => {
+                      void reloadReq();
+                    }}
+                  />
+                )}
               </Card>
             ) : null}
             {tripStarted && role !== "admin" ? <ChecksPanel booking={b} onDone={reload} /> : null}

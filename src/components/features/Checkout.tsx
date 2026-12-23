@@ -38,6 +38,7 @@ export function Checkout(): JSX.Element {
   const [loading, setLoading] = useState(true);
   const [secret, setSecret] = useState<{ clientSecret: string; key?: string } | null>(null);
   const [starting, setStarting] = useState(false);
+  const inReview = req?.insurance_status === "submitted" && !req.insurance_ok;
   const countdown = useCountdown(
     booking?.status === "awaiting_payment" ? booking.expires_at : null,
   );
@@ -123,6 +124,11 @@ export function Checkout(): JSX.Element {
               <>
                 {returned ? (
                   <Notice>Confirming your payment… this page updates automatically.</Notice>
+                ) : inReview ? (
+                  <Notice>
+                    Your insurance proof is waiting for review. Your dates are held until it is
+                    checked; we&apos;ll email you, and then you&apos;ll have time to pay.
+                  </Notice>
                 ) : countdown ? (
                   <Notice tone="warning">
                     Complete payment within {countdown} to keep these dates.
@@ -143,7 +149,7 @@ export function Checkout(): JSX.Element {
                         <Button variant="secondary">Add or check my driving licence</Button>
                       </Link>
                     ) : null}
-                    {req.insurance_required && !req.insurance_ok ? (
+                    {req.insurance_required && !req.insurance_ok && !inReview ? (
                       <InsuranceProofForm bookingId={b.id} onDone={load} />
                     ) : null}
                   </Card>

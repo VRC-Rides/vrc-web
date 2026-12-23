@@ -223,6 +223,8 @@ export interface Requirements {
   licence_status: string | null;
   insurance_required: boolean;
   insurance_ok: boolean;
+  /** The renter's insurance proof: "submitted" while an admin reviews it. */
+  insurance_status: "submitted" | "verified" | "rejected" | null;
   blockers: string[];
 }
 export interface TripCheck {
