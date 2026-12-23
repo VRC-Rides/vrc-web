@@ -578,8 +578,14 @@ export const admin = {
         currency: string;
         reason: string;
         created_at: string;
+        owner_payout_sent: boolean;
+        owner_reversal_amount: string | null;
+        owner_reversed_at: string | null;
       }>
     >("/api/disputes/"),
+  /** Lost dispute: reverse the owner's transfer (admin action, audited; never automatic). */
+  reverseOwnerTransfer: (id: number, note: string) =>
+    apiPost(`/api/disputes/${id}/reverse-owner-transfer/`, { note }),
   refunds: () =>
     apiGet<
       Paged<{

@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import { captureException } from "@/lib/sentry";
+
 interface GlobalErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
@@ -11,9 +13,7 @@ interface GlobalErrorProps {
 // because the root layout may not have mounted. Keep it minimal — no providers, no fonts.
 export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Element {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Global error:", error);
-    }
+    captureException(error);
   }, [error]);
 
   return (
