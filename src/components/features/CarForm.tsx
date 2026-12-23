@@ -1,0 +1,317 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { Select, TextArea } from "@/components/common/Fields";
+import { Input } from "@/components/ui/Input";
+import { cars, type Country, type OwnerVehicle } from "@/lib/vrc";
+
+export type CarDraft = Partial<OwnerVehicle> & { capacity?: number };
+
+export const EMPTY_CAR: CarDraft = {
+  year: 1977,
+  make: "",
+  model: "",
+  trim: "",
+  description: "",
+  transmission: "manual",
+  fuel: "gasoline",
+  condition: "excellent",
+  capacity: 4,
+  country: "US",
+  state: "",
+  city: "",
+  postal_code: "",
+  address_line: "",
+  pickup_instructions: "",
+  registration_number: "",
+  daily_rate: "",
+  weekend_rate: "",
+  min_days: 1,
+  security_deposit: "0",
+  cancellation_policy: "flexible",
+  instant_book: false,
+  drive_mode: "chauffeur_only",
+  min_renter_age: 25,
+};
+
+type Regions = Record<Country, { code: string; name: string }[]>;
+
+function useRegions(): Regions | null {
+  const [regions, setRegions] = useState<Regions | null>(null);
+  useEffect(() => {
+    cars
+      .regions()
+      .then((r) => setRegions(r.data))
+      .catch(() => undefined);
+  }, []);
+  return regions;
+}
+
+interface SectionProps {
+  car: CarDraft;
+  set: (patch: CarDraft) => void;
+}
+
+export function CarBasics({ car, set }: SectionProps): JSX.Element {
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <Input
+        label="Year"
+        type="number"
+        min={1885}
+        max={new Date().getFullYear() + 1}
+        value={car.year ?? ""}
+        onChange={(e) => set({ year: Number(e.target.value) })}
+        required
+      />
+      <Input
+        label="Make"
+        placeholder="Chevrolet"
+        value={car.make ?? ""}
+        onChange={(e) => set({ make: e.target.value })}
+        required
+      />
+      <Input
+        label="Model"
+        placeholder="Corvette"
+        value={car.model ?? ""}
+        onChange={(e) => set({ model: e.target.value })}
+        required
+      />
+      <Input
+        label="Trim (optional)"
+        value={car.trim ?? ""}
+        onChange={(e) => set({ trim: e.target.value })}
+      />
+      <Select
+        label="Transmission"
+        value={car.transmission}
+        onChange={(e) => set({ transmission: e.target.value })}
+      >
+        <option value="manual">Manual</option>
+        <option value="automatic">Automatic</option>
+        <option value="other">Other</option>
+      </Select>
+      <Select label="Fuel" value={car.fuel} onChange={(e) => set({ fuel: e.target.value })}>
+        <option value="gasoline">Gasoline</option>
+        <option value="diesel">Diesel</option>
+        <option value="electric">Electric</option>
+        <option value="hybrid">Hybrid</option>
+        <option value="other">Other</option>
+      </Select>
+      <Select
+        label="Condition"
+        value={car.condition}
+        onChange={(e) => set({ condition: e.target.value })}
+      >
+        <option value="concours">Concours</option>
+        <option value="excellent">Excellent</option>
+        <option value="good">Good</option>
+        <option value="fair">Fair</option>
+      </Select>
+      <Input
+        label="Seats"
+        type="number"
+        min={1}
+        max={12}
+        value={car.capacity ?? car.seats ?? 2}
+        onChange={(e) => set({ capacity: Number(e.target.value) })}
+      />
+      <Input
+        label="Odometer (optional)"
+        type="number"
+        min={0}
+        value={car.mileage ?? ""}
+        onChange={(e) => set({ mileage: e.target.value ? Number(e.target.value) : null })}
+      />
+      <Input
+        label="Licence plate / registration"
+        value={car.registration_number ?? ""}
+        onChange={(e) => set({ registration_number: e.target.value })}
+        helperText="Private: never shown publicly."
+        required
+      />
+      <div className="sm:col-span-3">
+        <TextArea
+          label="Description"
+          placeholder="History, restoration, what makes it special…"
+          value={car.description ?? ""}
+          onChange={(e) => set({ description: e.target.value })}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function CarLocation({ car, set }: SectionProps): JSX.Element {
+  const regions = useRegions();
+  const country = (car.country ?? "US") as Country;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Select
+        label="Country"
+        value={country}
+        onChange={(e) =>
+          set({
+            country: e.target.value as Country,
+            state: "",
+            distance_unit: e.target.value === "CA" ? "km" : "mi",
+          })
+        }
+      >
+        <option value="US">United States (prices in USD)</option>
+        <option value="CA">Canada (prices in CAD)</option>
+      </Select>
+      <Select
+        label={country === "CA" ? "Province / territory" : "State"}
+        value={car.state ?? ""}
+        onChange={(e) => set({ state: e.target.value })}
+        required
+      >
+        <option value="">Choose…</option>
+        {regions?.[country]?.map((r) => (
+          <option key={r.code} value={r.code}>
+            {r.name}
+          </option>
+        ))}
+      </Select>
+      <Input
+        label="City"
+        value={car.city ?? ""}
+        onChange={(e) => set({ city: e.target.value })}
+        required
+      />
+      <Input
+        label={country === "CA" ? "Postal code" : "ZIP code"}
+        placeholder={country === "CA" ? "M5V 2T6" : "83702"}
+        value={car.postal_code ?? ""}
+        onChange={(e) => set({ postal_code: e.target.value })}
+        helperText="Private."
+      />
+      <div className="sm:col-span-2">
+        <Input
+          label="Pickup address"
+          value={car.address_line ?? ""}
+          onChange={(e) => set({ address_line: e.target.value })}
+          helperText="Private: shared only with a confirmed renter."
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <TextArea
+          label="Pickup instructions (optional)"
+          value={car.pickup_instructions ?? ""}
+          onChange={(e) => set({ pickup_instructions: e.target.value })}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function CarPricing({ car, set }: SectionProps): JSX.Element {
+  const currency = car.country === "CA" ? "CAD" : "USD";
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Input
+        label={`Daily rate (${currency})`}
+        type="number"
+        min={1}
+        step="1"
+        value={car.daily_rate ?? ""}
+        onChange={(e) => set({ daily_rate: e.target.value })}
+        required
+      />
+      <Input
+        label={`Weekend daily rate (${currency}, optional)`}
+        type="number"
+        min={1}
+        value={car.weekend_rate ?? ""}
+        onChange={(e) => set({ weekend_rate: e.target.value || null })}
+        helperText="Applies to Saturdays and Sundays."
+      />
+      <Input
+        label="Minimum days"
+        type="number"
+        min={1}
+        max={30}
+        value={car.min_days ?? 1}
+        onChange={(e) => set({ min_days: Number(e.target.value) })}
+      />
+      <Input
+        label={`Security deposit hold (${currency})`}
+        type="number"
+        min={0}
+        value={car.security_deposit ?? "0"}
+        onChange={(e) => set({ security_deposit: e.target.value })}
+        helperText="Held on the renter's card before pickup, released after a clean return."
+      />
+      <Select
+        label="Cancellation policy"
+        value={car.cancellation_policy}
+        onChange={(e) =>
+          set({ cancellation_policy: e.target.value as OwnerVehicle["cancellation_policy"] })
+        }
+      >
+        <option value="flexible">Flexible (full refund until 24h before)</option>
+        <option value="strict">Strict (full refund until 7 days before)</option>
+      </Select>
+      <Select
+        label="How renters book"
+        value={car.instant_book ? "instant" : "request"}
+        onChange={(e) => set({ instant_book: e.target.value === "instant" })}
+      >
+        <option value="request">I approve each request (24h to answer)</option>
+        <option value="instant">Instant book</option>
+      </Select>
+      <Select
+        label="Who drives"
+        value={car.drive_mode}
+        onChange={(e) => set({ drive_mode: e.target.value as OwnerVehicle["drive_mode"] })}
+      >
+        <option value="chauffeur_only">I drive (with driver)</option>
+        <option value="self_drive">The renter drives</option>
+      </Select>
+      {car.drive_mode === "self_drive" ? (
+        <Input
+          label="Minimum renter age"
+          type="number"
+          min={18}
+          max={99}
+          value={car.min_renter_age ?? 25}
+          onChange={(e) => set({ min_renter_age: Number(e.target.value) })}
+          helperText="Renters need an approved licence valid through the return date."
+        />
+      ) : null}
+      <Input
+        label={`Daily distance included (${car.country === "CA" ? "km" : "miles"}, optional)`}
+        type="number"
+        min={0}
+        value={car.daily_distance_limit ?? ""}
+        onChange={(e) =>
+          set({ daily_distance_limit: e.target.value ? Number(e.target.value) : null })
+        }
+      />
+      <p className="text-textMuted text-sm sm:col-span-2">
+        VRC Rides keeps a 15% commission from each rental; you receive the rest 24 hours after the
+        trip.
+      </p>
+    </div>
+  );
+}
+
+export function carPayload(car: CarDraft): CarDraft {
+  const {
+    checklist: _c,
+    is_listed: _l,
+    images: _i,
+    owner: _o,
+    addons: _a,
+    ...rest
+  } = car as OwnerVehicle & CarDraft;
+  void _c;
+  void _l;
+  void _i;
+  void _o;
+  void _a;
+  return { ...rest, weekend_rate: rest.weekend_rate || null };
+}

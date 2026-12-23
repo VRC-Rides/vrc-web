@@ -1,51 +1,149 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useState } from "react";
 
-import { BookingsPanel } from "@/components/common/BookingsPanel";
-import { BookingFilters } from "@/components/features/BookingFilters";
+import { FormError, Select } from "@/components/common/Fields";
+import { Async, PageTitle, StatusBadge } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
-import { ROUTES } from "@/lib/constants";
-import type { BookingFiltersState } from "@/types/booking";
-import { H2, Muted } from "@/components/ui/Typography";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { useAction, useLoad } from "@/hooks/useLoad";
+import { bookingHref } from "@/lib/constants";
+import { localDate, money } from "@/lib/format";
+import { admin, payments, rows, type Booking, type Payment } from "@/lib/vrc";
 
-const INITIAL_FILTERS: BookingFiltersState = {
-  status: "all",
-  query: "",
-  sort: "newest",
-};
+function RefundBox({ booking }: { booking: Booking }): JSX.Element {
+  const [list, setList] = useState<Payment[] | null>(null);
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [done, setDone] = useState(false);
+  // One key per refund form: a double-click or retry can't refund twice.
+  const [refundKey] = useState(() => `admin-refund-${booking.id}-${crypto.randomUUID()}`);
+  const { busy, error, run } = useAction();
+  const paid = list?.find((p) => ["succeeded", "partially_refunded"].includes(p.status));
+  if (done) return <p className="text-success text-sm">Refund issued.</p>;
+  if (!list)
+    return (
+      <Button
+        size="sm"
+        variant="secondary"
+        loading={busy}
+        onClick={() => run(async () => setList(rows((await payments.list(booking.id)).data)))}
+      >
+        Refund…
+      </Button>
+    );
+  if (!paid) return <p className="text-textMuted text-sm">No refundable payment.</p>;
+  const left = Number(paid.amount) - Number(paid.refunded_amount);
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <Input
+        label={`Amount (max ${money(left, paid.currency)})`}
+        type="number"
+        min={0.01}
+        max={left}
+        step="0.01"
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+      />
+      <Input label="Note (audit)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <Button
+        size="sm"
+        variant="danger"
+        loading={busy}
+        disabled={!amount || !note}
+        onClick={() =>
+          run(async () => {
+            await payments.refund(paid.id, amount, note, refundKey);
+            setDone(true);
+          })
+        }
+      >
+        Issue refund
+      </Button>
+      <FormError message={error} />
+    </div>
+  );
+}
 
 export default function AdminBookingsPage(): JSX.Element {
-  const [filters, setFilters] = useState<BookingFiltersState>(INITIAL_FILTERS);
-
+  const [status, setStatus] = useState("");
+  const list = useLoad(() => admin.bookings(status || undefined), [status]);
+  const refunds = useLoad(() => admin.refunds());
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-          <H2>All bookings</H2>
-          <Link href={ROUTES.ADMIN_DASHBOARD}>
-            <Button size="sm" variant="secondary">
-              Overview
-            </Button>
-          </Link>
-        </CardHeader>
-        <CardBody>
-          <Muted>Platform-wide booking list with filters.</Muted>
-        </CardBody>
-      </Card>
-
-      <BookingFilters filters={filters} onFiltersChange={setFilters} showDateRange />
-
-      <BookingsPanel
-        title="Bookings"
-        emptyText="No bookings match your filters."
-        detailBasePath={ROUTES.ADMIN_BOOKINGS}
-        enableClientFilters
-        filters={filters}
-        hideBrowseLink
+      <PageTitle
+        title="Bookings & refunds"
+        subtitle="Refunds reverse the owner's transfer proportionally if it was already paid out."
       />
+      <div className="max-w-xs">
+        <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">All</option>
+          {[
+            "requested",
+            "awaiting_payment",
+            "confirmed",
+            "in_progress",
+            "completed",
+            "cancelled",
+            "expired",
+            "declined",
+          ].map((s) => (
+            <option key={s} value={s}>
+              {s.replace("_", " ")}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <Async loading={list.loading} error={list.error} data={list.data} onRetry={list.reload}>
+        {(d) => (
+          <div className="space-y-2">
+            {rows(d).map((b) => (
+              <Card key={b.id} className="space-y-2 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link className="text-primary font-medium underline" href={bookingHref(b.id)}>
+                    #{b.id} {b.vehicle_name}
+                  </Link>
+                  <StatusBadge status={b.status} />
+                </div>
+                <p className="text-sm">
+                  {b.renter_name} · {localDate(b.start_at, b.timezone)} →{" "}
+                  {localDate(b.end_at, b.timezone)} · {money(b.total_amount, b.currency)}
+                  {Number(b.refund_amount)
+                    ? ` · refunded ${money(b.refund_amount, b.currency)}`
+                    : ""}
+                </p>
+                {["confirmed", "in_progress", "completed", "cancelled"].includes(b.status) ? (
+                  <RefundBox booking={b} />
+                ) : null}
+              </Card>
+            ))}
+          </div>
+        )}
+      </Async>
+      <section className="space-y-2">
+        <h2 className="font-semibold">Recent refunds</h2>
+        <Async
+          loading={refunds.loading}
+          error={refunds.error}
+          data={refunds.data}
+          onRetry={refunds.reload}
+        >
+          {(d) => (
+            <ul className="space-y-1 text-sm">
+              {rows(d)
+                .slice(0, 50)
+                .map((r) => (
+                  <li key={r.id}>
+                    {localDate(r.created_at)} · booking #{r.booking_id} ·{" "}
+                    {money(r.amount, r.currency)} · {r.reason} · <StatusBadge status={r.status} />
+                  </li>
+                ))}
+            </ul>
+          )}
+        </Async>
+      </section>
     </div>
   );
 }

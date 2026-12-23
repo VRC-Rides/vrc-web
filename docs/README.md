@@ -2,12 +2,12 @@
 
 Welcome to the **VRCRides-Web** (Next.js) documentation. Use this index for architecture, technical setup, and UI/design conventions.
 
-| Document                                                 | Description                                        |
-| -------------------------------------------------------- | -------------------------------------------------- |
-| [Architecture overview](./architecture/overview.md)      | App Router, layouts, auth flow, data layer         |
-| [Tech stack & runtime](./technical/stack-and-runtime.md) | Next.js, TypeScript, Tailwind, tooling, env        |
-| [UI structure & routes](./design/ui-structure.md)        | Route map, dashboards, middleware vs client gating |
-| [Design system](./design/design-system.md)               | Layout primitives, theme, typography, components   |
+| Document                                                 | Description                                      |
+| -------------------------------------------------------- | ------------------------------------------------ |
+| [Architecture overview](./architecture/overview.md)      | App Router, layouts, auth flow, data layer       |
+| [Tech stack & runtime](./technical/stack-and-runtime.md) | Next.js, TypeScript, Tailwind, tooling, env      |
+| [UI structure & routes](./design/ui-structure.md)        | Route map, dashboards, proxy vs client gating    |
+| [Design system](./design/design-system.md)               | Layout primitives, theme, typography, components |
 
 Related:
 

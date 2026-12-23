@@ -1,17 +1,16 @@
 import { apiGet, apiPost } from "@/lib/api";
 import type { UserMe } from "@/types/user";
 
-export type RegisterRole = "customer" | "host_staff";
-export type RegisterCountry = "US" | "IN";
+export type RegisterCountry = "US" | "CA";
 
 export interface RegisterPayload {
   email: string;
   password: string;
-  role: RegisterRole;
   country: RegisterCountry;
   first_name?: string;
   last_name?: string;
-  organization_name?: string;
+  phone_number?: string;
+  accept_terms: boolean;
 }
 
 interface LoginPayload {
@@ -61,9 +60,8 @@ interface RegisterResponse {
   detail?: string;
   email?: string[];
   password?: string[];
-  role?: string[];
   country?: string[];
-  organization_name?: string[];
+  accept_terms?: string[];
 }
 
 export async function register(payload: RegisterPayload): Promise<{ ok: boolean; user: UserMe }> {
@@ -74,7 +72,7 @@ export async function register(payload: RegisterPayload): Promise<{ ok: boolean;
     const firstError =
       (Array.isArray(details?.email) && details.email[0]) ||
       (Array.isArray(details?.password) && details.password[0]) ||
-      (Array.isArray(details?.organization_name) && details.organization_name[0]) ||
+      (Array.isArray(details?.accept_terms) && details.accept_terms[0]) ||
       (typeof details?.detail === "string" && details.detail) ||
       "Registration failed.";
     throw {

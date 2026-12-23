@@ -25,11 +25,11 @@ export const metadata: Metadata = {
     template: "%s | VRC Rides",
   },
   description:
-    "Book unique vintage, retro and classic rides from verified hosts. Search by city, choose your dates, and drive.",
+    "Rent, buy and sell vintage, classic and retro cars from verified owners in the US and Canada.",
   keywords: ["vintage cars", "classic car rental", "retro rides", "car rental", "vintage rental"],
   openGraph: {
     title: "VRC Rides - Vintage-Retro-Classic",
-    description: "Book unique vintage rides from verified hosts. Search by city, book, and drive.",
+    description: "Rent, buy and sell collector cars from verified owners in the US and Canada.",
     type: "website",
   },
   robots: { index: true, follow: true },

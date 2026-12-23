@@ -2,33 +2,34 @@
 
 ## Route map (App Router)
 
-| Path                                                         | Audience | Notes                                        |
-| ------------------------------------------------------------ | -------- | -------------------------------------------- |
-| `/`                                                          | Public   | Home                                         |
-| `/vehicles`, `/vehicles/[id]`                                | Public   | Catalog + detail                             |
-| `/cars-in/[city]`                                            | Public   | City-scoped listing                          |
-| `/about`, `/contact`, `/privacy`, `/terms`                   | Public   | Marketing / legal                            |
-| `/login`, `/signup`                                          | Public   | Auth; `next` query for post-login redirect   |
-| `/booking/request`, `/confirm`, `/payment`                   | Mixed    | Booking funnel; payment needs auth + booking |
-| `/customer`, `/customer/bookings`, `/customer/bookings/[id]` | Customer | Dashboard layout                             |
-| `/customer/transactions`                                     | Customer | Payment history                              |
-| `/host`, `/host/bookings`, `/host/bookings/[id]`             | Host     | Operations                                   |
-| `/host/vehicles`, `/new`, `/[id]/edit`                       | Host     | Vehicle CRUD + images                        |
-| `/admin`, `/admin/bookings`, `/admin/bookings/[id]`          | Admin    | Oversight                                    |
-| `/admin/kyc`                                                 | Admin    | Host KYC approve/deny                        |
+| Path                                                           | Audience  | Notes                                                  |
+| -------------------------------------------------------------- | --------- | ------------------------------------------------------ |
+| `/`                                                            | Public    | Home with Rent / Buy search                            |
+| `/vehicles`, `/vehicles/[id]`                                  | Public    | Cars to rent; booking widget on detail                 |
+| `/buy`, `/buy/[id]`                                            | Public    | Cars for sale; offer widget on detail                  |
+| `/cars-in/[city]`                                              | Public    | US and Canada city pages                               |
+| `/help`, `/about`, `/contact`, `/privacy`, `/terms`            | Public    | Help and legal                                         |
+| `/login`, `/signup`                                            | Public    | One signup; `next` query for redirect                  |
+| `/booking/payment`                                             | Signed in | Stripe checkout for an accepted booking                |
+| `/dashboard`, `/dashboard/renting`, `/dashboard/bookings/[id]` | Member    | Trips as renter or owner                               |
+| `/dashboard/my-cars`, `/new`, `/[id]`                          | Member    | Guided listing, pricing, calendar, insurance           |
+| `/dashboard/selling`, `/new`, `/[id]`                          | Member    | Sale listings and offers received                      |
+| `/dashboard/buying`, `/dashboard/messages`                     | Member    | Offers made, favorites, saved searches, inbox          |
+| `/dashboard/payouts`, `/dashboard/identity`                    | Member    | Stripe Connect payouts; ID and licence                 |
+| `/admin/*`                                                     | Admin     | Approvals, bookings/refunds, disputes, claims, reports |
 
 ## Layout groups
 
 - **Root layout** (`src/app/layout.tsx`) — fonts, metadata, `AppProviders` (theme + auth).
-- **Dashboard group** (`src/app/(dashboard)/layout.tsx`) — wraps role dashboards with **`DashboardLayout`** (sidebar, role redirect, nav).
+- **Dashboard group** (`src/app/(dashboard)/layout.tsx`) — wraps `/dashboard/*` and `/admin/*` with **`DashboardLayout`** (sidebar; admin section only for admins).
 
-## Middleware vs client gating
+## Proxy vs client gating
 
-| Concern               | Where                             | Behavior                                                                                   |
-| --------------------- | --------------------------------- | ------------------------------------------------------------------------------------------ |
-| “Has session cookie?” | `middleware.ts`                   | Redirects to `/login?next=…` if no `access` cookie on `/customer/*`, `/host/*`, `/admin/*` |
-| “Which role?”         | `DashboardLayout` + `AuthContext` | Fetches `/api/auth/me/`; wrong prefix → `router.replace` to role home                      |
-| Nav visibility        | `DashboardLayout`                 | Sidebar sections by `user.role` (`customer`, `host_staff`, `admin`)                        |
+| Concern               | Where                             | Behavior                                                                                       |
+| --------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| “Has session cookie?” | `proxy.ts`                        | Redirects to `/login?next=…` if no `access` cookie on `/dashboard/*`, `/admin/*`, `/booking/*` |
+| “Is admin?”           | `DashboardLayout` + `AuthContext` | Fetches `/api/auth/me/`; non-admins on `/admin/*` go to `/dashboard`                           |
+| Nav visibility        | `DashboardLayout`                 | Member sections for everyone; admin section when `user.is_admin`                               |
 
 ## API usage patterns
 

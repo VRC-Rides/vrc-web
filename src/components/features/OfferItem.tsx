@@ -1,0 +1,131 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+import { FormError } from "@/components/common/Fields";
+import { Notice, StatusBadge } from "@/components/common/States";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { useAction } from "@/hooks/useLoad";
+import { localDate, money } from "@/lib/format";
+import { market, type Offer } from "@/lib/vrc";
+
+export function OfferItem({
+  offer,
+  onChange,
+  showListing,
+}: {
+  offer: Offer;
+  onChange: () => void;
+  showListing?: boolean;
+}): JSX.Element {
+  const { busy, error, run } = useAction();
+  const [counter, setCounter] = useState("");
+  const [showCounter, setShowCounter] = useState(false);
+  const fromLabel =
+    offer.made_by === "buyer"
+      ? offer.viewer_party === "buyer"
+        ? "Your offer"
+        : `Offer from ${offer.buyer_name}`
+      : offer.viewer_party === "seller"
+        ? "Your counter-offer"
+        : "Seller's counter-offer";
+  const act = (name: "accept" | "decline" | "withdraw") =>
+    run(async () => {
+      await market.respond(offer.id, name);
+      onChange();
+    });
+
+  return (
+    <Card className="space-y-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          {showListing ? (
+            <Link className="text-primary text-sm underline" href={`/buy/${offer.listing}`}>
+              {offer.listing_title}
+            </Link>
+          ) : null}
+          <p className="font-medium">
+            {fromLabel}: {money(offer.amount, offer.currency)}
+          </p>
+          <p className="text-textMuted text-xs">
+            {localDate(offer.created_at)}
+            {offer.status === "pending"
+              ? ` · expires ${localDate(offer.expires_at, undefined, true)}`
+              : ""}
+          </p>
+        </div>
+        <StatusBadge status={offer.status} />
+      </div>
+      {offer.message ? <p className="text-sm italic">&ldquo;{offer.message}&rdquo;</p> : null}
+      {offer.contacts ? (
+        <Notice tone="success">
+          <p className="font-medium">Offer accepted. Contact each other to complete the sale:</p>
+          <p>
+            Seller: {offer.contacts.seller.name} · {offer.contacts.seller.email}{" "}
+            {offer.contacts.seller.phone}
+          </p>
+          <p>
+            Buyer: {offer.contacts.buyer.name} · {offer.contacts.buyer.email}{" "}
+            {offer.contacts.buyer.phone}
+          </p>
+          <p className="text-textMuted mt-1 text-xs">
+            VRC Rides doesn&apos;t handle payment, escrow or title transfer. Meet safely, verify the
+            title and use a secure payment method.
+          </p>
+        </Notice>
+      ) : null}
+      {offer.can_respond ? (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" loading={busy} onClick={() => act("accept")}>
+            Accept
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={busy}
+            onClick={() => setShowCounter((v) => !v)}
+          >
+            Counter
+          </Button>
+          <Button size="sm" variant="ghost" loading={busy} onClick={() => act("decline")}>
+            Decline
+          </Button>
+        </div>
+      ) : null}
+      {offer.status === "pending" && offer.viewer_party === offer.made_by ? (
+        <Button size="sm" variant="ghost" loading={busy} onClick={() => act("withdraw")}>
+          Withdraw
+        </Button>
+      ) : null}
+      {showCounter ? (
+        <div className="flex items-end gap-2">
+          <Input
+            label={`Counter amount (${offer.currency})`}
+            type="number"
+            min={1}
+            value={counter}
+            onChange={(e) => setCounter(e.target.value)}
+          />
+          <Button
+            size="sm"
+            disabled={!counter}
+            loading={busy}
+            onClick={() =>
+              run(async () => {
+                await market.counter(offer.id, counter, "");
+                setShowCounter(false);
+                onChange();
+              })
+            }
+          >
+            Send
+          </Button>
+        </div>
+      ) : null}
+      <FormError message={error} />
+    </Card>
+  );
+}

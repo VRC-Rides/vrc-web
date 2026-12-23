@@ -11,7 +11,11 @@ import { APP_NAME, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 
-const PUBLIC_LINKS = [{ href: ROUTES.VEHICLES, label: "Browse" }] as const;
+const PUBLIC_LINKS = [
+  { href: ROUTES.VEHICLES, label: "Rent" },
+  { href: ROUTES.BUY, label: "Buy" },
+  { href: ROUTES.HELP, label: "Help" },
+] as const;
 
 const ANON_LINKS = [
   { href: ROUTES.LOGIN, label: "Log in" },
@@ -19,9 +23,7 @@ const ANON_LINKS = [
 ] as const;
 
 function dashboardHrefForRole(role: string | undefined): string {
-  if (role === "admin") return ROUTES.ADMIN_DASHBOARD;
-  if (role === "host_staff") return ROUTES.HOST_DASHBOARD;
-  return ROUTES.CUSTOMER_DASHBOARD;
+  return role === "admin" ? ROUTES.ADMIN : ROUTES.DASHBOARD;
 }
 
 function NavLink({
@@ -70,7 +72,14 @@ export function Navbar(): JSX.Element {
   }, [logout, router]);
 
   const authedLinks = user
-    ? [...PUBLIC_LINKS, { href: dashboardHrefForRole(user.role), label: "Dashboard" }]
+    ? [
+        ...PUBLIC_LINKS,
+        { href: ROUTES.MY_CARS_NEW, label: "List my car" },
+        {
+          href: dashboardHrefForRole(user.role),
+          label: user.role === "admin" ? "Admin" : "Dashboard",
+        },
+      ]
     : [...PUBLIC_LINKS, ...ANON_LINKS];
 
   return (

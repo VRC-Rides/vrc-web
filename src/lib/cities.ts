@@ -1,10 +1,15 @@
-/** US cities (first 5). */
-export const CURATED_CITIES_US = ["boise", "austin", "dallas", "houston", "san-francisco"] as const;
+/** Featured cities for the "cars in" pages (US and Canada only). */
+export const CURATED_CITIES_US = [
+  "boise",
+  "austin",
+  "dallas",
+  "los-angeles",
+  "miami",
+  "phoenix",
+] as const;
+export const CURATED_CITIES_CA = ["toronto", "vancouver", "calgary", "montreal"] as const;
 
-/** India cities. */
-export const CURATED_CITIES_IN = ["hyderabad", "vijayawada", "visakhapatnam", "tirupati"] as const;
-
-export const CURATED_CITIES = [...CURATED_CITIES_US, ...CURATED_CITIES_IN] as const;
+export const CURATED_CITIES = [...CURATED_CITIES_US, ...CURATED_CITIES_CA] as const;
 
 export function slugToDisplayCity(slug: string): string {
   return slug

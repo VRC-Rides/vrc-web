@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { VehicleCard } from "@/components/features/VehicleCard";
+import { CarCard } from "@/components/features/Cards";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Section } from "@/components/ui/Section";
 import { H1, H2, Muted, Text } from "@/components/ui/Typography";
 import { CURATED_CITIES, slugToDisplayCity } from "@/lib/cities";
-import { listVehicles, toVehicleCardVM } from "@/lib/vehicles";
+import { serverGet } from "@/lib/server-api";
+import { rows, type Paged, type Vehicle } from "@/lib/vrc";
 
 interface CityPageProps {
   params: Promise<{ city: string }>;
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
 
   return {
     title: `Vintage Car Rentals in ${cityDisplay}`,
-    description: `Browse vintage, retro and classic rentals in ${cityDisplay}. Book from verified hosts with flexible pickup options.`,
+    description: `Rent vintage, classic and retro cars in ${cityDisplay} from verified owners.`,
   };
 }
 
@@ -33,18 +34,21 @@ export const revalidate = 300;
 export default async function CityPage({ params }: CityPageProps): Promise<JSX.Element> {
   const { city } = await params;
   const cityDisplay = cityFromSlug(city);
-  const vehicles = await listVehicles({ city: cityDisplay });
-  const activeVehicles = vehicles.filter((vehicle) => vehicle.is_active).map(toVehicleCardVM);
+  const data = await serverGet<Paged<Vehicle>>(
+    `/api/vehicles/?city=${encodeURIComponent(cityDisplay)}`,
+    300,
+  );
+  const activeVehicles = rows(data);
   const otherCities = CURATED_CITIES.filter((slug) => slug !== city).slice(0, 8);
 
   return (
     <PublicLayout>
       <Section>
         <Container className="space-y-4">
-          <H1 className="text-balance">Vintage car rentals in {cityDisplay}</H1>
+          <H1 className="text-balance">Classic car rentals in {cityDisplay}</H1>
           <Text className="text-textMuted max-w-3xl">
-            Browse retro and classic rides from trusted local hosts. Compare options, pick your
-            style, and book your next memorable drive in {cityDisplay}.
+            Rent vintage, classic and retro cars from verified local owners in {cityDisplay}. Prices
+            are set by each owner and shown in the car&apos;s local currency.
           </Text>
         </Container>
       </Section>
@@ -56,7 +60,7 @@ export default async function CityPage({ params }: CityPageProps): Promise<JSX.E
           {activeVehicles.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {activeVehicles.map((vehicle) => (
-                <VehicleCard key={vehicle.id} vehicle={vehicle} />
+                <CarCard key={vehicle.id} car={vehicle} />
               ))}
             </div>
           ) : (

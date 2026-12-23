@@ -1,164 +1,152 @@
-import { PublicLayout } from "@/components/layout/PublicLayout";
-import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
-import { H1, H2, Lead, Text } from "@/components/ui/Typography";
+import { LegalPage } from "@/components/layout/LegalPage";
 
 export const metadata = {
   title: "Terms of Service",
-  description: "VRC Rides terms of service and use.",
+  description: "The terms for renting, listing, buying and selling on VRC Rides.",
 };
-
-const EFFECTIVE_DATE = "2026-05-27";
 
 export default function TermsPage(): JSX.Element {
   return (
-    <PublicLayout>
-      <Section>
-        <Container className="mx-auto max-w-3xl space-y-6">
-          <div className="text-center">
-            <H1>Terms of Service</H1>
-            <Lead className="mt-2">Rules of the road for using VRC Rides.</Lead>
-            <Text className="text-textMuted mt-2 text-sm">Effective {EFFECTIVE_DATE}</Text>
-          </div>
-
-          <div className="border-warning/40 bg-warning/10 text-text rounded-md border p-4 text-sm">
-            <strong>Draft — pending counsel review.</strong> These terms describe how the platform
-            actually works today, but they have not been reviewed by qualified counsel in either of
-            our operating jurisdictions (US, India). Do not rely on them with real users until
-            counsel has reviewed and revised them.
-          </div>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">1. Acceptance</H2>
-            <Text className="text-textMuted">
-              By creating an account, listing a vehicle, or booking a vehicle on VRC Rides
-              (&ldquo;the service&rdquo;) you agree to these terms and to our{" "}
-              <a className="text-primary underline" href="/privacy">
-                Privacy Policy
-              </a>
-              . If you do not agree, do not use the service.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">2. The service</H2>
-            <Text className="text-textMuted">
-              VRC Rides is an online marketplace that introduces customers to independent hosts
-              renting vintage, classic, and retro vehicles. VRC Rides is <strong>not</strong> a
-              party to any rental contract between a customer and a host. We are not a rental
-              agency, are not the owner of any listed vehicle, and do not employ hosts.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">3. Eligibility</H2>
-            <Text className="text-textMuted">
-              You must be at least 18 years old (or the age of majority in your jurisdiction) to
-              create an account. Customers must have a valid driver&rsquo;s license to operate a
-              rented vehicle. Hosts must complete identity verification (KYC) and payment-account
-              setup before listing.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">4. Accounts</H2>
-            <Text className="text-textMuted">
-              You are responsible for your account credentials and for all activity under your
-              account. Tell us immediately if you suspect unauthorized access. We may suspend or
-              terminate accounts that violate these terms, abuse the service, or pose risk to other
-              users.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">5. Bookings, payments, and refunds</H2>
-            <Text className="text-textMuted">
-              When a customer books a vehicle, the system reserves the requested time window and
-              computes the total based on the host&rsquo;s published package price and the rental
-              duration. Payments are processed by Stripe (US) or Razorpay (India); VRC Rides
-              receives a commission from each successful booking (default 15%, published per-region
-              in your dashboard). The remainder is paid out to the host.
-            </Text>
-            <Text className="text-textMuted">
-              Refunds and cancellations are governed by the cancellation policy published on the
-              booking. Disputes that cannot be resolved between customer and host may be escalated
-              to VRC support, which acts as facilitator, not arbitrator.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">6. Host responsibilities</H2>
-            <Text className="text-textMuted">
-              Hosts represent that they own or have lawful right to rent each listed vehicle, that
-              each vehicle is roadworthy and properly registered/insured in the jurisdiction where
-              it operates, and that listings accurately describe the vehicle. Hosts are responsible
-              for delivering the vehicle in the advertised condition, complying with local rental
-              and tax laws, and handling damage, insurance claims, and disputes with their
-              customers.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">7. Customer responsibilities</H2>
-            <Text className="text-textMuted">
-              Customers must hold a valid driver&rsquo;s license, operate the vehicle lawfully,
-              return it in the condition received (normal wear excepted), and pay any tolls, fines,
-              taxes, or damages arising from their use. Late returns and damages may incur fees,
-              retained from the security deposit where applicable.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">8. Prohibited use</H2>
-            <Text className="text-textMuted">
-              You may not use the service to engage in unlawful activity, transport illegal goods,
-              commit fraud, attempt to circumvent security or rate limits, scrape data without
-              permission, post misleading listings, or harass other users.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">9. Disclaimers</H2>
-            <Text className="text-textMuted">
-              The service is provided &ldquo;as is&rdquo; without warranty of any kind, except where
-              prohibited by law. VRC Rides does not warrant the safety, suitability, or legal
-              compliance of any listed vehicle, host, or customer. To the maximum extent permitted
-              by law, VRC Rides is not liable for indirect, incidental, or consequential damages
-              arising from use of the service. Nothing in these terms limits any liability that
-              cannot be limited by law.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">10. Governing law and disputes</H2>
-            <Text className="text-textMuted">
-              The governing law, venue, and dispute-resolution mechanism (court vs. arbitration)
-              will be specified here before launch and will differ between the United States and
-              India. Until then, no exclusive forum applies.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">11. Changes</H2>
-            <Text className="text-textMuted">
-              We may revise these terms. Material changes will be announced in-app and via email at
-              least 14 days before they take effect. Continued use after that date constitutes
-              acceptance.
-            </Text>
-          </section>
-
-          <section className="space-y-3">
-            <H2 className="text-2xl">12. Contact</H2>
-            <Text className="text-textMuted">
-              Questions about these terms:{" "}
-              <a className="text-primary underline" href="mailto:legal@vrcrides.com">
-                legal@vrcrides.com
-              </a>
-              .
-            </Text>
-          </section>
-        </Container>
-      </Section>
-    </PublicLayout>
+    <LegalPage
+      title="Terms of Service"
+      lead="The rules for renting, listing, buying and selling collector cars on VRC Rides."
+      updated="December 2026"
+    >
+      <section>
+        <h2>1. Who we are and where we operate</h2>
+        <p>
+          VRC Rides is an online marketplace that connects owners of vintage, classic and retro cars
+          with people who want to rent or buy them. We operate in the United States and Canada. We
+          are not a rental company, dealer, broker or insurer, and we do not own the cars listed.
+        </p>
+      </section>
+      <section>
+        <h2>2. Your account</h2>
+        <ul>
+          <li>You must be at least 18 and able to form a binding contract where you live.</li>
+          <li>
+            One account lets you rent, list cars, sell and buy. Keep your login secure; you are
+            responsible for activity on your account.
+          </li>
+          <li>
+            Information you give us must be accurate, including identity, licence and ownership
+            documents.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>3. Renting a car</h2>
+        <ul>
+          <li>
+            Prices are set by each owner and charged in the car&apos;s local currency (USD for US
+            cars, CAD for Canadian cars).
+          </li>
+          <li>
+            Instant-book cars are confirmed when payment succeeds. For request-to-book cars the
+            owner has 24 hours to accept; after acceptance you have 60 minutes to pay.
+          </li>
+          <li>
+            If you drive the car yourself, you need an approved driving licence valid through the
+            return date and must meet the car&apos;s minimum age on the pickup day.
+          </li>
+          <li>
+            Each booking must have insurance in place: either the owner&apos;s verified policy or
+            proof of your own. VRC Rides does not provide insurance.
+          </li>
+          <li>
+            An owner may require a refundable security deposit. It is authorized on your card about
+            24 hours before pickup and released after a clean return. If a damage claim is approved,
+            some or all of it may be captured.
+          </li>
+          <li>
+            Return the car on time and in the condition you received it. Record check-in and
+            check-out photos in the app.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>4. Cancellations and refunds</h2>
+        <ul>
+          <li>Flexible policy: full refund until 24 hours before pickup, then 50%.</li>
+          <li>
+            Strict policy: full refund until 7 days before pickup, 50% until 48 hours before, then
+            no refund.
+          </li>
+          <li>No refund after pickup under either policy.</li>
+          <li>If the owner or VRC Rides cancels, you receive a full refund.</li>
+          <li>
+            The exact refund is shown before you confirm a cancellation. Refunds go back to the
+            original payment method.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>5. Listing a car for rent</h2>
+        <ul>
+          <li>
+            You must own the car (or be authorized to rent it out) and pass identity and ownership
+            verification.
+          </li>
+          <li>
+            You set the daily rate, optional weekend rate, minimum days, deposit and cancellation
+            policy.
+          </li>
+          <li>
+            VRC Rides keeps a commission (currently 15%) from each rental. Payouts are sent through
+            Stripe 24 hours after the trip is completed, and may be paused while a dispute or damage
+            claim is open.
+          </li>
+          <li>
+            You are responsible for the car&apos;s roadworthiness, registration, any required
+            permits, and taxes on your income.
+          </li>
+        </ul>
+      </section>
+      <section>
+        <h2>6. Buying and selling</h2>
+        <p>
+          Sale listings connect buyers and sellers. VRC Rides does not take payment, hold escrow,
+          inspect cars or transfer title, and charges no listing fee. When a seller accepts an
+          offer, both parties see each other&apos;s contact details and complete the sale
+          themselves. Verify the title, VIN and condition before paying, and use a secure payment
+          method.
+        </p>
+      </section>
+      <section>
+        <h2>7. Conduct</h2>
+        <ul>
+          <li>Do not ask for or make rental payments outside VRC Rides.</li>
+          <li>
+            No misleading listings, harassment, discrimination or fraud. Use the Report button if
+            something is wrong.
+          </li>
+          <li>We may remove listings or suspend accounts that break these terms.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>8. Payments</h2>
+        <p>
+          Payments and payouts are processed by Stripe. Card details are handled by Stripe and are
+          not stored by VRC Rides.
+        </p>
+      </section>
+      <section>
+        <h2>9. Disputes and liability</h2>
+        <p>
+          Damage and other trip disputes are first reviewed by VRC Rides using the check-in/out
+          records, photos and messages. To the extent allowed by law, VRC Rides is not liable for
+          the condition of cars, the conduct of members, or losses arising from a rental or sale
+          between members. Nothing in these terms limits rights you have under consumer protection
+          laws where you live.
+        </p>
+      </section>
+      <section>
+        <h2>10. Changes and contact</h2>
+        <p>
+          We may update these terms and will tell you about material changes. Questions: use the
+          Contact page.
+        </p>
+      </section>
+    </LegalPage>
   );
 }

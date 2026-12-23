@@ -7,16 +7,20 @@ interface HomeHeroProps {
   children: ReactNode;
 }
 
-/** Landing hero: warm gradient, classic-car imagery, and search slot. */
+/**
+ * Landing hero: warm gradient, classic-car outline, and search slot. The old remote
+ * stock photo now returns 404; swap in a licensed local photo before launch.
+ */
 export function HomeHero({ children }: HomeHeroProps): JSX.Element {
   return (
     <section className="hero-backdrop relative overflow-hidden py-14 sm:py-20 lg:py-24">
       <div className="pointer-events-none absolute inset-0 lg:left-[42%]">
         <div className="relative h-full min-h-[280px] lg:absolute lg:inset-0 lg:min-h-0">
           <Image
-            src="https://images.unsplash.com/photo-1568605117036-5fe5e7bab566?auto=format&fit=crop&w=1600&q=75"
-            alt="Classic vintage car — atmospheric background for VRC Rides"
+            src="/images/placeholders/classic.svg"
+            alt=""
             fill
+            unoptimized
             className="object-cover object-center opacity-[0.38] mix-blend-multiply dark:opacity-[0.28] dark:mix-blend-soft-light"
             sizes="(max-width: 1024px) 100vw, 58vw"
             priority

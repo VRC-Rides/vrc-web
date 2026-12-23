@@ -11,11 +11,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "daily",
       priority: 1,
     },
-    {
-      url: `${SITE_URL}/login`,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
+    { url: `${SITE_URL}/vehicles`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/buy`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/help`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE_URL}/login`, changeFrequency: "weekly", priority: 0.5 },
   ];
 
   const cityRoutes: MetadataRoute.Sitemap = CURATED_CITIES.map((city) => ({

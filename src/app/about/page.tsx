@@ -11,7 +11,10 @@ export default function AboutPage(): JSX.Element {
       <Section>
         <Container className="mx-auto max-w-2xl space-y-6 text-center">
           <H1>About VRC Rides</H1>
-          <Lead>We connect vintage car enthusiasts with verified hosts.</Lead>
+          <Lead>
+            We connect collector-car owners with people who want to drive or own one, in the US and
+            Canada.
+          </Lead>
         </Container>
       </Section>
     </PublicLayout>

@@ -1,0 +1,93 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+
+import { ListingForm, listingPayload, type ListingDraft } from "@/components/features/ListingForm";
+import { FormError, Select } from "@/components/common/Fields";
+import { Loading, PageTitle } from "@/components/common/States";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { useAction, useLoad } from "@/hooks/useLoad";
+import { ROUTES } from "@/lib/constants";
+import { cars, market } from "@/lib/vrc";
+
+function NewListing(): JSX.Element {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { data: myCars } = useLoad(() => cars.mine());
+  const [draft, setDraft] = useState<ListingDraft>({
+    country: "US",
+    negotiable: true,
+    title_status: "clean",
+  });
+  const { busy, error, run } = useAction();
+  const set = (p: ListingDraft): void => setDraft((d) => ({ ...d, ...p }));
+
+  function linkCar(id: string): void {
+    const car = myCars?.find((c) => String(c.id) === id);
+    if (!car) return set({ vehicle: null });
+    set({
+      vehicle: car.id,
+      year: car.year,
+      make: car.make,
+      model: car.model,
+      country: car.country,
+      state: car.state,
+      city: car.city,
+      mileage: car.mileage,
+      transmission: car.transmission,
+      description: car.description,
+    });
+  }
+
+  useEffect(() => {
+    const v = params.get("vehicle");
+    if (v && myCars) linkCar(v);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myCars]);
+
+  return (
+    <div className="max-w-3xl space-y-4">
+      <PageTitle title="Sell a car" subtitle="Saved as a draft. Add photos, then publish." />
+      <Card className="space-y-5">
+        {myCars?.length ? (
+          <Select
+            label="Is this one of your listed rental cars? (optional)"
+            value={draft.vehicle ? String(draft.vehicle) : ""}
+            onChange={(e) => linkCar(e.target.value)}
+            hint="Linking keeps rentals and the sale in step: rentals pause when you accept an offer."
+          >
+            <option value="">No, a different car</option>
+            {myCars.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
+        <ListingForm draft={draft} set={set} />
+        <FormError message={error} />
+        <Button
+          loading={busy}
+          onClick={() =>
+            run(async () => {
+              const res = await market.create(listingPayload(draft));
+              router.push(`${ROUTES.SELLING}/${res.data.id}`);
+            })
+          }
+        >
+          Save draft
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
+export default function NewListingPage(): JSX.Element {
+  return (
+    <Suspense fallback={<Loading />}>
+      <NewListing />
+    </Suspense>
+  );
+}

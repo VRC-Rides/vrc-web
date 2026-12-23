@@ -1,5 +1,5 @@
 import type { ApiError, ApiResponse, HttpMethod } from "@/types/api";
-import { API_BASE_URL, ROUTES } from "@/lib/constants";
+import { API_BASE_URL, ROUTES, isProtectedPath } from "@/lib/constants";
 
 /** Paths where a 401 must not trigger refresh (avoid loops / wrong semantics). */
 const AUTH_PATHS_NO_REFRESH = new Set([
@@ -21,8 +21,9 @@ function dispatchSessionExpired(): void {
   sessionExpiredHandled = true;
   // Let any listeners (AuthProvider) clear in-memory user state first.
   window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
-  // Then bounce to login with a return path, but skip if we're already on /login.
-  if (!window.location.pathname.startsWith(ROUTES.LOGIN)) {
+  // Then bounce to login with a return path, but only from pages that need a
+  // session: an anonymous visitor on a public page simply stays signed out.
+  if (isProtectedPath(window.location.pathname)) {
     const next = encodeURIComponent(window.location.pathname + window.location.search);
     window.location.assign(`${ROUTES.LOGIN}?next=${next}&reason=expired`);
   }
