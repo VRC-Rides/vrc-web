@@ -307,9 +307,19 @@ export interface Payment {
   created_at: string;
   provider_data?: { client_secret?: string; publishable_key?: string; status?: string } | null;
 }
+export type OnboardingStatus =
+  | "not_started"
+  | "in_progress"
+  | "action_needed"
+  | "ready"
+  | "unavailable";
 export interface PayoutSettings {
   id: number;
   organization: number;
+  /** Missing or unknown means not ready. */
+  onboarding_status?: OnboardingStatus;
+  requirements_due?: string[];
+  status_checked_at?: string | null;
   payouts_ready: boolean;
   stripe_account_id: string;
   stripe_payouts_enabled: boolean;
@@ -334,11 +344,14 @@ export const payments = {
       idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined,
     ),
   payoutSettings: () => apiGet<Paged<PayoutSettings>>("/api/org-payouts/"),
-  startOnboarding: (orgId: number, returnUrl: string) =>
+  /** Returns the Stripe-hosted link. HTTP 503 with code payout_setup_unavailable means Stripe refused. */
+  startOnboarding: (orgId: number, returnUrl: string, refreshUrl: string = returnUrl) =>
     apiPost<{ url: string }>(`/api/org-payouts/${orgId}/connect_onboarding/`, {
       return_url: returnUrl,
-      refresh_url: returnUrl,
+      refresh_url: refreshUrl,
     }),
+  refreshStatus: (orgId: number) =>
+    apiPost<PayoutSettings>(`/api/org-payouts/${orgId}/refresh_status/`),
 };
 
 /* ---------- Identity ---------- */
@@ -553,6 +566,20 @@ export const inbox = {
 };
 
 /* ---------- Admin ---------- */
+export interface FailedRefund {
+  id: number;
+  booking_id: number;
+  amount: string;
+  currency: string;
+  reason: string;
+  status: string;
+  last_error: string;
+  attempts: number;
+  next_retry_at: string | null;
+  stripe_refund_id: string;
+  created_at: string;
+}
+
 export const admin = {
   verifications: (status = "pending") =>
     apiGet<Paged<OwnerVerification>>(`/api/kyc/${qs({ status })}`),
@@ -583,6 +610,12 @@ export const admin = {
         owner_reversed_at: string | null;
       }>
     >("/api/disputes/"),
+  /** Failed refunds block the owner's payout until an admin resolves them. */
+  failedRefunds: () => apiGet<Paged<FailedRefund>>(`/api/refunds/${qs({ status: "failed" })}`),
+  unresolvedRefundCount: () => apiGet<{ count: number }>("/api/refunds/unresolved_count/"),
+  retryRefund: (id: number, note: string) => apiPost(`/api/refunds/${id}/retry/`, { note }),
+  linkRefund: (id: number, stripeRefundId: string, note: string) =>
+    apiPost(`/api/refunds/${id}/link/`, { stripe_refund_id: stripeRefundId, note }),
   /** Lost dispute: reverse the owner's transfer (admin action, audited; never automatic). */
   reverseOwnerTransfer: (id: number, note: string) =>
     apiPost(`/api/disputes/${id}/reverse-owner-transfer/`, { note }),

@@ -66,3 +66,147 @@ test("admin sees the approvals and bookings queues", async ({ page }) => {
   await page.goto("/admin/bookings");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+/** Fulfil an API call from the test (cross-origin, so answer CORS too). */
+async function mockApi(
+  page: import("@playwright/test").Page,
+  glob: string,
+  handler: (method: string, body: string | null) => { status?: number; json: unknown },
+): Promise<void> {
+  await page.route(glob, async (route) => {
+    const req = route.request();
+    const cors = {
+      "access-control-allow-origin": req.headers()["origin"] ?? "http://localhost:3000",
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "*",
+      "access-control-allow-methods": "GET,POST,OPTIONS",
+    };
+    if (req.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors });
+      return;
+    }
+    const out = handler(req.method(), req.postData());
+    await route.fulfill({
+      status: out.status ?? 200,
+      headers: cors,
+      contentType: "application/json",
+      body: JSON.stringify(out.json),
+    });
+  });
+}
+
+test("admin resolves a failed refund: note required, confirm, link rejects bad id", async ({
+  page,
+}) => {
+  const refund = {
+    id: 7,
+    booking_id: 12,
+    amount: "100.00",
+    currency: "USD",
+    reason: "cancelled",
+    status: "failed",
+    last_error: "card_declined",
+    attempts: 3,
+    next_retry_at: null,
+    stripe_refund_id: "",
+    created_at: new Date().toISOString(),
+  };
+  let resolved = false;
+  const sent: string[] = [];
+  await login(page, "admin@example.com");
+  await mockApi(page, "**/api/refunds/unresolved_count/", () => ({
+    json: { count: resolved ? 0 : 1 },
+  }));
+  await mockApi(page, "**/api/refunds/7/retry/", (_m, body) => {
+    sent.push(body ?? "");
+    resolved = true;
+    return { json: { ok: true } };
+  });
+  await mockApi(page, "**/api/refunds/?status=failed", () => ({
+    json: { results: resolved ? [] : [refund] },
+  }));
+  await open(page, "/admin/refunds");
+  await expect(page.getByText("Failed refunds block the owner")).toBeVisible();
+  await expect(page.getByText("card_declined")).toBeVisible();
+  await expect(page.getByTestId("nav-badge")).toHaveText("1");
+
+  // Note is required.
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("Add a note for the audit log.")).toBeVisible();
+
+  // Link needs an id starting with re_.
+  await page.getByLabel("Note for the audit log").fill("checked in Stripe");
+  await page.getByLabel("Existing Stripe refund ID").fill("pi_123");
+  await page.getByRole("button", { name: "Link to Stripe refund" }).click();
+  await expect(page.getByText("must start with re_")).toBeVisible();
+
+  // Retry asks for confirmation; cancelling sends nothing.
+  page.once("dialog", (d) => void d.dismiss());
+  await page.getByRole("button", { name: "Retry" }).click();
+  expect(sent).toHaveLength(0);
+  page.once("dialog", (d) => {
+    expect(d.message()).toContain("may refund");
+    void d.accept();
+  });
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("No failed refunds.")).toBeVisible();
+  expect(JSON.parse(sent[0])).toEqual({ note: "checked in Stripe" });
+});
+
+test("payout setup states, 503 on onboarding, and refresh on return", async ({ page }) => {
+  await login(page, "owner@example.com"); // one login: sign-in is throttled to 10 a minute
+  const base = { id: 1, organization: 1, stripe_account_country: "US" };
+  const serve = async (status: string, extra: object = {}): Promise<void> => {
+    await page.unroute("**/api/org-payouts/");
+    await mockApi(page, "**/api/org-payouts/", () => ({
+      json: {
+        results: [
+          {
+            ...base,
+            payouts_ready: status === "ready",
+            stripe_account_id: status === "not_started" ? "" : "acct_x",
+            onboarding_status: status,
+            requirements_due: ["Add a bank account"],
+            status_checked_at: null,
+            ...extra,
+          },
+        ],
+      },
+    }));
+  };
+  for (const [status, text] of [
+    ["not_started", "Set up payouts"],
+    ["in_progress", "Continue setup"],
+    ["action_needed", "Update details"],
+    ["ready", "Payouts are set up"],
+    ["unavailable", "Payout setup is temporarily unavailable"],
+  ] as const) {
+    await serve(status);
+    await open(page, "/dashboard/payouts");
+    await expect(page.getByTestId(`payout-status-${status}`)).toContainText(text);
+    if (status === "action_needed") {
+      await expect(page.getByText("Add a bank account")).toBeVisible();
+    }
+    if (status === "unavailable") {
+      await expect(page.getByRole("button", { name: /setup|details/i })).toHaveCount(0);
+    }
+  }
+
+  // Stripe refuses the link: show the notice, not a generic error.
+  await serve("not_started");
+  await mockApi(page, "**/api/org-payouts/1/connect_onboarding/", () => ({
+    status: 503,
+    json: { detail: "Payout setup is temporarily unavailable", code: "payout_setup_unavailable" },
+  }));
+  await open(page, "/dashboard/payouts");
+  await page.getByRole("button", { name: "Set up payouts" }).click();
+  await expect(page.getByTestId("payout-status-unavailable")).toBeVisible();
+
+  // Back from Stripe: status is refreshed.
+  await serve("in_progress");
+  await mockApi(page, "**/api/org-payouts/1/refresh_status/", () => ({
+    json: { ...base, stripe_account_id: "acct_x", payouts_ready: true, onboarding_status: "ready" },
+  }));
+  await open(page, "/dashboard/payouts?stripe=return");
+  await expect(page.getByTestId("payout-status-ready")).toBeVisible();
+});
