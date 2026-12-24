@@ -153,58 +153,47 @@ test("admin resolves a failed refund: note required, confirm, link rejects bad i
   expect(JSON.parse(sent[0])).toEqual({ note: "checked in Stripe" });
 });
 
-for (const [status, text] of [
-  ["not_started", "Set up payouts"],
-  ["in_progress", "Continue setup"],
-  ["action_needed", "Update details"],
-  ["ready", "Payouts are set up"],
-  ["unavailable", "Payout setup is temporarily unavailable"],
-] as const) {
-  test(`payout setup shows the ${status} state`, async ({ page }) => {
-    await login(page, "owner@example.com");
+test("payout setup states, 503 on onboarding, and refresh on return", async ({ page }) => {
+  await login(page, "owner@example.com"); // one login: sign-in is throttled to 10 a minute
+  const base = { id: 1, organization: 1, stripe_account_country: "US" };
+  const serve = async (status: string, extra: object = {}): Promise<void> => {
+    await page.unroute("**/api/org-payouts/");
     await mockApi(page, "**/api/org-payouts/", () => ({
       json: {
         results: [
           {
-            id: 1,
-            organization: 1,
+            ...base,
             payouts_ready: status === "ready",
             stripe_account_id: status === "not_started" ? "" : "acct_x",
-            stripe_account_country: "US",
             onboarding_status: status,
             requirements_due: ["Add a bank account"],
             status_checked_at: null,
+            ...extra,
           },
         ],
       },
     }));
+  };
+  for (const [status, text] of [
+    ["not_started", "Set up payouts"],
+    ["in_progress", "Continue setup"],
+    ["action_needed", "Update details"],
+    ["ready", "Payouts are set up"],
+    ["unavailable", "Payout setup is temporarily unavailable"],
+  ] as const) {
+    await serve(status);
     await open(page, "/dashboard/payouts");
     await expect(page.getByTestId(`payout-status-${status}`)).toContainText(text);
-    if (status === "action_needed")
+    if (status === "action_needed") {
       await expect(page.getByText("Add a bank account")).toBeVisible();
-    if (status === "unavailable")
+    }
+    if (status === "unavailable") {
       await expect(page.getByRole("button", { name: /setup|details/i })).toHaveCount(0);
-  });
-}
+    }
+  }
 
-test("payout setup shows the unavailable notice when Stripe refuses the link (503)", async ({
-  page,
-}) => {
-  await login(page, "owner@example.com");
-  await mockApi(page, "**/api/org-payouts/", () => ({
-    json: {
-      results: [
-        {
-          id: 1,
-          organization: 1,
-          payouts_ready: false,
-          stripe_account_id: "",
-          stripe_account_country: "US",
-          onboarding_status: "not_started",
-        },
-      ],
-    },
-  }));
+  // Stripe refuses the link: show the notice, not a generic error.
+  await serve("not_started");
   await mockApi(page, "**/api/org-payouts/1/connect_onboarding/", () => ({
     status: 503,
     json: { detail: "Payout setup is temporarily unavailable", code: "payout_setup_unavailable" },
@@ -212,21 +201,11 @@ test("payout setup shows the unavailable notice when Stripe refuses the link (50
   await open(page, "/dashboard/payouts");
   await page.getByRole("button", { name: "Set up payouts" }).click();
   await expect(page.getByTestId("payout-status-unavailable")).toBeVisible();
-});
 
-test("returning from Stripe refreshes the payout status", async ({ page }) => {
-  await login(page, "owner@example.com");
-  const base = {
-    id: 1,
-    organization: 1,
-    stripe_account_id: "acct_x",
-    stripe_account_country: "US",
-  };
-  await mockApi(page, "**/api/org-payouts/", () => ({
-    json: { results: [{ ...base, payouts_ready: false, onboarding_status: "in_progress" }] },
-  }));
+  // Back from Stripe: status is refreshed.
+  await serve("in_progress");
   await mockApi(page, "**/api/org-payouts/1/refresh_status/", () => ({
-    json: { ...base, payouts_ready: true, onboarding_status: "ready" },
+    json: { ...base, stripe_account_id: "acct_x", payouts_ready: true, onboarding_status: "ready" },
   }));
   await open(page, "/dashboard/payouts?stripe=return");
   await expect(page.getByTestId("payout-status-ready")).toBeVisible();
