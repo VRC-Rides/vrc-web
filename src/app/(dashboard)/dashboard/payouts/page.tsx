@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 
 import { FormError } from "@/components/common/Fields";
 import { Async, Empty, Notice, PageTitle, StatusBadge } from "@/components/common/States";
@@ -9,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { bookingHref, ROUTES } from "@/lib/constants";
 import { localDate, money } from "@/lib/format";
-import { payments, rows } from "@/lib/vrc";
+import { payments, rows, type OnboardingStatus, type PayoutSettings } from "@/lib/vrc";
 
 const PAYOUT_LABEL: Record<string, string> = {
   not_due: "Not due",
@@ -19,10 +20,145 @@ const PAYOUT_LABEL: Record<string, string> = {
   failed: "Failed (retrying)",
 };
 
+const UNAVAILABLE = "Payout setup is temporarily unavailable";
+const KNOWN: OnboardingStatus[] = [
+  "not_started",
+  "in_progress",
+  "action_needed",
+  "ready",
+  "unavailable",
+];
+
+/** Unknown or missing status is never "ready". */
+function statusOf(s: PayoutSettings): OnboardingStatus {
+  const v = s.onboarding_status;
+  if (v && KNOWN.includes(v)) return v;
+  return s.stripe_account_id ? "in_progress" : "not_started";
+}
+
+function isUnavailable(err: unknown): boolean {
+  const e = err as { status?: number; details?: { code?: string } } | null;
+  return e?.status === 503 || e?.details?.code === "payout_setup_unavailable";
+}
+
+function PayoutCard({
+  initial,
+  autoAction,
+}: {
+  initial: PayoutSettings;
+  autoAction: "return" | "refresh" | null;
+}): JSX.Element {
+  const [s, setS] = useState(initial);
+  const [blocked, setBlocked] = useState(false);
+  const onboarding = useAction();
+  const status: OnboardingStatus = blocked ? "unavailable" : statusOf(s);
+  const base = () => `${window.location.origin}${ROUTES.PAYOUTS}`;
+
+  const startOnboarding = async (): Promise<void> => {
+    try {
+      const res = await payments.startOnboarding(
+        s.organization,
+        `${base()}?stripe=return`,
+        `${base()}?stripe=refresh`,
+      );
+      window.location.assign(res.data.url);
+    } catch (err) {
+      if (isUnavailable(err)) {
+        setBlocked(true);
+        return;
+      }
+      throw err;
+    }
+  };
+
+  const refresh = async (): Promise<void> => {
+    try {
+      const res = await payments.refreshStatus(s.organization);
+      setS(res.data);
+    } catch (err) {
+      if (isUnavailable(err)) {
+        setBlocked(true);
+        return;
+      }
+      throw err;
+    }
+  };
+
+  const ran = useRef(false);
+  useEffect(() => {
+    if (ran.current || !autoAction) return;
+    ran.current = true;
+    void onboarding.run(autoAction === "return" ? refresh : startOnboarding);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAction]);
+
+  const country = s.stripe_account_country === "CA" ? "Canada, CAD" : "United States, USD";
+  const button = (label: string, variant: "primary" | "secondary" = "primary"): JSX.Element => (
+    <Button
+      loading={onboarding.busy}
+      variant={variant}
+      onClick={() => void onboarding.run(startOnboarding)}
+    >
+      {label}
+    </Button>
+  );
+
+  return (
+    <Card className="space-y-3" data-testid={`payout-status-${status}`}>
+      {status === "ready" ? (
+        <>
+          <Notice tone="success">Payouts are set up ({country}).</Notice>
+          {button("Update payout details on Stripe", "secondary")}
+        </>
+      ) : status === "unavailable" ? (
+        <Notice tone="warning">
+          {UNAVAILABLE}. We have alerted our team; please check back later.
+        </Notice>
+      ) : status === "action_needed" ? (
+        <>
+          <Notice tone="warning">
+            Stripe needs more details before you can receive payouts.
+            {s.requirements_due?.length ? (
+              <ul className="mt-2 list-disc pl-5">
+                {s.requirements_due.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            ) : null}
+          </Notice>
+          {button("Update details")}
+        </>
+      ) : status === "in_progress" ? (
+        <>
+          <Notice tone="info">
+            Your payout setup is not finished. Finish your details, or wait while Stripe reviews
+            them.
+          </Notice>
+          {button("Continue setup")}
+        </>
+      ) : (
+        <>
+          <Notice tone="warning">Set up payouts so your cars can be listed.</Notice>
+          {button("Set up payouts")}
+        </>
+      )}
+      {s.last_payout_failure ? (
+        <p className="text-danger text-sm">Last payout problem: {s.last_payout_failure}</p>
+      ) : null}
+      <FormError message={onboarding.error} />
+    </Card>
+  );
+}
+
 export default function PayoutsPage(): JSX.Element {
   const settings = useLoad(() => payments.payoutSettings());
   const list = useLoad(() => payments.list());
-  const onboarding = useAction();
+  // Read once on the client; the cards only render after the data has loaded.
+  const [autoAction] = useState<"return" | "refresh" | null>(() => {
+    if (typeof window === "undefined") return null;
+    const v = new URLSearchParams(window.location.search).get("stripe");
+    return v === "return" || v === "refresh" ? v : null;
+  });
 
   return (
     <div className="space-y-6">
@@ -40,43 +176,7 @@ export default function PayoutsPage(): JSX.Element {
           rows(d).length ? (
             <div className="space-y-3">
               {rows(d).map((s) => (
-                <Card key={s.id} className="space-y-3">
-                  {s.payouts_ready ? (
-                    <Notice tone="success">
-                      Payouts are set up (
-                      {s.stripe_account_country === "CA" ? "Canada, CAD" : "United States, USD"}).
-                    </Notice>
-                  ) : (
-                    <Notice tone="warning">
-                      {s.stripe_account_id
-                        ? "Stripe needs a few more details before you can receive payouts."
-                        : "Set up payouts so your cars can be listed."}
-                    </Notice>
-                  )}
-                  {s.last_payout_failure ? (
-                    <p className="text-danger text-sm">
-                      Last payout problem: {s.last_payout_failure}
-                    </p>
-                  ) : null}
-                  <Button
-                    loading={onboarding.busy}
-                    variant={s.payouts_ready ? "secondary" : "primary"}
-                    onClick={() =>
-                      onboarding.run(async () => {
-                        const res = await payments.startOnboarding(
-                          s.organization,
-                          `${window.location.origin}${ROUTES.PAYOUTS}`,
-                        );
-                        window.location.assign(res.data.url);
-                      })
-                    }
-                  >
-                    {s.payouts_ready
-                      ? "Update payout details on Stripe"
-                      : "Set up payouts with Stripe"}
-                  </Button>
-                  <FormError message={onboarding.error} />
-                </Card>
+                <PayoutCard key={s.id} initial={s} autoAction={autoAction} />
               ))}
             </div>
           ) : (

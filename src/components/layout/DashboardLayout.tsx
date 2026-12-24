@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { Loading } from "@/components/common/States";
 import { DashboardHeaderActions } from "@/components/layout/DashboardHeaderActions";
 import { APP_NAME, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { admin } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
 
-type NavItem = { href: string; label: string; exact?: boolean };
+type NavItem = { href: string; label: string; exact?: boolean; badge?: number };
 
 const MEMBER_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Overview", exact: true },
@@ -28,6 +29,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: ROUTES.ADMIN, label: "Admin overview", exact: true },
   { href: "/admin/approvals", label: "Approvals" },
   { href: "/admin/bookings", label: "Bookings & refunds" },
+  { href: "/admin/refunds", label: "Refunds" },
   { href: "/admin/disputes", label: "Disputes" },
   { href: "/admin/claims", label: "Damage claims" },
   { href: "/admin/reports", label: "Reports" },
@@ -61,6 +63,15 @@ function NavGroup({
                 )}
               >
                 {item.label}
+                {item.badge ? (
+                  <span
+                    data-testid="nav-badge"
+                    className="bg-danger ml-2 rounded-full px-2 py-0.5 text-xs text-white"
+                    aria-label={`${item.badge} unresolved`}
+                  >
+                    {item.badge}
+                  </span>
+                ) : null}
               </Link>
             </li>
           );
@@ -74,6 +85,16 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [unresolvedRefunds, setUnresolvedRefunds] = useState(0);
+  const isAdmin = Boolean(user?.is_admin);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    admin
+      .unresolvedRefundCount()
+      .then((res) => setUnresolvedRefunds(Number(res.data.count) || 0))
+      .catch(() => setUnresolvedRefunds(0));
+  }, [isAdmin, pathname]);
 
   useEffect(() => {
     if (loading) return;
@@ -103,7 +124,15 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
         </Link>
         <nav aria-label="Dashboard">
           <NavGroup title="My account" items={MEMBER_NAV} pathname={pathname} />
-          {user.is_admin ? <NavGroup title="Admin" items={ADMIN_NAV} pathname={pathname} /> : null}
+          {user.is_admin ? (
+            <NavGroup
+              title="Admin"
+              items={ADMIN_NAV.map((i) =>
+                i.href === "/admin/refunds" ? { ...i, badge: unresolvedRefunds } : i,
+              )}
+              pathname={pathname}
+            />
+          ) : null}
         </nav>
       </aside>
       <div className="flex min-h-screen flex-col">

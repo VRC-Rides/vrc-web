@@ -63,6 +63,7 @@ test("admin screens", async ({ page }, info) => {
     "/admin",
     "/admin/approvals",
     "/admin/bookings",
+    "/admin/refunds",
     "/admin/disputes",
     "/admin/claims",
     "/admin/reports",
