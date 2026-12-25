@@ -188,17 +188,23 @@ html {
     object-fit: cover;
     display: block;
   }
-  @media (min-width: 56rem) {
+  @media (min-width: 68rem) {
     .panel-split {
       grid-template-columns: minmax(0, var(--copy-fr, 41fr)) minmax(0, var(--photo-fr, 59fr));
     }
     .panel-split.photo-left {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
+    /* The ratio sets a minimum height only; when the copy is taller the photo grows down,
+       never sideways past its column. */
     .panel-split > .panel-photo {
       order: 0;
-      aspect-ratio: var(--photo-ratio, 2.5 / 1);
-      height: 100%;
+      aspect-ratio: auto;
+    }
+    .panel-split > .panel-photo::before {
+      content: "";
+      display: block;
+      padding-top: calc(100% / (var(--photo-ratio, 2.5 / 1)));
     }
     .panel-split.photo-left > .panel-photo {
       order: -1;
@@ -208,7 +214,7 @@ html {
     align-self: center;
     padding: 1.6rem var(--gutter) 1.8rem;
   }
-  @media (min-width: 56rem) {
+  @media (min-width: 68rem) {
     .panel-copy {
       padding: clamp(3.8rem, 2.2rem + 3vw, 6.5rem) clamp(1.5rem, 3vw, 4rem)
         clamp(2rem, 2.8vw, 4.5rem) var(--gutter);

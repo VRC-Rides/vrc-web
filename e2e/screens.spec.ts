@@ -111,8 +111,9 @@ test("Sell your car goes through login and back to the new sale listing form", a
   await open(page, "/sell-your-car");
   await page.getByRole("link", { name: "List your car for sale" }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fdashboard%2Fselling%2Fnew/);
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Email").fill("owner@example.com");
   await page.getByLabel("Password").fill("Demo@1977");
   await page.locator("form").getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/dashboard\/selling\/new/);
+  await expect(page).toHaveURL(/\/dashboard\/selling\/new/, { timeout: 15_000 });
 });

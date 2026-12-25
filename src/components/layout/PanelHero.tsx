@@ -46,7 +46,7 @@ export function PanelHero({
           alt={photo.alt}
           fill
           priority={priority}
-          sizes={photoLeft ? "(min-width: 56rem) 50vw, 100vw" : "(min-width: 56rem) 60vw, 100vw"}
+          sizes={photoLeft ? "(min-width: 68rem) 50vw, 100vw" : "(min-width: 68rem) 60vw, 100vw"}
           className="object-cover"
           style={{ objectPosition: photo.position ?? "50% 60%" }}
         />

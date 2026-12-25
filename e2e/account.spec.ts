@@ -162,7 +162,7 @@ test("near a city works from the search bar and drawer, and there is no map with
 }) => {
   await open(page, "/vehicles");
   await page.getByLabel("Where").fill("Boise");
-  await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.getByRole("button", { name: /^More filters/ }).click();
   await page.getByLabel("Distance").selectOption("50");
   await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
   await page.getByRole("button", { name: "Show cars" }).click();
