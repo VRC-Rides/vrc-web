@@ -1,4 +1,4 @@
-import { Archivo, Plus_Jakarta_Sans } from "next/font/google";
+import { Archivo } from "next/font/google";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -8,18 +8,11 @@ import { AppProviders } from "@/providers/AppProviders";
 
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-sans",
-});
-
-// Headings (look A): sturdy, slightly wide grotesque with an automotive feel. SIL OFL.
+// One family for the whole site: Archivo at normal width (SIL Open Font License).
 const archivo = Archivo({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-archivo",
-  axes: ["wdth"],
+  variable: "--font-sans",
 });
 
 export const metadata: Metadata = {
@@ -43,11 +36,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${plusJakarta.variable} ${archivo.variable}`}
-    >
+    <html lang="en" suppressHydrationWarning className={archivo.variable}>
       <body className="font-sans antialiased">
         <AppProviders>
           <TestBanner />

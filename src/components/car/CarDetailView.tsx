@@ -7,6 +7,7 @@ import { CarCard } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { Gallery } from "@/components/features/Gallery";
 import { Rail } from "@/components/features/Rail";
+import { buttonClass } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { MAPBOX_TOKEN } from "@/lib/env";
 import { localDate, money, POLICY_TEXT } from "@/lib/format";
@@ -18,24 +19,17 @@ const ERA_NAME: Record<string, string> = { vintage: "Vintage", classic: "Classic
 
 function Section({ title, children }: { title: string; children: React.ReactNode }): JSX.Element {
   return (
-    <section className="border-border border-t py-8">
-      <h2 className="font-display t-h3 mb-4">{title}</h2>
+    <section className="border-border py-fl-l border-t">
+      <h2 className="t-h3 mb-fl-s">{title}</h2>
       {children}
     </section>
   );
 }
 
 /**
- * The car page body, shared by /vehicles/[id] and the design previews. Calls notFound() when the
- * car doesn't exist. `carHrefBase` lets a preview link similar cars to its own car page.
+ * The car page body for /vehicles/[id]. Calls notFound() when the car doesn't exist.
  */
-export async function CarDetailView({
-  id,
-  carHrefBase = "/vehicles",
-}: {
-  id: string;
-  carHrefBase?: string;
-}): Promise<JSX.Element> {
+export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element> {
   const [car, busy, reviewData] = await Promise.all([
     serverGet<Vehicle>(`/api/vehicles/${id}/`, 30),
     serverGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`, 30),
@@ -64,7 +58,14 @@ export async function CarDetailView({
       car.transmission ? car.transmission[0].toUpperCase() + car.transmission.slice(1) : null,
     ],
     ["Seats", car.seats ? String(car.seats) : null],
-    ["Odometer", car.mileage ? `${car.mileage.toLocaleString()} ${unit}` : null],
+    ["Odometer", car.mileage ? `${car.mileage.toLocaleString("en-US")} ${unit}` : null],
+    [
+      "Condition",
+      car.condition
+        ? car.condition[0].toUpperCase() + car.condition.slice(1).replaceAll("_", " ")
+        : null,
+    ],
+    ["Fuel", car.fuel ? car.fuel[0].toUpperCase() + car.fuel.slice(1) : null],
     ["Who drives", car.drive_mode === "chauffeur_only" ? "The owner" : "You"],
   ];
   const rules: [string, string][] = [
@@ -102,7 +103,7 @@ export async function CarDetailView({
 
   return (
     <>
-      <Container className="pt-6 sm:pt-8">
+      <Container className="pt-fl-m">
         <nav aria-label="Breadcrumb" className="text-textMuted mb-4 text-sm">
           <Link href="/vehicles" className="hover:text-text">
             Rent a classic
@@ -117,27 +118,28 @@ export async function CarDetailView({
         </nav>
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <p className="text-textMuted text-base font-medium">
-              {ERA_NAME[car.era] ?? car.era} · {car.city}, {car.state}
-            </p>
-            <h1 className="font-display t-h1 mt-1">
+            <h1 className="t-h1">
               {car.year} {name}
-              {car.trim ? <span className="text-textMuted"> {car.trim}</span> : null}
+              {car.trim ? <span className="text-textMuted font-semibold"> {car.trim}</span> : null}
             </h1>
+            <p className="text-textMuted mt-2 text-base">
+              {ERA_NAME[car.era] ?? car.era} · {car.city}, {car.state}
+              {car.owner?.approved ? " · Owner identity verified" : ""}
+            </p>
           </div>
           <FavoriteButton vehicle={car.id} />
         </div>
         <Gallery images={car.images} title={title} />
       </Container>
 
-      <Container className="grid gap-10 pb-16 lg:grid-cols-[1fr_380px] lg:gap-16">
+      <Container className="gap-fl-xl pb-section grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]">
         <div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 py-8 sm:grid-cols-5">
+          <dl className="py-fl-l grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6 gap-y-5">
             {facts
               .filter(([, v]) => v)
               .map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-textMuted text-[0.8125rem] font-semibold">{k}</dt>
+                  <dt className="text-textMuted text-sm">{k}</dt>
                   <dd className="mt-1 text-lg font-medium">{v}</dd>
                 </div>
               ))}
@@ -145,14 +147,14 @@ export async function CarDetailView({
 
           {car.description ? (
             <Section title="About this car">
-              <p className="t-lead max-w-[65ch] whitespace-pre-line">{car.description}</p>
+              <p className="t-lead measure whitespace-pre-line">{car.description}</p>
             </Section>
           ) : null}
 
           {car.owner ? (
             <Section title="The owner">
               <div className="flex items-center gap-4">
-                <span className="bg-primary flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white">
+                <span className="bg-text flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-semibold text-white">
                   {initials}
                 </span>
                 <div>
@@ -168,7 +170,7 @@ export async function CarDetailView({
                   </p>
                 </div>
               </div>
-              <p className="text-textMuted mt-4 max-w-[60ch] text-sm leading-relaxed">
+              <p className="text-textMuted measure mt-4">
                 You can message {car.owner.name.split(" ")[0]} once you have a booking. The exact
                 pickup address is shared after the booking is confirmed.
               </p>
@@ -178,9 +180,12 @@ export async function CarDetailView({
           <Section title="Rules and what's included">
             <dl className="divide-text/10 divide-y">
               {rules.map(([k, v]) => (
-                <div key={k} className="grid gap-1 py-3.5 sm:grid-cols-[180px_1fr] sm:gap-6">
+                <div
+                  key={k}
+                  className="grid gap-1 py-3.5 sm:grid-cols-[minmax(9rem,12rem)_1fr] sm:gap-6"
+                >
                   <dt className="font-semibold">{k}</dt>
-                  <dd className="text-textMuted leading-relaxed">{v}</dd>
+                  <dd className="text-textMuted">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -189,7 +194,7 @@ export async function CarDetailView({
           {approxArea ? (
             <Section title="Where it is">
               <AreaMap areas={[approxArea]} height={300} />
-              <p className="text-textMuted mt-3 text-sm">
+              <p className="text-textMuted mt-3">
                 The circle shows the general area only. The exact pickup address is shared after
                 your booking is confirmed.
               </p>
@@ -207,7 +212,7 @@ export async function CarDetailView({
                       {r.author_name}
                     </p>
                     {r.comment ? <p className="mt-1 leading-relaxed">{r.comment}</p> : null}
-                    <p className="text-textMuted mt-1 text-xs">{localDate(r.created_at)}</p>
+                    <p className="text-textMuted mt-1 text-sm">{localDate(r.created_at)}</p>
                   </li>
                 ))}
               </ul>
@@ -215,18 +220,18 @@ export async function CarDetailView({
           ) : null}
         </div>
 
-        <aside id="book" className="lg:pt-8">
+        <aside id="book" className="lg:pt-fl-l">
           <BookingWidget car={car} busy={busy ?? []} />
         </aside>
       </Container>
 
       {similar.length ? (
-        <section className="bg-muted py-12 sm:py-20">
+        <section className="bg-muted section-y">
           <Container>
-            <h2 className="font-display t-h2 mb-8">More cars to drive</h2>
-            <Rail cols={4}>
+            <h2 className="t-h2 mb-fl-l">More cars to drive</h2>
+            <Rail>
               {similar.map((c) => (
-                <CarCard key={c.id} car={c} href={`${carHrefBase}/${c.id}`} />
+                <CarCard key={c.id} car={c} />
               ))}
             </Rail>
           </Container>
@@ -236,19 +241,16 @@ export async function CarDetailView({
       {/* Phone: price and a jump to the dates, always in reach. */}
       <div className="border-border bg-bg/95 fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur-md lg:hidden">
         <Container className="flex items-center justify-between gap-4 py-3">
-          <p>
+          <p className="price">
             <span className="text-lg font-semibold">{money(car.daily_rate, car.currency)}</span>
             <span className="text-textMuted"> / day</span>
           </p>
-          <a
-            href="#book"
-            className="bg-primary rounded-lg px-5 py-3 text-sm font-semibold text-white"
-          >
+          <a href="#book" className={buttonClass("primary", "md")}>
             {car.instant_book ? "Choose dates" : "Request dates"}
           </a>
         </Container>
       </div>
-      <div className="h-20 lg:hidden" aria-hidden />
+      <div className="h-24 lg:hidden" aria-hidden />
     </>
   );
 }

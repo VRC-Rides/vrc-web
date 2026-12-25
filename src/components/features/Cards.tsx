@@ -19,8 +19,6 @@ export function imageSrc(img: AnyImage): string {
   return i.url ?? i.image ?? "";
 }
 
-const ERA_NAME: Record<string, string> = { vintage: "Vintage", classic: "Classic", retro: "Retro" };
-
 /** A listing photo, or a quiet text panel when there is none (never a placeholder picture). */
 export function CarPhoto({
   src,
@@ -45,7 +43,7 @@ export function CarPhoto({
           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
       ) : (
-        <div className="text-textMuted flex h-full w-full items-center justify-center p-6 text-center text-sm">
+        <div className="text-textMuted flex h-full w-full items-center justify-center p-6 text-center text-base">
           Photos coming soon
         </div>
       )}
@@ -70,41 +68,43 @@ export function CarCard({
   eager?: boolean;
   href?: string;
 }): JSX.Element {
-  const name = `${car.make} ${car.model}`;
-  const title = `${car.year} ${name}`;
+  const title = `${car.year} ${car.make} ${car.model}`;
+  const weekend =
+    car.weekend_rate && car.weekend_rate !== car.daily_rate
+      ? money(car.weekend_rate, car.currency)
+      : null;
   return (
     <Link
       href={href ?? `/vehicles/${car.id}`}
-      className="group block focus-visible:outline-offset-4"
-      aria-label={`${title}, ${car.city}, ${money(car.daily_rate, car.currency)} a day`}
+      className="group cq block rounded-xl focus-visible:outline-offset-4"
     >
       <CarPhoto src={photoUrl(car.images)} alt={title} eager={eager} />
-      <div className="mt-3 space-y-1">
-        <p className="text-textMuted flex items-center gap-2 text-[0.8125rem] font-semibold tracking-[0.04em] uppercase">
-          <span>
-            {car.year} · {ERA_NAME[car.era] ?? car.era}
-          </span>
-          {car.instant_book ? (
-            <span className="text-primary inline-flex items-center gap-1 tracking-normal normal-case">
-              <Bolt /> Instant book
-            </span>
-          ) : null}
-        </p>
-        <h3 className="font-display t-card text-text group-hover:text-primary transition-colors">
-          {name}
-          {car.trim ? <span className="text-textMuted"> {car.trim}</span> : null}
+      <div className="mt-3 space-y-0.5">
+        <h3 className="t-card text-text group-hover:text-primary transition-colors">
+          {title}
+          {car.trim ? <span className="text-textMuted font-normal"> {car.trim}</span> : null}
         </h3>
         <p className="text-textMuted text-sm">
           {car.city}, {car.state}
           {typeof car.distance_km === "number" ? ` · ${Math.round(car.distance_km)} km away` : ""}
         </p>
-        <p className="pt-0.5 text-base">
-          <span className="font-semibold">{money(car.daily_rate, car.currency)}</span>
-          <span className="text-textMuted"> / day</span>
-          {car.for_sale_listing_id ? (
-            <span className="text-textMuted"> · also for sale</span>
-          ) : null}
+        <p className="price flex flex-wrap items-baseline gap-x-2 pt-1 text-base">
+          <span>
+            <span className="font-semibold">{money(car.daily_rate, car.currency)}</span>
+            <span className="text-textMuted"> / day</span>
+          </span>
+          {weekend ? <span className="text-textMuted text-sm">Weekends {weekend}</span> : null}
         </p>
+        {car.instant_book || car.for_sale_listing_id ? (
+          <p className="flex flex-wrap gap-x-3 pt-1 text-sm">
+            {car.instant_book ? (
+              <span className="text-primary inline-flex items-center gap-1 font-semibold">
+                <Bolt /> Instant book
+              </span>
+            ) : null}
+            {car.for_sale_listing_id ? <span className="text-textMuted">Also for sale</span> : null}
+          </p>
+        ) : null}
       </div>
     </Link>
   );
@@ -113,22 +113,23 @@ export function CarCard({
 export function ListingCard({ listing }: { listing: SaleListing }): JSX.Element {
   const place = [listing.city, listing.state].filter(Boolean).join(", ");
   return (
-    <Link href={`/buy/${listing.id}`} className="group block" aria-label={listing.title}>
+    <Link href={`/buy/${listing.id}`} className="group cq block rounded-xl">
       <CarPhoto src={photoUrl(listing.images)} alt={listing.title} />
-      <div className="mt-3 space-y-1">
-        <p className="text-textMuted text-[0.8125rem] font-semibold tracking-[0.04em] uppercase">
-          For sale · {ERA_NAME[listing.era] ?? listing.era}
-        </p>
-        <h3 className="font-display t-card text-text group-hover:text-primary transition-colors">
+      <div className="mt-3 space-y-0.5">
+        <h3 className="t-card text-text group-hover:text-primary transition-colors">
           {listing.title}
         </h3>
         <p className="text-textMuted text-sm">
           {place}
-          {listing.mileage ? ` · ${listing.mileage.toLocaleString()} ${listing.distance_unit}` : ""}
+          {listing.mileage
+            ? ` · ${listing.mileage.toLocaleString("en-US")} ${listing.distance_unit}`
+            : ""}
         </p>
-        <p className="flex flex-wrap items-center gap-2 pt-0.5 text-base">
+        <p className="price flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-base">
           <span className="font-semibold">{money(listing.asking_price, listing.currency)}</span>
-          {listing.negotiable ? <span className="text-textMuted">· open to offers</span> : null}
+          {listing.negotiable ? (
+            <span className="text-textMuted text-sm">Open to offers</span>
+          ) : null}
           {listing.status !== "active" ? <StatusBadge status={listing.status} /> : null}
         </p>
       </div>

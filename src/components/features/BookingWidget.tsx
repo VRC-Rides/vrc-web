@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Select, TextArea } from "@/components/common/Fields";
 import { PriceLines } from "@/components/features/PriceLines";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { bookingHref, ROUTES } from "@/lib/constants";
 import { addDays, money, POLICY_TEXT } from "@/lib/format";
 import { bookings, cars, errorMessage, type BusyRange, type Quote, type Vehicle } from "@/lib/vrc";
@@ -21,7 +21,8 @@ function overlaps(start: string, end: string, busy: BusyRange[]): boolean {
 export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }): JSX.Element {
   const router = useRouter();
   const { user } = useAuth();
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [addon, setAddon] = useState("");
@@ -73,37 +74,34 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
   }
 
   return (
-    <div className="bg-surface border-border shadow-lift space-y-5 rounded-2xl border p-6 lg:sticky lg:top-24">
+    <div className="bg-surface border-border shadow-panel p-fl-m space-y-5 rounded-2xl border lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
       <div>
-        <p>
-          <span className="font-display text-[2rem] leading-none">
-            {money(car.daily_rate, car.currency)}
-          </span>
+        <p className="price">
+          <span className="text-3xl font-bold">{money(car.daily_rate, car.currency)}</span>
           <span className="text-textMuted"> / day</span>
         </p>
         {car.weekend_rate ? (
-          <p className="text-textMuted mt-1 text-sm">
+          <p className="price text-textMuted mt-1 text-sm">
             Saturdays and Sundays {money(car.weekend_rate, car.currency)} / day
           </p>
         ) : null}
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Input
-          label="Pickup"
-          type="date"
+      <div className="space-y-1.5">
+        <p className="text-text text-sm font-semibold">Pickup and return</p>
+        <DateRangePicker
+          id="book-dates"
+          label="Pickup and return dates"
+          start={start}
+          end={end}
           min={today}
-          value={start}
-          onChange={(e) => setStart(e.target.value)}
-        />
-        <Input
-          label="Return"
-          type="date"
-          min={start || today}
-          value={end}
-          onChange={(e) => setEnd(e.target.value)}
+          onChange={(s, e) => {
+            setStart(s);
+            setEnd(e);
+          }}
+          isUnavailable={(iso) => busy.some((b) => iso >= b.start_date && iso <= b.end_date)}
         />
       </div>
-      <p className="text-textMuted text-xs">
+      <p className="text-textMuted text-sm">
         Pickup and return at 10:00 local time ({car.timezone.replace("_", " ")}). Minimum{" "}
         {car.min_days} day
         {car.min_days === 1 ? "" : "s"}.
@@ -178,6 +176,21 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
           {error}
         </p>
       ) : null}
+      <div className="bg-muted space-y-1 rounded-xl p-4 text-sm">
+        <p className="font-semibold">Before you book</p>
+        <p className="text-textMuted">
+          {car.instant_book
+            ? "You'll pay right away to confirm."
+            : "The owner has 24 hours to accept. You pay only after they accept."}
+        </p>
+        {Number(car.security_deposit) ? (
+          <p className="text-textMuted">
+            Deposit: {money(car.security_deposit, car.currency)} held on your card, released after
+            the trip unless there is damage.
+          </p>
+        ) : null}
+        <p className="text-textMuted">Refunds: {POLICY_TEXT[car.cancellation_policy]}</p>
+      </div>
       <Button
         className="w-full"
         size="lg"
@@ -187,17 +200,8 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
       >
         {car.instant_book ? "Book now" : "Request to book"}
       </Button>
-      <p className="text-textMuted text-xs">
-        {car.instant_book
-          ? "You'll pay right away to confirm."
-          : "The owner has 24 hours to accept. You pay only after they accept."}{" "}
-        {POLICY_TEXT[car.cancellation_policy]}
-      </p>
       {car.for_sale_listing_id ? (
-        <Link
-          href={`/buy/${car.for_sale_listing_id}`}
-          className="text-primary block text-sm underline"
-        >
+        <Link href={`/buy/${car.for_sale_listing_id}`} className="link block text-sm">
           This car is also for sale
         </Link>
       ) : null}

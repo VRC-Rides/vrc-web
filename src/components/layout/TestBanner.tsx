@@ -7,7 +7,7 @@ export function TestBanner(): JSX.Element | null {
     <div
       role="status"
       data-testid="test-banner"
-      className="env-banner flex h-7 items-center justify-center bg-amber-300 px-3 text-center text-[13px] leading-none font-semibold text-black"
+      className="env-banner bg-text flex min-h-7 items-center justify-center px-3 py-1 text-center text-xs font-semibold text-white"
     >
       TEST environment, no real payments
     </div>

@@ -32,7 +32,7 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
   return (
     <>
       {/* Phone and small tablets: swipe */}
-      <div className="relative -mx-4 sm:-mx-6 md:hidden">
+      <div className="-mx-gutter relative md:hidden">
         <div
           ref={rail}
           onScroll={onScroll}

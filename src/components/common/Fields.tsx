@@ -1,10 +1,10 @@
 import type { ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { useId } from "react";
 
+import { controlClass, hintClass, labelClass } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
 
-const control =
-  "border-border bg-surface text-text focus-visible:ring-primary/50 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2";
+const control = controlClass;
 
 export function Select({
   label,
@@ -20,13 +20,13 @@ export function Select({
   const id = useId();
   return (
     <div className="w-full space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <select id={id} className={cn(control, className)} {...props}>
         {children}
       </select>
-      {hint ? <p className="text-textMuted text-xs">{hint}</p> : null}
+      {hint ? <p className={hintClass}>{hint}</p> : null}
     </div>
   );
 }
@@ -40,11 +40,11 @@ export function TextArea({
   const id = useId();
   return (
     <div className="w-full space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <textarea id={id} className={cn(control, "min-h-24", className)} {...props} />
-      {hint ? <p className="text-textMuted text-xs">{hint}</p> : null}
+      {hint ? <p className={hintClass}>{hint}</p> : null}
     </div>
   );
 }
@@ -67,7 +67,7 @@ export function FileInput({
   const id = useId();
   return (
     <div className="w-full space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <input
@@ -79,7 +79,7 @@ export function FileInput({
         required={required}
         className="file:bg-muted text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-2"
       />
-      <p className="text-textMuted text-xs">
+      <p className={hintClass}>
         {hint ?? "JPG, PNG, WebP, HEIC or PDF, up to 10 MB. Stored privately."}
       </p>
     </div>

@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { BrandLockup } from "@/components/layout/Brand";
 import { Container } from "@/components/ui/Container";
 import { APP_NAME, ROUTES } from "@/lib/constants";
 
@@ -36,16 +36,10 @@ export function Footer(): JSX.Element {
   const year = new Date().getFullYear();
   return (
     <footer className="footer-bg" role="contentinfo">
-      <Container className="py-10 sm:py-16">
-        <div className="grid grid-cols-3 gap-x-4 gap-y-8 md:grid-cols-[1.4fr_repeat(3,1fr)] md:gap-10">
-          <div className="col-span-3 flex max-w-sm items-center gap-4 md:col-span-1 md:block md:space-y-4">
-            <Image
-              src="/images/brand/badge.png"
-              alt={`${APP_NAME}: Vintage, Retro, Classic`}
-              width={363}
-              height={320}
-              className="h-16 w-auto shrink-0 md:h-24"
-            />
+      <Container className="py-fl-xl">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-6 gap-y-8 md:grid-cols-[1.6fr_repeat(3,1fr)] md:gap-10">
+          <div className="col-span-full max-w-sm space-y-4 md:col-span-1">
+            <BrandLockup tone="light" />
             <p className="footer-muted text-sm leading-relaxed">
               Vintage, classic and retro cars to rent and to buy, straight from the people who keep
               them on the road. United States and Canada.
@@ -57,7 +51,7 @@ export function Footer(): JSX.Element {
               <ul className="mt-3 space-y-2.5 md:mt-4">
                 {col.links.map(({ label, href }) => (
                   <li key={label}>
-                    <Link href={href} className="footer-muted text-[0.9375rem] transition-colors">
+                    <Link href={href} className="footer-muted text-base transition-colors">
                       {label}
                     </Link>
                   </li>
@@ -66,7 +60,7 @@ export function Footer(): JSX.Element {
             </div>
           ))}
         </div>
-        <div className="mt-10 flex justify-between gap-3 border-t border-white/10 pt-6 text-sm md:mt-12">
+        <div className="mt-10 flex flex-wrap justify-between gap-3 border-t border-white/10 pt-6 text-sm md:mt-12">
           <p className="footer-muted">
             © {year} {APP_NAME}
           </p>

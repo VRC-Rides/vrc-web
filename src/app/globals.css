@@ -2,9 +2,14 @@
 @config "../../tailwind.config.ts";
 
 /*
- * VRC Rides design tokens. Look A is the default: white pages, light neutral grey sections,
- * near-black text, oxblood buttons, sturdy bold sans-serif headings. Looks B and C (preview
- * pages under /design only) override these on a wrapper class. No cream or tinted backgrounds.
+ * VRC Rides design tokens (see docs/design/DESIGN_SYSTEM.md).
+ * White pages, light neutral grey sections, near-black text, oxblood for main actions and
+ * links, gold only for tiny details. One family (Archivo, normal width). No cream or tinted
+ * backgrounds.
+ *
+ * Everything is fluid: type, spacing, gutters and page width come from clamp() + rem tokens,
+ * never from per-device breakpoints. rem keeps it zoomable; the vw part only eases the size
+ * between the two ends.
  */
 :root,
 .theme-light {
@@ -16,240 +21,296 @@
   --textMuted: 220 6% 30%; /* secondary text, 8:1 on white */
   --primary: 357 62% 31%; /* oxblood, white text 8.9:1 */
   --primaryHover: 357 64% 25%;
-  --accent: 40 56% 46%; /* gold: small marks only */
+  --accent: 40 56% 46%; /* gold: tiny marks only */
   --success: 150 38% 30%;
-  --warning: 34 80% 36%;
-  --danger: 0 66% 42%;
+  --warning: 34 80% 30%;
+  --danger: 0 66% 40%;
   --header-bg: 0 0% 100%;
   --header-fg: 220 10% 9%;
   --hero-bg: 220 6% 95.5%;
   --hero-fg: 220 10% 9%;
-  --hero-muted: 220 6% 30%;
   --footer-bg: 220 10% 10%;
   --ink-deep: 220 12% 6%;
-  --font-heading: var(--font-archivo), system-ui, sans-serif;
-  --heading-weight: 800;
-  --heading-stretch: 108%;
-  --heading-tracking: -0.02em;
-  --heading-case: none;
   color-scheme: light;
-}
-
-/* Look B: white, a strong heavier serif for headings only. */
-.look-b {
-  --hero-bg: 0 0% 100%;
-  --footer-bg: 357 38% 13%;
-  --font-heading: var(--font-dmserif), Georgia, serif;
-  --heading-weight: 400;
-  --heading-stretch: 100%;
-  --heading-tracking: -0.01em;
-}
-
-/* Look C: dark charcoal header and hero, white content, bold condensed sans headings. */
-.look-c {
-  --header-bg: 220 9% 12%;
-  --header-fg: 0 0% 98%;
-  --hero-bg: 220 9% 12%;
-  --hero-fg: 0 0% 98%;
-  --hero-muted: 220 8% 78%;
-  --muted: 220 6% 95%;
-  --footer-bg: 220 9% 12%;
-  --font-heading: var(--font-barlowc), "Arial Narrow", sans-serif;
-  --heading-weight: 700;
-  --heading-stretch: 100%;
-  --heading-tracking: 0.005em;
-  --heading-case: uppercase;
 }
 
 .dark {
   --bg: 220 10% 8%;
   --surface: 220 9% 11%;
-  --muted: 220 8% 16%;
-  --border: 220 8% 22%;
+  --muted: 220 8% 15%;
+  --border: 220 8% 24%;
   --text: 0 0% 95%;
-  --textMuted: 220 6% 72%;
-  --primary: 357 55% 50%;
-  --primaryHover: 357 58% 56%;
+  --textMuted: 220 6% 74%;
+  --primary: 357 55% 52%;
+  --primaryHover: 357 58% 58%;
   --accent: 40 60% 60%;
-  --success: 150 36% 46%;
-  --warning: 38 85% 58%;
-  --danger: 0 70% 60%;
+  --success: 150 36% 50%;
+  --warning: 38 85% 60%;
+  --danger: 0 70% 64%;
   --header-bg: 220 10% 8%;
   --header-fg: 0 0% 95%;
-  --hero-bg: 220 10% 8%;
+  --hero-bg: 220 10% 11%;
   --hero-fg: 0 0% 95%;
-  --hero-muted: 220 6% 72%;
   --footer-bg: 220 10% 6%;
   --ink-deep: 220 12% 4%;
   color-scheme: dark;
 }
 
-/* Public pages: force the light palette even if someone chose dark in their dashboard. */
-.theme-light {
-  background: hsl(var(--bg));
-  color: hsl(var(--text));
-}
-
-/* Every heading uses the look's heading font, weight and case. */
-.font-display {
-  font-weight: var(--heading-weight);
-  font-stretch: var(--heading-stretch);
-  letter-spacing: var(--heading-tracking);
-  text-transform: var(--heading-case);
-}
-
-/* The type scale (see the design notes): hero 38px phone to 60px desktop, section titles
-   28px to 34px, card titles 19px, body 16-17px, nothing below 13px. */
-.t-hero {
-  font-size: clamp(2.375rem, 1.55rem + 2.4vw, 3.75rem);
-  line-height: 1.04;
-}
-.look-c .t-hero {
-  font-size: clamp(2.5rem, 1.6rem + 2.7vw, 4rem);
-  line-height: 0.98;
-}
-.t-h1 {
-  font-size: clamp(2rem, 1.6rem + 1.3vw, 2.75rem);
-  line-height: 1.08;
-}
-.t-h2 {
-  font-size: clamp(1.75rem, 1.45rem + 0.9vw, 2.125rem);
-  line-height: 1.12;
-}
-.look-c .t-h2 {
-  font-size: clamp(1.875rem, 1.5rem + 1vw, 2.375rem);
-  line-height: 1.05;
-}
-.t-h3 {
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-.t-card {
-  font-size: 1.1875rem;
-  line-height: 1.3;
-}
-.look-c .t-card {
-  font-size: 1.3125rem;
-  line-height: 1.15;
-  text-transform: none;
-}
-.t-lead {
-  font-size: 1.0625rem;
-  line-height: 1.65;
-}
-
-.footer-bg {
-  background-color: hsl(var(--footer-bg));
-  color: hsl(0 0% 92%);
-}
-.footer-bg a {
-  color: inherit;
-}
-.footer-bg .footer-muted {
-  color: hsl(0 0% 74%);
-}
-.footer-bg a:hover {
-  color: #fff;
-}
-
-/* Small label, used sparingly. */
-.eyebrow {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: hsl(var(--primary));
-}
-
-/* Header and test banner heights, so the hero can fill exactly the first screen. */
+/* ---- Fluid scale -------------------------------------------------------------------------- */
 :root {
-  --banner-h: 0px;
-  --header-h: 4rem;
-  --peek: 5.5rem; /* how much of the next section shows below the hero */
+  /* Type. Body never below the browser default; small labels only slightly smaller. */
+  --step--2: clamp(0.8125rem, 0.8rem + 0.06vw, 0.875rem); /* 13-14px: badges, fine print */
+  --step--1: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem); /* 14-15px: labels, meta */
+  --step-0: clamp(1rem, 0.97rem + 0.12vw, 1.0625rem); /* 16-17px: body */
+  --step-1: clamp(1.125rem, 1.07rem + 0.22vw, 1.25rem); /* 18-20px: card titles, lead */
+  --step-2: clamp(1.3125rem, 1.2rem + 0.45vw, 1.5rem); /* 21-24px: small headings */
+  --step-3: clamp(1.625rem, 1.38rem + 0.95vw, 2.125rem); /* 26-34px: section titles */
+  --step-4: clamp(1.875rem, 1.5rem + 1.6vw, 2.75rem); /* 30-44px: page titles */
+  --step-5: clamp(2.25rem, 1.55rem + 2.5vw, 3.875rem); /* 36-62px: home headline */
+
+  /* Space. */
+  --space-2xs: clamp(0.25rem, 0.23rem + 0.1vw, 0.375rem);
+  --space-xs: clamp(0.5rem, 0.46rem + 0.2vw, 0.625rem);
+  --space-s: clamp(0.75rem, 0.7rem + 0.25vw, 1rem);
+  --space-m: clamp(1rem, 0.9rem + 0.5vw, 1.5rem);
+  --space-l: clamp(1.5rem, 1.3rem + 0.9vw, 2.25rem);
+  --space-xl: clamp(2rem, 1.6rem + 1.8vw, 3.5rem);
+  --space-section: clamp(2.75rem, 1.9rem + 3.4vw, 6rem);
+
+  /* Page width keeps growing on big monitors, with sensible margins; text stays readable. */
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 3.5rem);
+  --page-max: clamp(64rem, 54rem + 32vw, 116rem);
+  --measure: 68ch;
+
+  --header-h: clamp(4rem, 3.7rem + 1vw, 4.75rem);
 }
-:root:has(.env-banner) {
-  --banner-h: 1.75rem;
-}
-.hero-fill {
-  min-height: calc(100svh - var(--banner-h) - var(--header-h) - var(--peek));
-}
-/* Desktop hero: the text column starts at the container's left edge; the photo fills everything
-   to its right, so text can never sit on the car. */
-:root {
-  --hero-text-w: 29rem;
-}
-@media (min-width: 1280px) {
-  :root {
-    --hero-text-w: 33rem;
+
+/* Everything below sits in a layer so Tailwind utilities on an element always win. */
+@layer components {
+  /* ---- Type ----------------------------------------------------------------------------------- */
+  body {
+    background: hsl(var(--bg));
+    color: hsl(var(--text));
+    font-size: var(--step-0);
+    line-height: 1.6;
   }
-}
-@media (min-width: 1800px) {
-  :root {
-    --hero-text-w: 36rem;
+
+  /* Headings: Archivo semi-bold to bold, normal width. */
+  .font-display,
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  h4,
+  h5,
+  h6 {
+    font-weight: 600;
   }
   .t-hero {
-    font-size: 4rem;
+    font-size: var(--step-5);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
   }
-  .look-c .t-hero {
-    font-size: 4rem;
+  .t-h1 {
+    font-size: var(--step-4);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
   }
-}
-@media (min-width: 1024px) {
+  .t-h2 {
+    font-size: var(--step-3);
+    line-height: 1.15;
+  }
+  .t-h3 {
+    font-size: var(--step-2);
+    line-height: 1.25;
+    font-weight: 600;
+  }
+  .t-card {
+    font-size: var(--step-1);
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .t-lead {
+    font-size: var(--step-1);
+    line-height: 1.55;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Prices and other numbers that sit in columns. */
+  .price,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Small label, used sparingly. */
+  .eyebrow {
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: hsl(var(--primary));
+  }
+
+  /* Long text stays at a comfortable reading width. */
+  .measure {
+    max-width: var(--measure);
+  }
+
+  /* ---- Layout ----------------------------------------------------------------------------------- */
+  .page-wrap {
+    width: 100%;
+    max-width: calc(var(--page-max) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .section-y {
+    padding-block: var(--space-section);
+  }
+
+  /* Card grids adapt to their space: as many columns as fit, never squeezed. */
+  .grid-cards {
+    display: grid;
+    gap: var(--space-l) var(--space-m);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 17.5rem)), 1fr));
+  }
+  .grid-cards-wide {
+    --card-min: 22rem;
+  }
+
+  /* Cards size their contents to the card, not the window. */
+  .cq {
+    container-type: inline-size;
+  }
+
+  /* Home hero: words left, a wide shallow photo right. Height comes from the content, capped. */
+  .hero-shell {
+    container: hero / inline-size;
+  }
+  .hero-grid {
+    display: grid;
+    gap: var(--space-m);
+    align-items: center;
+  }
   .hero-photo {
-    position: absolute;
-    inset: 0 0 0 calc(max(2rem, (100% - 80rem) / 2 + 2rem) + var(--hero-text-w) + 3.5rem);
-    width: auto;
-    aspect-ratio: auto;
+    aspect-ratio: 2 / 1;
+    width: 100%;
+    max-height: 34svh;
   }
-  .hero-text {
-    max-width: var(--hero-text-w);
+  @container hero (min-width: 52rem) {
+    .hero-grid {
+      grid-template-columns: minmax(21rem, 0.8fr) 1.2fr;
+      gap: var(--space-xl);
+    }
+    .hero-photo {
+      aspect-ratio: 2.1 / 1;
+      max-height: min(44svh, 36rem);
+    }
   }
-}
 
-/* Readable text over photographs. */
-.photo-scrim {
-  background:
-    linear-gradient(180deg, hsl(var(--ink-deep) / 0) 30%, hsl(var(--ink-deep) / 0.78) 100%),
-    linear-gradient(90deg, hsl(var(--ink-deep) / 0.55) 0%, hsl(var(--ink-deep) / 0) 60%);
-}
+  .footer-bg {
+    background-color: hsl(var(--footer-bg));
+    color: hsl(0 0% 92%);
+  }
+  .footer-bg a {
+    color: inherit;
+  }
+  .footer-bg .footer-muted {
+    color: hsl(0 0% 76%);
+  }
+  .footer-bg a:hover {
+    color: #fff;
+  }
 
-/* Horizontal scroll rows (phone galleries, card rails) without a visible scrollbar. */
-.no-scrollbar {
-  scrollbar-width: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
+  /* Public pages: force the light palette even if someone chose dark in their dashboard. */
+  .theme-light {
+    background: hsl(var(--bg));
+    color: hsl(var(--text));
+  }
 
-/* Visible keyboard focus for links and anything without its own ring. */
-a:focus-visible,
-summary:focus-visible,
-[tabindex]:focus-visible {
-  outline: 2px solid hsl(var(--primary));
-  outline-offset: 2px;
-}
+  /* Horizontal scroll rows (phone galleries, card rails) without a visible scrollbar. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 
-* {
-  border-color: hsl(var(--border));
-}
+  /* Visible keyboard focus for links and anything without its own ring. */
+  a:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
 
-html {
-  scroll-behavior: smooth;
-}
+  /* Body links: oxblood with an underline that stays readable. */
+  .link {
+    color: hsl(var(--primary));
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .link:hover {
+    color: hsl(var(--primaryHover));
+  }
 
-html,
-body {
-  min-height: 100%;
-}
+  * {
+    border-color: hsl(var(--border));
+  }
 
-body {
-  background: hsl(var(--bg));
-  color: hsl(var(--text));
-  font-feature-settings: "ss01", "cv11";
-}
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
 
-::selection {
-  background: hsl(var(--primary) / 0.18);
-  color: hsl(var(--text));
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
+    color: hsl(var(--text));
+  }
+
+  /* Skeleton shimmer for loading states. */
+  @keyframes vrc-shimmer {
+    0% {
+      background-position: 100% 0;
+    }
+    100% {
+      background-position: -100% 0;
+    }
+  }
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 25%,
+      hsl(var(--border) / 0.6) 50%,
+      hsl(var(--muted)) 75%
+    );
+    background-size: 200% 100%;
+    animation: vrc-shimmer 1.4s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

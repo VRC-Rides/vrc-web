@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { isoDay, login, mockStripe, open } from "./fixtures";
+import { isoDay, login, mockStripe, open, pickDates } from "./fixtures";
 
 // Journeys run once (desktop); screens.spec.ts covers both sizes.
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 800, "journeys run on desktop only");
@@ -21,10 +21,9 @@ test("rent a 1977 car: dates, price breakdown, book, pay with (fake) Stripe, con
   const start = isoDay(21 + Math.floor(Math.random() * 200));
   const end = new Date(`${start}T12:00:00Z`);
   end.setUTCDate(end.getUTCDate() + 2);
-  // Re-fill until the quote shows: a fill that lands before hydration finishes is lost.
+  // Retry until the quote shows: a click that lands before hydration finishes is lost.
   await expect(async () => {
-    await page.getByLabel("Pickup").fill(start);
-    await page.getByLabel("Return").fill(end.toISOString().slice(0, 10));
+    await pickDates(page, /Pickup and return dates/, start, end.toISOString().slice(0, 10));
     await expect(page.getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 30_000 });
   await page.getByRole("button", { name: "Book now" }).click();

@@ -1,5 +1,9 @@
 import type { Config } from "tailwindcss";
 
+/*
+ * Tailwind maps onto the fluid tokens in src/app/globals.css, so text-sm, text-2xl, p-section
+ * and friends are all fluid. Nothing renders below 13px; body text is never below 16px.
+ */
 const config: Config = {
   darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
@@ -7,13 +11,34 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-heading)", "system-ui", "sans-serif"],
+        display: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
-      // One type scale: nothing on screen is smaller than 13px.
       fontSize: {
-        xs: ["0.8125rem", { lineHeight: "1.2rem" }],
-        sm: ["0.875rem", { lineHeight: "1.35rem" }],
-        base: ["1rem", { lineHeight: "1.6rem" }],
+        xs: ["var(--step--2)", { lineHeight: "1.45" }],
+        sm: ["var(--step--1)", { lineHeight: "1.5" }],
+        base: ["var(--step-0)", { lineHeight: "1.6" }],
+        lg: ["var(--step-1)", { lineHeight: "1.5" }],
+        xl: ["var(--step-1)", { lineHeight: "1.4" }],
+        "2xl": ["var(--step-2)", { lineHeight: "1.3" }],
+        "3xl": ["var(--step-3)", { lineHeight: "1.15" }],
+        "4xl": ["var(--step-4)", { lineHeight: "1.1" }],
+        "5xl": ["var(--step-5)", { lineHeight: "1.05" }],
+        "6xl": ["var(--step-5)", { lineHeight: "1.05" }],
+      },
+      spacing: {
+        gutter: "var(--gutter)",
+        section: "var(--space-section)",
+        "fl-2xs": "var(--space-2xs)",
+        "fl-xs": "var(--space-xs)",
+        "fl-s": "var(--space-s)",
+        "fl-m": "var(--space-m)",
+        "fl-l": "var(--space-l)",
+        "fl-xl": "var(--space-xl)",
+        header: "var(--header-h)",
+      },
+      maxWidth: {
+        page: "calc(var(--page-max) + 2 * var(--gutter))",
+        measure: "var(--measure)",
       },
       colors: {
         bg: "hsl(var(--bg))",
@@ -35,14 +60,19 @@ const config: Config = {
         footerBg: "hsl(var(--footer-bg))",
         ink: "hsl(var(--ink-deep))",
       },
+      // One set of corners: controls 10px, cards 14px, large panels 20px.
       borderRadius: {
-        md: "0.5rem",
-        lg: "0.75rem",
-        xl: "1rem",
+        sm: "0.375rem",
+        md: "0.625rem",
+        lg: "0.625rem",
+        xl: "0.875rem",
+        "2xl": "1.25rem",
+        "3xl": "1.25rem",
       },
       boxShadow: {
-        card: "0 1px 2px hsl(var(--text) / 0.06), 0 8px 24px -12px hsl(var(--text) / 0.18)",
-        lift: "0 2px 4px hsl(var(--text) / 0.06), 0 18px 40px -18px hsl(var(--text) / 0.35)",
+        card: "0 1px 2px hsl(var(--text) / 0.05), 0 6px 20px -12px hsl(var(--text) / 0.16)",
+        lift: "0 2px 4px hsl(var(--text) / 0.06), 0 18px 40px -20px hsl(var(--text) / 0.32)",
+        panel: "0 1px 2px hsl(var(--text) / 0.05), 0 12px 32px -16px hsl(var(--text) / 0.22)",
       },
     },
   },

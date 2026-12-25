@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Text } from "@/components/ui/Typography";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ interface EmptyStateProps {
 function DefaultIcon(): JSX.Element {
   return (
     <svg
-      className="text-textMuted mx-auto h-14 w-14"
+      className="text-textMuted mx-auto h-10 w-10"
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -40,12 +40,17 @@ function DefaultIcon(): JSX.Element {
 
 export function EmptyState({ message, action, className, icon }: EmptyStateProps): JSX.Element {
   return (
-    <Card className={cn("flex flex-col items-center justify-center py-12 text-center", className)}>
+    <Card
+      className={cn(
+        "bg-muted py-fl-xl flex flex-col items-center justify-center border-dashed text-center shadow-none",
+        className,
+      )}
+    >
       <div className="mb-4">{icon ?? <DefaultIcon />}</div>
       <Text className="text-textMuted mb-4 max-w-sm">{message}</Text>
       {action ? (
-        <Link href={action.href}>
-          <Button variant="primary">{action.label}</Button>
+        <Link href={action.href} className={buttonClass("primary")}>
+          {action.label}
         </Link>
       ) : null}
     </Card>

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { VerifyEmailBanner } from "@/components/features/EmailVerification";
 import { Loading } from "@/components/common/States";
 import { DashboardHeaderActions } from "@/components/layout/DashboardHeaderActions";
-import { BrandBadge } from "@/components/layout/Navbar";
+import { BrandLockup } from "@/components/layout/Brand";
 import { APP_NAME, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { admin } from "@/lib/vrc";
@@ -123,7 +123,7 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
       </a>
       <aside className="border-border bg-surface border-b p-4 md:border-r md:border-b-0">
         <Link href={ROUTES.HOME} className="mb-6 block px-2" aria-label={`${APP_NAME} home`}>
-          <BrandBadge className="h-14 sm:h-16" />
+          <BrandLockup />
         </Link>
         <nav aria-label="Dashboard">
           <NavGroup title="My account" items={MEMBER_NAV} pathname={pathname} />
