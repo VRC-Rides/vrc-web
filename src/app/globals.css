@@ -83,6 +83,11 @@
   --measure: 68ch;
 
   --header-h: clamp(4rem, 3.7rem + 1vw, 4.75rem);
+  --banner-h: 0px;
+}
+/* The test-environment banner sits above the header on non-production builds. */
+:root:has(.env-banner) {
+  --banner-h: 1.75rem;
 }
 
 /* Everything below sits in a layer so Tailwind utilities on an element always win. */

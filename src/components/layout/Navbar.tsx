@@ -54,7 +54,7 @@ export function Navbar(): JSX.Element {
 
   return (
     <header
-      className="bg-headerBg/95 text-headerFg border-headerFg/10 supports-[backdrop-filter]:bg-headerBg/90 sticky top-0 z-40 border-b backdrop-blur-md"
+      className="bg-headerBg/95 text-headerFg border-headerFg/10 supports-[backdrop-filter]:bg-headerBg/90 @container sticky top-0 z-40 border-b backdrop-blur-md"
       role="banner"
     >
       <Container className="h-header flex items-center justify-between gap-6">
@@ -66,7 +66,7 @@ export function Navbar(): JSX.Element {
           <BrandLockup />
         </Link>
 
-        <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">
+        <nav className="hidden items-center gap-1 @min-[70rem]:flex" aria-label="Main">
           {MAIN_LINKS.map(({ href, label }) => (
             <Link
               key={href}
@@ -82,7 +82,7 @@ export function Navbar(): JSX.Element {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 xl:flex">
+        <div className="hidden items-center gap-2 @min-[70rem]:flex">
           {account ? (
             <>
               <Link
@@ -120,7 +120,7 @@ export function Navbar(): JSX.Element {
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
-          className="hover:bg-headerFg/10 -mr-2 flex h-11 w-11 items-center justify-center rounded-md xl:hidden"
+          className="hover:bg-headerFg/10 -mr-2 flex h-11 w-11 items-center justify-center rounded-md @min-[70rem]:hidden"
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
           aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -144,7 +144,7 @@ export function Navbar(): JSX.Element {
       <nav
         id="mobile-nav"
         className={cn(
-          "bg-bg text-text border-text/10 top-header fixed inset-x-0 bottom-0 overflow-y-auto border-t xl:hidden",
+          "bg-bg text-text border-text/10 absolute inset-x-0 top-full h-[calc(100dvh-var(--header-h))] overflow-y-auto border-t @min-[70rem]:hidden",
           !menuOpen && "hidden",
         )}
         aria-label="Main menu"
