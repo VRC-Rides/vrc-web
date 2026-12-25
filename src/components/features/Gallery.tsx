@@ -196,7 +196,7 @@ function Lightbox({
           ref={closeBtn}
           type="button"
           onClick={onClose}
-          className="rounded-lg px-3 py-2 font-semibold text-white hover:bg-white/10"
+          className="rounded-md px-3 py-2 font-semibold text-white hover:bg-white/10"
         >
           Close
         </button>
