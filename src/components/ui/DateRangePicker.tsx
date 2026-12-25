@@ -228,20 +228,21 @@ export function DateRangePicker({
         className={cn(
           "group w-full text-left",
           variant === "field"
-            ? "border-border bg-surface hover:border-text/40 focus-visible:border-primary focus-visible:ring-primary/25 flex min-h-12 items-center gap-3 rounded-md border px-3.5 py-2 outline-none focus-visible:ring-4"
+            ? "border-border bg-surface hover:border-text/40 focus-visible:border-text flex min-h-12 items-center gap-3 rounded-md border px-3.5 py-2"
             : "flex h-full items-center gap-3 outline-none",
         )}
       >
-        <CalendarIcon className="text-textMuted h-5 w-5 shrink-0" />
+        {variant === "field" ? <CalendarIcon className="text-textMuted h-5 w-5 shrink-0" /> : null}
         <span className="min-w-0 flex-1">
           {variant === "bare" ? (
-            <span className="text-textMuted block text-sm font-semibold">{label}</span>
+            <span className="text-text block text-sm font-semibold">{label}</span>
           ) : (
             <span className="sr-only">{label}: </span>
           )}
           <span
             className={cn(
-              "block truncate text-base",
+              "block truncate",
+              variant === "bare" ? "text-[length:calc(var(--step-0)*1.06)]" : "text-base",
               hasValue ? "text-text font-medium" : "text-textMuted",
             )}
           >
@@ -392,21 +393,7 @@ function Month({
                 const mid = inRange(d);
                 const selected = isStart || isEnd;
                 return (
-                  <td
-                    key={di}
-                    className={cn(
-                      "p-0",
-                      mid && "bg-muted",
-                      isStart &&
-                        end &&
-                        !sameDay(start, end) &&
-                        "to-muted bg-gradient-to-r from-transparent from-50% to-50%",
-                      isEnd &&
-                        start &&
-                        !sameDay(start, end) &&
-                        "from-muted bg-gradient-to-r from-50% to-transparent to-50%",
-                    )}
-                  >
+                  <td key={di} className={cn("p-0", mid && "bg-muted")}>
                     <button
                       type="button"
                       data-date={toISO(d)}
@@ -418,8 +405,8 @@ function Month({
                       onMouseEnter={() => onHover(d)}
                       onFocus={() => onFocusDay(d)}
                       className={cn(
-                        "tabular mx-auto flex aspect-square w-full max-w-12 min-w-11 items-center justify-center rounded-full text-base outline-none",
-                        "focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-1",
+                        "tabular mx-auto flex aspect-square w-full max-w-12 min-w-11 items-center justify-center rounded-md text-base outline-none",
+                        "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-[hsl(var(--accent))]",
                         disabled && "text-textMuted/50 cursor-not-allowed line-through",
                         !disabled && !selected && "hover:border-text border border-transparent",
                         selected && "bg-text font-semibold text-white",
@@ -455,7 +442,7 @@ function NavButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="hover:bg-muted border-border flex h-11 w-11 items-center justify-center rounded-full border disabled:opacity-30"
+      className="hover:bg-muted border-border flex h-11 w-11 items-center justify-center rounded-md border disabled:opacity-30"
     >
       <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" aria-hidden>
         <path

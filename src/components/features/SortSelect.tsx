@@ -1,6 +1,5 @@
 "use client";
 
-import { controlClass } from "@/components/ui/control";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const OPTIONS = [
@@ -17,8 +16,7 @@ export function SortSelect({ value }: { value?: string }): JSX.Element {
   const pathname = usePathname();
   const search = useSearchParams();
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <span className="text-textMuted hidden sm:inline">Sort</span>
+    <label className="flex items-center">
       <select
         value={value ?? ""}
         onChange={(e) => {
@@ -27,7 +25,7 @@ export function SortSelect({ value }: { value?: string }): JSX.Element {
           else sp.delete("sort");
           router.push(`${pathname}${sp.toString() ? `?${sp}` : ""}`);
         }}
-        className={`${controlClass} !min-h-10 !w-auto py-1.5 text-sm font-medium`}
+        className="border-border hover:border-text cursor-pointer border-b-[1.5px] bg-transparent py-[0.3em] font-medium outline-none"
         aria-label="Sort cars"
       >
         {OPTIONS.map(([v, l]) => (

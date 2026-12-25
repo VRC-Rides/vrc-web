@@ -28,7 +28,7 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
   return (
     <div className="space-y-fl-s">
       {canMap ? (
-        <div role="group" aria-label="Results view" className="bg-muted inline-flex rounded-md p-1">
+        <div role="group" aria-label="Results view" className="inline-flex gap-[1.6em]">
           {(["list", "map"] as const).map((v) => (
             <button
               key={v}
@@ -36,8 +36,10 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
               aria-pressed={view === v}
               onClick={() => setView(v)}
               className={cn(
-                "focus-visible:ring-primary/50 min-h-10 rounded-md px-4 py-1.5 text-sm font-semibold capitalize focus-visible:ring-2 focus-visible:outline-none",
-                view === v ? "bg-surface shadow-card" : "text-textMuted",
+                "min-h-10 border-b-[3px] py-[0.35em] capitalize",
+                view === v
+                  ? "border-primary font-bold"
+                  : "text-textMuted border-transparent font-medium",
               )}
             >
               {v}

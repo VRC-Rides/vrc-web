@@ -9,8 +9,8 @@ import { VerifyEmailBanner } from "@/components/features/EmailVerification";
 import { buttonClass } from "@/components/ui/Button";
 import { Loading } from "@/components/common/States";
 import { DashboardHeaderActions } from "@/components/layout/DashboardHeaderActions";
-import { BrandLockup } from "@/components/layout/Brand";
-import { APP_NAME, ROUTES } from "@/lib/constants";
+import { Navbar } from "@/components/layout/Navbar";
+import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { admin } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
@@ -50,8 +50,8 @@ function NavGroup({
 }): JSX.Element {
   return (
     <div className="mb-fl-m">
-      <p className="text-textMuted mb-2 px-3 text-sm font-semibold">{title}</p>
-      <ul className="space-y-1">
+      <p className="mb-2 text-sm font-semibold">{title}</p>
+      <ul>
         {items.map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           return (
@@ -60,17 +60,17 @@ function NavGroup({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center rounded-md px-3 text-base transition-colors",
+                  "flex min-h-11 items-center border-l-[3px] pl-3 transition-colors",
                   active
-                    ? "bg-surface text-primary shadow-card font-semibold"
-                    : "text-text hover:bg-surface/70",
+                    ? "border-primary text-text font-semibold"
+                    : "text-textMuted hover:text-text border-transparent",
                 )}
               >
                 {item.label}
                 {item.badge ? (
                   <span
                     data-testid="nav-badge"
-                    className="bg-danger ml-2 rounded-full px-2 py-0.5 text-sm text-white"
+                    className="text-danger ml-2 text-sm font-semibold"
                     aria-label={`${item.badge} unresolved`}
                   >
                     {item.badge}
@@ -119,52 +119,54 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
   }
 
   return (
-    <div className="bg-bg text-text min-h-screen md:grid md:grid-cols-[minmax(13rem,17rem)_minmax(0,1fr)]">
+    <div className="bg-bg text-text flex min-h-screen flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
         Skip to content
       </a>
-      <aside className="border-border bg-muted border-b md:sticky md:top-0 md:h-screen md:overflow-y-auto md:border-r md:border-b-0">
-        <div className="p-fl-s md:p-fl-m flex items-center justify-between gap-3 md:block">
-          <Link href={ROUTES.HOME} className="md:mb-fl-m block" aria-label={`${APP_NAME} home`}>
-            <BrandLockup compact />
-          </Link>
-          <div className="flex items-center gap-2 md:hidden">
-            <DashboardHeaderActions />
-            <button
-              type="button"
-              className={buttonClass("secondary", "sm")}
-              aria-expanded={navOpen}
-              aria-controls="dashboard-nav"
-              onClick={() => setNavOpen((v) => !v)}
-            >
-              {navOpen ? "Close menu" : "Menu"}
-            </button>
+      <Navbar />
+      <VerifyEmailBanner />
+      <div className="flex-1 md:grid md:grid-cols-[minmax(13rem,17rem)_minmax(0,1fr)]">
+        <aside className="border-border px-gutter badge-clear border-b pb-4 md:border-r md:border-b-0 md:pr-6 md:pl-[var(--gutter)]">
+          <div className="flex items-center justify-between gap-3 md:hidden">
+            <span className="font-semibold">My account</span>
+            <div className="flex items-center gap-2">
+              <DashboardHeaderActions />
+              <button
+                type="button"
+                className={buttonClass("secondary", "sm")}
+                aria-expanded={navOpen}
+                aria-controls="dashboard-nav"
+                onClick={() => setNavOpen((v) => !v)}
+              >
+                {navOpen ? "Close" : "Sections"}
+              </button>
+            </div>
           </div>
-        </div>
-        <nav
-          id="dashboard-nav"
-          onClick={() => setNavOpen(false)}
-          aria-label="Dashboard"
-          className={cn("px-fl-s pb-fl-m md:px-fl-m md:block", navOpen ? "block" : "hidden")}
+          <nav
+            id="dashboard-nav"
+            onClick={() => setNavOpen(false)}
+            aria-label="Dashboard"
+            className={cn("pt-4 md:block md:pt-0", navOpen ? "block" : "hidden")}
+          >
+            <NavGroup title="My account" items={MEMBER_NAV} pathname={pathname} />
+            {user.is_admin ? (
+              <NavGroup
+                title="Admin"
+                items={ADMIN_NAV.map((i) =>
+                  i.href === "/admin/refunds" ? { ...i, badge: unresolvedRefunds } : i,
+                )}
+                pathname={pathname}
+              />
+            ) : null}
+            <div className="hidden md:block">
+              <DashboardHeaderActions />
+            </div>
+          </nav>
+        </aside>
+        <main
+          id="main"
+          className="px-gutter py-fl-l md:pt-fl-xl w-full min-w-0 flex-1 md:pl-[clamp(1.5rem,3vw,4rem)]"
         >
-          <NavGroup title="My account" items={MEMBER_NAV} pathname={pathname} />
-          {user.is_admin ? (
-            <NavGroup
-              title="Admin"
-              items={ADMIN_NAV.map((i) =>
-                i.href === "/admin/refunds" ? { ...i, badge: unresolvedRefunds } : i,
-              )}
-              pathname={pathname}
-            />
-          ) : null}
-        </nav>
-      </aside>
-      <div className="flex min-h-screen min-w-0 flex-col">
-        <header className="border-border bg-bg px-gutter hidden min-h-16 items-center justify-end border-b md:flex">
-          <DashboardHeaderActions />
-        </header>
-        <VerifyEmailBanner />
-        <main id="main" className="px-gutter py-fl-l max-w-page mx-auto w-full flex-1">
           {children}
         </main>
       </div>

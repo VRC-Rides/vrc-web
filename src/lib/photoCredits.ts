@@ -26,20 +26,8 @@ export const SITE_PHOTOS: PhotoCredit[] = [
       "Cropped to a wide 2.2:1 frame (top and bottom only), resized to 2400 px, converted to WebP.",
   },
   {
-    file: "/images/photos/home-renting.webp",
-    usedOn: "Home page, How it works",
-    subject: "1967 Chevrolet Camaro SS",
-    author: "Xnatedawgx",
-    licence: "CC BY-SA 4.0",
-    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-    sourceUrl:
-      "https://commons.wikimedia.org/wiki/File:1967_Chevrolet_Camaro_SS,_orange,_front_right_side,_Golden_Super_Cruise_2026-07-04.jpg",
-    changes:
-      "Resized to 1400 px wide, converted to WebP; readable plate covered with a plain plate.",
-  },
-  {
     file: "/images/photos/home-owners.webp",
-    usedOn: "Home page, List your car; List your car page",
+    usedOn: "Home page, Own a classic?",
     subject: "1966 Ford Thunderbird",
     author: "Alf van Beem",
     licence: "CC0 1.0 (public domain dedication)",
@@ -47,6 +35,28 @@ export const SITE_PHOTOS: PhotoCredit[] = [
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Black_1966_Ford_thunderbird_pic2.JPG",
     changes:
       "Resized to 1400 px wide, converted to WebP; readable plate covered with a plain plate.",
+  },
+  {
+    file: "/images/photos/sell-lincoln.webp",
+    usedOn: "Sell your car page, top",
+    subject: "1962 Lincoln Continental",
+    author: "Greg Gjerdingen from Willmar, USA",
+    licence: "CC BY 2.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:1962_Lincoln_Continental_(29992973951).jpg",
+    changes:
+      "Cropped to a wide 2.3:1 frame (top and bottom only), readable plate covered with a plain plate, resized to 2400 px, converted to WebP.",
+  },
+  {
+    file: "/images/photos/rent-out-toronado.webp",
+    usedOn: "Rent out your car page, top",
+    subject: "1966 Oldsmobile Toronado",
+    author: "Greg Gjerdingen from Willmar, USA",
+    licence: "CC BY 2.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:1966_Oldsmobile_Toronado_(28862800095).jpg",
+    changes:
+      "Cropped to a wide 2.2:1 frame (top and bottom only), resized to 2400 px, converted to WebP.",
   },
 ];
 

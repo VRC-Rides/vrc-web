@@ -2,99 +2,73 @@
 @config "../../tailwind.config.ts";
 
 /*
- * VRC Rides design tokens (see docs/design/DESIGN_SYSTEM.md).
- * White pages, light neutral grey sections, near-black text, oxblood for main actions and
- * links, gold only for tiny details. One family (Archivo, normal width). No cream or tinted
- * backgrounds.
+ * VRC Rides design tokens (see docs/design/design-system.md; the reference pages live in
+ * review/new-design). White pages, neutral light grey sections, near-black text, oxblood for
+ * panels and main actions, gold only for thin rules and focus rings. Headings in Besley
+ * (medium), everything else in Archivo. Nearly square corners, thin lines, no shadows.
  *
- * Everything is fluid: type, spacing, gutters and page width come from clamp() + rem tokens,
- * never from per-device breakpoints. rem keeps it zoomable; the vw part only eases the size
- * between the two ends.
+ * Everything is fluid: type, spacing, gutters, header and badge come from clamp() + rem, never
+ * from per-device sizes. rem keeps it zoomable; the vw part eases the size between the ends.
  */
-:root,
-.theme-light {
+:root {
   --bg: 0 0% 100%;
   --surface: 0 0% 100%;
-  --muted: 220 6% 95.5%; /* light neutral grey sections */
-  --border: 220 6% 87%;
-  --text: 220 10% 9%; /* near-black */
-  --textMuted: 220 6% 30%; /* secondary text, 8:1 on white */
-  --primary: 357 62% 31%; /* oxblood, white text 8.9:1 */
-  --primaryHover: 357 64% 25%;
-  --accent: 40 56% 46%; /* gold: tiny marks only */
-  --success: 150 38% 30%;
+  --muted: 240 5% 95.5%; /* #f3f3f4 light grey sections */
+  --border: 30 14% 83%; /* #d9d3cd thin lines */
+  --text: 20 13% 9%; /* #1b1715 near-black */
+  --textMuted: 20 7% 34%; /* #5d5551 secondary text, 7:1 on white */
+  --primary: 356 66% 30%; /* #7d1a20 oxblood buttons and links */
+  --primaryHover: 356 67% 21%;
+  --panel: 356 67% 21%; /* #5a1217 deep oxblood panels */
+  --panelText: 12 45% 91%; /* #f3e4df quiet text on the panel */
+  --accent: 39 59% 64%; /* #d9b36c gold: rules and focus only */
+  --success: 150 38% 28%;
   --warning: 34 80% 30%;
   --danger: 0 66% 40%;
-  --header-bg: 0 0% 100%;
-  --header-fg: 220 10% 9%;
-  --hero-bg: 220 6% 95.5%;
-  --hero-fg: 220 10% 9%;
-  --footer-bg: 220 10% 10%;
-  --ink-deep: 220 12% 6%;
+  --footer-bg: 20 13% 9%;
+  --ink-deep: 20 13% 9%;
   color-scheme: light;
 }
 
-.dark {
-  --bg: 220 10% 8%;
-  --surface: 220 9% 11%;
-  --muted: 220 8% 15%;
-  --border: 220 8% 24%;
-  --text: 0 0% 95%;
-  --textMuted: 220 6% 74%;
-  --primary: 357 55% 52%;
-  --primaryHover: 357 58% 58%;
-  --accent: 40 60% 60%;
-  --success: 150 36% 50%;
-  --warning: 38 85% 60%;
-  --danger: 0 70% 64%;
-  --header-bg: 220 10% 8%;
-  --header-fg: 0 0% 95%;
-  --hero-bg: 220 10% 11%;
-  --hero-fg: 0 0% 95%;
-  --footer-bg: 220 10% 6%;
-  --ink-deep: 220 12% 4%;
-  color-scheme: dark;
-}
-
-/* ---- Fluid scale -------------------------------------------------------------------------- */
+/* ---- Fluid scale (from the reference design) --------------------------------------------------- */
 :root {
-  /* Type. Body never below the browser default; small labels only slightly smaller. */
-  --step--2: clamp(0.8125rem, 0.8rem + 0.06vw, 0.875rem); /* 13-14px: badges, fine print */
-  --step--1: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem); /* 14-15px: labels, meta */
-  --step-0: clamp(1rem, 0.97rem + 0.12vw, 1.0625rem); /* 16-17px: body */
-  --step-1: clamp(1.125rem, 1.07rem + 0.22vw, 1.25rem); /* 18-20px: card titles, lead */
-  --step-2: clamp(1.3125rem, 1.2rem + 0.45vw, 1.5rem); /* 21-24px: small headings */
-  --step-3: clamp(1.625rem, 1.38rem + 0.95vw, 2.125rem); /* 26-34px: section titles */
-  --step-4: clamp(1.875rem, 1.5rem + 1.6vw, 2.75rem); /* 30-44px: page titles */
-  --step-5: clamp(2.25rem, 1.55rem + 2.5vw, 3.875rem); /* 36-62px: home headline */
+  --step--2: clamp(0.875rem, 0.82rem + 0.18vw, 1.15rem); /* fine print */
+  --step--1: clamp(0.92rem, 0.84rem + 0.22vw, 1.25rem); /* labels, meta */
+  --step-0: clamp(1rem, 0.9rem + 0.28vw, 1.45rem); /* body */
+  --step-1: clamp(1.15rem, 1rem + 0.36vw, 1.6rem); /* car names, small headings */
+  --step-2: clamp(1.3rem, 1.08rem + 0.55vw, 2rem); /* sub-headings */
+  --step-3: clamp(1.45rem, 1.15rem + 0.8vw, 2.4rem); /* section headings */
+  --step-4: clamp(1.7rem, 1.3rem + 1.15vw, 3rem); /* page headings */
+  --step-5: clamp(1.9rem, 1.2rem + 1.75vw, 3.9rem); /* the home headline */
 
-  /* Space. */
-  --space-2xs: clamp(0.25rem, 0.23rem + 0.1vw, 0.375rem);
-  --space-xs: clamp(0.5rem, 0.46rem + 0.2vw, 0.625rem);
-  --space-s: clamp(0.75rem, 0.7rem + 0.25vw, 1rem);
-  --space-m: clamp(1rem, 0.9rem + 0.5vw, 1.5rem);
-  --space-l: clamp(1.5rem, 1.3rem + 0.9vw, 2.25rem);
-  --space-xl: clamp(2rem, 1.6rem + 1.8vw, 3.5rem);
-  --space-section: clamp(2.75rem, 1.9rem + 3.4vw, 6rem);
+  --space-2xs: clamp(0.25rem, 0.22rem + 0.12vw, 0.45rem);
+  --space-xs: clamp(0.5rem, 0.44rem + 0.22vw, 0.8rem);
+  --space-s: clamp(0.75rem, 0.66rem + 0.35vw, 1.25rem);
+  --space-m: clamp(1rem, 0.85rem + 0.6vw, 2rem);
+  --space-l: clamp(1.4rem, 1.1rem + 1.1vw, 3rem);
+  --space-xl: clamp(1.8rem, 3vw, 5rem);
+  --space-section: clamp(2.2rem, 3.1vw, 5.5rem);
 
-  /* Page width keeps growing on big monitors, with sensible margins; text stays readable. */
-  --gutter: clamp(1rem, 0.4rem + 2.6vw, 3.5rem);
-  --page-max: clamp(64rem, 50rem + 40vw, 128rem);
-  --measure: 68ch;
+  /* Pages run edge to edge with a fluid gutter, as in the design. */
+  --gutter: clamp(1.15rem, 0.2rem + 4.4vw, 7rem);
+  --page-max: 400rem;
+  --measure: 62ch;
 
-  --header-h: clamp(4rem, 3.7rem + 1vw, 4.75rem);
+  --header-h: clamp(3.9rem, 3.3rem + 1.15vw, 5.4rem);
+  --badge-w: clamp(6.2rem, 4.3rem + 4.2vw, 11rem);
+  /* Room under the header for the badge that hangs over it. */
+  --badge-clear: clamp(3.6rem, 2.9rem + 2.6vw, 7rem);
+  /* Room beside the badge, for a strip that starts right under the header. */
+  --badge-side: calc(var(--gutter) + clamp(7.4rem, 5.6rem + 4.7vw, 13rem));
   --banner-h: 0px;
 }
-/* The test-environment banner sits above the header on non-production builds. */
 /*
- * Large screens: up to 1500px wide the root size is the browser default (100%), so phones and
- * laptops are unchanged. Beyond that it keeps growing smoothly (about 18px at 1920, 21px at 2560),
- * and because every token is in rem, type, spacing, header, logo, controls, cards and page width
- * all grow with it, in proportion. Browser zoom shrinks the vw part, so zooming still works, and
- * a larger default font is always respected.
+ * Very large monitors: the design's tokens reach their maximum around 2500px. From 2560px
+ * the root size grows with the window (24px at 3840), so everything keeps its proportions.
+ * Below that the root is the browser default, and a larger default font is always respected.
  */
 html {
-  font-size: max(100%, calc(55% + 0.48vw));
+  font-size: max(100%, 0.625vw);
 }
 :root:has(.env-banner) {
   --banner-h: 1.75rem;
@@ -102,22 +76,22 @@ html {
 
 /* Everything below sits in a layer so Tailwind utilities on an element always win. */
 @layer components {
-  /* ---- Type ----------------------------------------------------------------------------------- */
   body {
     background: hsl(var(--bg));
     color: hsl(var(--text));
+    font-family: var(--font-sans), sans-serif;
     font-size: var(--step-0);
-    line-height: 1.6;
+    line-height: 1.5;
   }
 
-  /* Headings: Archivo semi-bold to bold, normal width. */
+  /* Headings: Besley, medium weight, modest sizes. */
   .font-display,
   h1,
   h2,
   h3 {
-    font-family: var(--font-sans);
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-family: var(--font-serif), serif;
+    font-weight: 500;
+    letter-spacing: -0.018em;
     text-wrap: balance;
   }
   h4,
@@ -127,52 +101,40 @@ html {
   }
   .t-hero {
     font-size: var(--step-5);
-    line-height: 1.05;
-    letter-spacing: -0.025em;
+    line-height: 1.06;
   }
   .t-h1 {
     font-size: var(--step-4);
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+    line-height: 1.12;
   }
   .t-h2 {
     font-size: var(--step-3);
-    line-height: 1.15;
+    line-height: 1.1;
   }
   .t-h3 {
-    font-size: var(--step-2);
-    line-height: 1.25;
-    font-weight: 600;
+    font-size: var(--step-1);
+    line-height: 1.2;
   }
   .t-card {
+    font-family: var(--font-serif), serif;
     font-size: var(--step-1);
-    line-height: 1.3;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: -0.018em;
   }
   .t-lead {
-    font-size: var(--step-1);
-    line-height: 1.55;
+    font-size: calc(var(--step-0) * 1.1);
+    line-height: 1.5;
   }
   p {
     text-wrap: pretty;
   }
 
-  /* Prices and other numbers that sit in columns. */
   .price,
   .tabular {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Small label, used sparingly. */
-  .eyebrow {
-    font-size: var(--step--1);
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: hsl(var(--primary));
-  }
-
-  /* Long text stays at a comfortable reading width. */
   .measure {
     max-width: var(--measure);
   }
@@ -187,64 +149,143 @@ html {
   .section-y {
     padding-block: var(--space-section);
   }
+  /* The first block on a page without a photo panel: clears the hanging badge. */
+  .badge-clear {
+    padding-top: var(--badge-clear);
+  }
 
-  /* Card grids adapt to their space: as many columns as fit, never squeezed. */
+  /* Car grids: three large photos per row on a computer, as many as fit on smaller screens. */
   .grid-cards {
     display: grid;
-    gap: var(--space-l) var(--space-m);
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 17.5rem)), 1fr));
+    gap: clamp(2rem, 2.6vw, 4rem) clamp(1rem, 1.5vw, 2.2rem);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   }
-  .grid-cards-wide {
-    --card-min: 22rem;
+  @media (min-width: 56rem) {
+    .grid-cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
-  /* Cards size their contents to the card, not the window. */
   .cq {
     container-type: inline-size;
   }
 
-  /* Home hero: words left, a wide shallow photo right. Height comes from the content, capped. */
-  .hero-shell {
-    container: hero / inline-size;
-  }
-  .hero-grid {
+  /* Oxblood panel beside a photo that runs to the edge of the screen. */
+  .panel-split {
     display: grid;
-    gap: var(--space-m);
-    align-items: center;
+    background: hsl(var(--panel));
+    color: #fff;
   }
-  /* Same shape as the photo (2.2:1), so the whole car always stays in frame. */
-  .hero-photo {
-    aspect-ratio: 2.2 / 1;
+  .panel-split > .panel-photo {
+    position: relative;
+    order: -1;
+    aspect-ratio: var(--photo-ratio-phone, 1.72 / 1);
+    overflow: hidden;
+  }
+  .panel-split > .panel-photo img {
     width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
-  @container hero (min-width: 52rem) {
-    .hero-grid {
-      grid-template-columns: minmax(21rem, 0.8fr) 1.2fr;
-      gap: var(--space-xl);
+  @media (min-width: 56rem) {
+    .panel-split {
+      grid-template-columns: minmax(0, var(--copy-fr, 41fr)) minmax(0, var(--photo-fr, 59fr));
     }
+    .panel-split.photo-left {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .panel-split > .panel-photo {
+      order: 0;
+      aspect-ratio: var(--photo-ratio, 2.5 / 1);
+      height: 100%;
+    }
+    .panel-split.photo-left > .panel-photo {
+      order: -1;
+    }
+  }
+  .panel-copy {
+    align-self: center;
+    padding: 1.6rem var(--gutter) 1.8rem;
+  }
+  @media (min-width: 56rem) {
+    .panel-copy {
+      padding: clamp(3.8rem, 2.2rem + 3vw, 6.5rem) clamp(1.5rem, 3vw, 4rem)
+        clamp(2rem, 2.8vw, 4.5rem) var(--gutter);
+    }
+    .photo-left .panel-copy {
+      padding: clamp(1.8rem, 3vw, 5rem) var(--gutter) clamp(1.8rem, 3vw, 5rem)
+        clamp(1.5rem, 3vw, 4.5rem);
+    }
+  }
+  .panel-copy p {
+    color: hsl(var(--panelText));
+  }
+
+  /* Numbered steps with a thin gold rule. */
+  .steps {
+    display: grid;
+    gap: clamp(1.2rem, 2.4vw, 4rem);
+    list-style: none;
+    padding: 0;
+    counter-reset: n;
+  }
+  @media (min-width: 56rem) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .steps > li {
+    counter-increment: n;
+    border-top: 2px solid hsl(var(--accent));
+    padding-top: 1rem;
+  }
+  .steps > li::before {
+    content: counter(n);
+    display: block;
+    font:
+      500 var(--step-3) / 1 var(--font-serif),
+      serif;
+    color: hsl(var(--primary));
+  }
+  .steps h3 {
+    font-size: var(--step-1);
+    margin: 0.5em 0 0.3em;
+  }
+  .steps p {
+    color: hsl(var(--textMuted));
+    max-width: 34ch;
+  }
+
+  /* Question and answer lists. */
+  .faq details {
+    border-bottom: 1px solid hsl(var(--border));
+    padding: 1em 0;
+  }
+  .faq summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .faq details p {
+    color: hsl(var(--textMuted));
+    margin-top: 0.5em;
+    max-width: 62ch;
   }
 
   .footer-bg {
     background-color: hsl(var(--footer-bg));
-    color: hsl(0 0% 92%);
+    color: #e9e3de;
   }
   .footer-bg a {
-    color: inherit;
-  }
-  .footer-bg .footer-muted {
-    color: hsl(0 0% 76%);
+    color: #cfc7c1;
   }
   .footer-bg a:hover {
     color: #fff;
   }
-
-  /* Public pages: force the light palette even if someone chose dark in their dashboard. */
-  .theme-light {
-    background: hsl(var(--bg));
-    color: hsl(var(--text));
+  .footer-bg .footer-muted {
+    color: #cfc7c1;
   }
 
-  /* Horizontal scroll rows (phone galleries, card rails) without a visible scrollbar. */
   .no-scrollbar {
     scrollbar-width: none;
   }
@@ -252,22 +293,22 @@ html {
     display: none;
   }
 
-  /* Visible keyboard focus for links and anything without its own ring. */
+  /* Keyboard focus: a gold ring, as in the design. */
   a:focus-visible,
+  button:focus-visible,
   summary:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid hsl(var(--primary));
-    outline-offset: 2px;
-    border-radius: 0.25rem;
+    outline: 3px solid hsl(var(--accent));
+    outline-offset: 3px;
   }
 
-  /* Body links: oxblood with an underline that stays readable. */
+  /* Text links: oxblood, underlined. */
   .link {
     color: hsl(var(--primary));
     font-weight: 600;
     text-decoration: underline;
     text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
+    text-underline-offset: 0.25em;
   }
   .link:hover {
     color: hsl(var(--primaryHover));
@@ -292,24 +333,15 @@ html {
     color: hsl(var(--text));
   }
 
-  /* Skeleton shimmer for loading states. */
-  @keyframes vrc-shimmer {
-    0% {
-      background-position: 100% 0;
-    }
-    100% {
-      background-position: -100% 0;
+  /* Loading placeholders: a plain grey block that gently fades. */
+  @keyframes vrc-fade {
+    50% {
+      opacity: 0.55;
     }
   }
   .skeleton {
-    background: linear-gradient(
-      90deg,
-      hsl(var(--muted)) 25%,
-      hsl(var(--border) / 0.6) 50%,
-      hsl(var(--muted)) 75%
-    );
-    background-size: 200% 100%;
-    animation: vrc-shimmer 1.4s ease-in-out infinite;
+    background: hsl(var(--muted));
+    animation: vrc-fade 1.6s ease-in-out infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -18,7 +18,7 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className={cn("bg-muted inline-flex max-w-full flex-wrap gap-1 rounded-lg p-1", className)}
+      className={cn("inline-flex max-w-full flex-wrap gap-x-[1.6em] gap-y-1", className)}
     >
       {options.map((o) => (
         <button
@@ -28,10 +28,10 @@ export function Tabs<T extends string>({
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "focus-visible:ring-primary/40 min-h-10 rounded-md px-4 text-sm font-semibold transition-colors focus-visible:ring-4 focus-visible:outline-none",
+            "min-h-10 border-b-[3px] py-[0.35em] text-base transition-colors",
             value === o.value
-              ? "bg-surface text-text shadow-card"
-              : "text-textMuted hover:text-text",
+              ? "border-primary text-text font-bold"
+              : "text-textMuted hover:text-text border-transparent font-medium",
           )}
         >
           {o.label}

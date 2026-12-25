@@ -41,7 +41,7 @@ export function ListSkeleton({ rows = 3 }: { rows?: number }): JSX.Element {
             <Skeleton className="h-5 w-1/2" />
             <Skeleton className="h-4 w-1/3" />
           </div>
-          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-6 w-20" />
         </div>
       ))}
     </div>
@@ -54,7 +54,7 @@ export function CardGridSkeleton({ count = 6 }: { count?: number }): JSX.Element
     <div role="status" aria-label="Loading cars" className="grid-cards">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="space-y-fl-s">
-          <Skeleton className="aspect-[4/3] w-full rounded-xl" />
+          <Skeleton className="aspect-[3/2] w-full" />
           <Skeleton className="h-5 w-3/4" />
           <Skeleton className="h-4 w-1/2" />
         </div>

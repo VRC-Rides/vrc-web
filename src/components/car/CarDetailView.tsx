@@ -6,21 +6,16 @@ import { BookingWidget } from "@/components/features/BookingWidget";
 import { CarCard } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { Gallery } from "@/components/features/Gallery";
-import { Rail } from "@/components/features/Rail";
-import { buttonClass } from "@/components/ui/Button";
-import { Container } from "@/components/ui/Container";
 import { MAPBOX_TOKEN } from "@/lib/env";
-import { localDate, money, POLICY_TEXT } from "@/lib/format";
+import { localDate, money, placeName, POLICY_REFUND } from "@/lib/format";
 import { toArea } from "@/lib/map";
 import { serverGet } from "@/lib/server-api";
 import { rows, type BusyRange, type Paged, type Review, type Vehicle } from "@/lib/vrc";
 
-const ERA_NAME: Record<string, string> = { vintage: "Vintage", classic: "Classic", retro: "Retro" };
-
 function Section({ title, children }: { title: string; children: React.ReactNode }): JSX.Element {
   return (
-    <section className="border-border py-fl-l border-t">
-      <h2 className="t-h3 mb-fl-s">{title}</h2>
+    <section className="border-border border-t py-[clamp(1.4rem,1.8vw,2.6rem)]">
+      <h2 className="t-h3 mb-[0.5em]">{title}</h2>
       {children}
     </section>
   );
@@ -73,7 +68,7 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
       "Distance",
       car.daily_distance_limit
         ? `${car.daily_distance_limit} ${unit} a day included`
-        : "No daily distance limit",
+        : "No daily limit",
     ],
     [
       "Pickup and return",
@@ -81,7 +76,7 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
     ],
     ...(car.drive_mode === "chauffeur_only"
       ? []
-      : ([["Drivers", `${car.min_renter_age}+ with a licence checked by VRC Rides`]] as [
+      : ([["Drivers", `${car.min_renter_age} or older, licence checked by VRC Rides`]] as [
           string,
           string,
         ][])),
@@ -93,99 +88,76 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
           ],
         ] as [string, string][])
       : []),
-    ["Cancellation", POLICY_TEXT[car.cancellation_policy] ?? car.cancellation_policy],
+    ["Refunds", POLICY_REFUND[car.cancellation_policy] ?? car.cancellation_policy],
   ];
-  const initials = (car.owner?.name ?? "?")
-    .split(" ")
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2);
-
   return (
     <>
-      <Container className="pt-fl-m">
-        <nav aria-label="Breadcrumb" className="text-textMuted mb-4 text-sm">
-          <Link href="/vehicles" className="hover:text-text">
-            Rent a classic
-          </Link>
-          <span className="mx-2">/</span>
-          <Link
-            href={`/vehicles?where=${encodeURIComponent(car.city)}`}
-            className="hover:text-text"
-          >
-            {car.city}
-          </Link>
-        </nav>
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <h1 className="t-h1">
-              {car.year} {name}
-              {car.trim ? <span className="text-textMuted font-semibold"> {car.trim}</span> : null}
-            </h1>
-            <p className="text-textMuted mt-2 text-base">
-              {ERA_NAME[car.era] ?? car.era} · {car.city}, {car.state}
-              {car.owner?.approved ? " · Owner identity verified" : ""}
-            </p>
-          </div>
-          <FavoriteButton vehicle={car.id} />
-        </div>
-        <Gallery images={car.images} title={title} />
-      </Container>
-
-      <Container className="gap-fl-xl pb-section grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]">
+      <div className="px-gutter flex items-end justify-between gap-4 pb-[clamp(1.1rem,1.5vw,2rem)]">
         <div>
-          <dl className="py-fl-l grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6 gap-y-5">
+          <nav aria-label="Breadcrumb" className="text-textMuted text-sm">
+            <Link href="/vehicles" className="hover:text-text">
+              Rent a classic
+            </Link>
+            {" / "}
+            <Link
+              href={`/vehicles?where=${encodeURIComponent(car.city)}`}
+              className="hover:text-text"
+            >
+              {car.city}
+            </Link>
+          </nav>
+          <h1 className="t-h1">
+            {car.year} {name}
+            {car.trim ? <span className="text-textMuted"> {car.trim}</span> : null}
+          </h1>
+          <p className="text-textMuted">{placeName(car.city, car.state)}</p>
+        </div>
+        <FavoriteButton vehicle={car.id} />
+      </div>
+
+      <Gallery images={car.images} title={title} />
+
+      <div className="px-gutter grid items-start gap-[clamp(2rem,5vw,8rem)] pt-[clamp(1.8rem,2.6vw,4rem)] pb-[clamp(2.5rem,3.6vw,6rem)] lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28%)]">
+        <div>
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(8em,1fr))] gap-x-6 gap-y-5 pb-7">
             {facts
               .filter(([, v]) => v)
               .map(([k, v]) => (
                 <div key={k}>
                   <dt className="text-textMuted text-sm">{k}</dt>
-                  <dd className="mt-1 text-lg font-medium">{v}</dd>
+                  <dd className="mt-[0.1em] text-lg font-semibold">{v}</dd>
                 </div>
               ))}
           </dl>
 
           {car.description ? (
             <Section title="About this car">
-              <p className="t-lead measure whitespace-pre-line">{car.description}</p>
+              <p className="measure whitespace-pre-line">{car.description}</p>
             </Section>
           ) : null}
 
           {car.owner ? (
             <Section title="The owner">
-              <div className="flex items-center gap-4">
-                <span className="bg-text flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-semibold text-white">
-                  {initials}
-                </span>
-                <div>
-                  <p className="text-lg font-semibold">{car.owner.name}</p>
-                  <p className="text-textMuted text-sm">
-                    {car.owner.approved ? "Identity verified · " : ""}
-                    {car.owner.member_since
-                      ? `On VRC Rides since ${new Date(car.owner.member_since).getFullYear()}`
-                      : "New on VRC Rides"}
-                    {car.owner.rating
-                      ? ` · ★ ${car.owner.rating.toFixed(1)} (${car.owner.review_count})`
-                      : ""}
-                  </p>
-                </div>
-              </div>
-              <p className="text-textMuted measure mt-4">
-                You can message {car.owner.name.split(" ")[0]} once you have a booking. The exact
-                pickup address is shared after the booking is confirmed.
+              <p className="measure">
+                <strong>{car.owner.name}</strong>
+                {car.owner.approved ? ", identity verified" : ""}.{" "}
+                {car.owner.member_since
+                  ? `On VRC Rides since ${new Date(car.owner.member_since).getFullYear()}.`
+                  : "New on VRC Rides."}
+                {car.owner.rating
+                  ? ` Rated ${car.owner.rating.toFixed(1)} out of 5 by ${car.owner.review_count} ${car.owner.review_count === 1 ? "renter" : "renters"}.`
+                  : ""}{" "}
+                You can message the owner once you have a booking.
               </p>
             </Section>
           ) : null}
 
-          <Section title="Rules and what's included">
-            <dl className="divide-text/10 divide-y">
+          <Section title="Rules">
+            <dl className="grid gap-x-[1.5em] gap-y-[0.15em] sm:grid-cols-[11em_1fr] sm:gap-y-[0.7em]">
               {rules.map(([k, v]) => (
-                <div
-                  key={k}
-                  className="grid gap-1 py-3.5 sm:grid-cols-[minmax(9rem,12rem)_1fr] sm:gap-6"
-                >
+                <div key={k} className="contents">
                   <dt className="font-semibold">{k}</dt>
-                  <dd className="text-textMuted">{v}</dd>
+                  <dd className="text-textMuted mb-3 sm:mb-0">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -206,12 +178,11 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
               <ul className="space-y-6">
                 {reviews.map((r) => (
                   <li key={r.id}>
-                    <p className="font-semibold">
-                      <span className="text-accent">{"★".repeat(r.rating)}</span>
-                      <span className="text-text/20">{"★".repeat(5 - r.rating)}</span>{" "}
-                      {r.author_name}
+                    <p>
+                      <strong>{r.author_name}</strong>
+                      <span className="text-textMuted">, {r.rating} out of 5</span>
                     </p>
-                    {r.comment ? <p className="mt-1 leading-relaxed">{r.comment}</p> : null}
+                    {r.comment ? <p className="measure mt-1">{r.comment}</p> : null}
                     <p className="text-textMuted mt-1 text-sm">{localDate(r.created_at)}</p>
                   </li>
                 ))}
@@ -220,37 +191,21 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
           ) : null}
         </div>
 
-        <aside id="book" className="lg:pt-fl-l">
+        <aside id="book" className="lg:sticky lg:top-6">
           <BookingWidget car={car} busy={busy ?? []} />
         </aside>
-      </Container>
+      </div>
 
       {similar.length ? (
-        <section className="bg-muted section-y">
-          <Container>
-            <h2 className="t-h2 mb-fl-l">More cars to drive</h2>
-            <Rail>
-              {similar.map((c) => (
-                <CarCard key={c.id} car={c} />
-              ))}
-            </Rail>
-          </Container>
+        <section className="bg-muted px-gutter section-y">
+          <h2 className="t-h2 mb-[clamp(1.1rem,1.6vw,2.4rem)]">More cars to drive</h2>
+          <div className="grid-cards">
+            {similar.slice(0, 3).map((c) => (
+              <CarCard key={c.id} car={c} />
+            ))}
+          </div>
         </section>
       ) : null}
-
-      {/* Phone: price and a jump to the dates, always in reach. */}
-      <div className="border-border bg-bg/95 fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur-md lg:hidden">
-        <Container className="flex items-center justify-between gap-4 py-3">
-          <p className="price">
-            <span className="text-lg font-semibold">{money(car.daily_rate, car.currency)}</span>
-            <span className="text-textMuted"> / day</span>
-          </p>
-          <a href="#book" className={buttonClass("primary", "md")}>
-            {car.instant_book ? "Choose dates" : "Request dates"}
-          </a>
-        </Container>
-      </div>
-      <div className="h-24 lg:hidden" aria-hidden />
     </>
   );
 }

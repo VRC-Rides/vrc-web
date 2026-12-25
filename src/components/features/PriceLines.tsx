@@ -15,14 +15,14 @@ export function PriceLines({
   currency: string;
 }): JSX.Element {
   return (
-    <dl className="price space-y-2">
+    <dl className="price grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-[0.45em]">
       {lines.map((line) => (
         <div
           key={line.label}
-          className={`flex justify-between gap-4 ${line.strong ? "border-border border-t pt-3 text-lg font-semibold" : ""} ${line.muted ? "text-textMuted" : ""}`}
+          className={`col-span-2 grid grid-cols-subgrid ${line.strong ? "border-border border-t pt-[0.55em] font-bold" : ""} ${line.muted ? "text-textMuted" : ""}`}
         >
-          <dt>{line.label}</dt>
-          <dd>{money(line.amount, currency)}</dd>
+          <dt className="min-w-0">{line.label}</dt>
+          <dd className="text-right">{money(line.amount, currency)}</dd>
         </div>
       ))}
     </dl>

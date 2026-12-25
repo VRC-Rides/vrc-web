@@ -87,6 +87,86 @@ export const POLICY_TEXT: Record<string, string> = {
     "Strict: full refund until 7 days before pickup, 50% until 48 hours before, then no refund. No refund after pickup.",
 };
 
+/** The refund rule alone, without the policy name, for the booking box. */
+export const POLICY_REFUND: Record<string, string> = {
+  flexible: "Full refund until 24 hours before pickup, then 50%. No refund after pickup.",
+  strict:
+    "Full refund until 7 days before pickup, 50% until 48 hours before, then no refund. No refund after pickup.",
+};
+
 export function distanceLabel(unit: string): string {
   return unit === "km" ? "km" : "miles";
+}
+
+const REGION_NAMES: Record<string, string> = {
+  AL: "Alabama",
+  AK: "Alaska",
+  AZ: "Arizona",
+  AR: "Arkansas",
+  CA: "California",
+  CO: "Colorado",
+  CT: "Connecticut",
+  DE: "Delaware",
+  DC: "Washington, DC",
+  FL: "Florida",
+  GA: "Georgia",
+  HI: "Hawaii",
+  ID: "Idaho",
+  IL: "Illinois",
+  IN: "Indiana",
+  IA: "Iowa",
+  KS: "Kansas",
+  KY: "Kentucky",
+  LA: "Louisiana",
+  ME: "Maine",
+  MD: "Maryland",
+  MA: "Massachusetts",
+  MI: "Michigan",
+  MN: "Minnesota",
+  MS: "Mississippi",
+  MO: "Missouri",
+  MT: "Montana",
+  NE: "Nebraska",
+  NV: "Nevada",
+  NH: "New Hampshire",
+  NJ: "New Jersey",
+  NM: "New Mexico",
+  NY: "New York",
+  NC: "North Carolina",
+  ND: "North Dakota",
+  OH: "Ohio",
+  OK: "Oklahoma",
+  OR: "Oregon",
+  PA: "Pennsylvania",
+  RI: "Rhode Island",
+  SC: "South Carolina",
+  SD: "South Dakota",
+  TN: "Tennessee",
+  TX: "Texas",
+  UT: "Utah",
+  VT: "Vermont",
+  VA: "Virginia",
+  WA: "Washington",
+  WV: "West Virginia",
+  WI: "Wisconsin",
+  WY: "Wyoming",
+  AB: "Alberta",
+  BC: "British Columbia",
+  MB: "Manitoba",
+  NB: "New Brunswick",
+  NL: "Newfoundland and Labrador",
+  NS: "Nova Scotia",
+  NT: "Northwest Territories",
+  NU: "Nunavut",
+  ON: "Ontario",
+  PE: "Prince Edward Island",
+  QC: "Quebec",
+  SK: "Saskatchewan",
+  YT: "Yukon",
+};
+
+/** "Boise, Idaho": the city and the full state or province name. */
+export function placeName(city?: string | null, region?: string | null): string {
+  const name = region ? (REGION_NAMES[region.toUpperCase()] ?? region) : "";
+  return [city, name].filter(Boolean).join(", ");
 }

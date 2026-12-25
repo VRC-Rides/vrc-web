@@ -23,10 +23,10 @@ test("rent a 1977 car: dates, price breakdown, book, pay with (fake) Stripe, con
   end.setUTCDate(end.getUTCDate() + 2);
   // Retry until the quote shows: a click that lands before hydration finishes is lost.
   await expect(async () => {
-    await pickDates(page, /Pickup and return dates/, start, end.toISOString().slice(0, 10));
+    await pickDates(page, /Pickup and return/, start, end.toISOString().slice(0, 10));
     await expect(page.getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Book now" }).click();
+  await page.getByRole("button", { name: "Book this car" }).click();
 
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
   await page.getByRole("button", { name: "Continue to payment" }).click();

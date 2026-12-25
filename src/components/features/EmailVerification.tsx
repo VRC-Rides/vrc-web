@@ -94,7 +94,7 @@ export function VerifyEmailBanner(): JSX.Element | null {
       role="region"
       aria-label="Verify your email"
       data-testid="verify-banner"
-      className="border-warning/40 bg-warning/10 text-text flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2 text-sm"
+      className="border-warning/40 bg-warning/10 text-text pr-gutter flex flex-wrap items-center justify-between gap-3 border-b py-2 pl-[var(--badge-side)] text-sm"
     >
       <p>
         <strong>Verify your email address.</strong>{" "}

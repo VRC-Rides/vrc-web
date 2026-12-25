@@ -3,6 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import {
+  ModeSwitch,
+  StripField,
+  stripButton,
+  stripGrid,
+  stripInput,
+} from "@/components/features/SearchStrip";
 import { buttonClass } from "@/components/ui/Button";
 import { controlClass } from "@/components/ui/control";
 import { DateRangePicker } from "@/components/ui/DateRangePicker";
@@ -11,8 +18,6 @@ import { cn } from "@/lib/utils";
 type Params = Record<string, string | undefined>;
 
 const field = controlClass;
-const barLabel = "text-textMuted block text-sm font-semibold";
-const barControl = "w-full bg-transparent text-base outline-none placeholder:text-textMuted";
 
 /** Every filter that lives in the drawer (used for the "Filters (n)" count and the chips). */
 const DRAWER_KEYS: Record<string, string> = {
@@ -58,9 +63,15 @@ function F({ label, children }: { label: string; children: React.ReactNode }): J
 export function SearchFilters({
   mode,
   params,
+  heading,
+  sort,
 }: {
   mode: "rent" | "buy";
   params: Params;
+  /** The results heading, shown at the left of the filter row. */
+  heading: React.ReactNode;
+  /** The sort control, shown at the end of the filter row. */
+  sort?: React.ReactNode;
 }): JSX.Element {
   const action = mode === "rent" ? "/vehicles" : "/buy";
   const whereKey = mode === "rent" ? "where" : "q";
@@ -115,12 +126,44 @@ export function SearchFilters({
     };
   }, [open]);
 
+  function withParam(key: string, value: string): string {
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v) sp.set(k, v);
+    sp.set(key, value);
+    return `${action}?${sp.toString()}`;
+  }
+
   function without(key: string): string {
     const sp = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v && k !== key) sp.set(k, v);
     const qs = sp.toString();
     return qs ? `${action}?${qs}` : action;
   }
+
+  const [focusId, setFocusId] = useState<string | null>(null);
+  function openAt(id: string | null): void {
+    setFocusId(id);
+    setOpen(true);
+  }
+  useEffect(() => {
+    if (open && focusId) document.getElementById(focusId)?.focus();
+  }, [open, focusId]);
+
+  const valueOf = (k: string): string | null =>
+    params[k] ? (VALUE_LABEL[params[k]!] ?? params[k]!) : null;
+  const price =
+    params.price_min || params.price_max
+      ? [params.price_min, params.price_max].map((v) => v || "any").join(" to ")
+      : null;
+  const quick: { key: string; label: string; value: string | null; focus: string }[] = [
+    { key: "era", label: "Era", value: valueOf("era"), focus: "filter-era" },
+    { key: "make", label: "Make", value: valueOf("make"), focus: "filter-make" },
+    { key: "price", label: "Price", value: price, focus: "filter-price-min" },
+  ];
+  const others = active.filter(
+    (k) => !["era", "make", "price_min", "price_max", "instant_book"].includes(k),
+  );
+  const filterLink = "border-b-[1.5px] py-[0.3em] font-medium transition-colors hover:border-text";
 
   return (
     <form ref={form} action={action} method="get" aria-label="Search and filters">
@@ -131,105 +174,96 @@ export function SearchFilters({
           <input type="hidden" name="lng" value={coords.lng} />
         </>
       ) : null}
-      <div className="cq">
-        <div
-          className={cn(
-            "bg-surface border-border shadow-card grid gap-1 rounded-2xl border p-1.5 @3xl:items-stretch @3xl:gap-0",
-            // Buying has no dates column, so the search field takes the whole row.
-            mode === "rent"
-              ? "@3xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]"
-              : "@3xl:grid-cols-[minmax(0,1fr)_auto]",
-          )}
-        >
-          <div className="hover:bg-muted/70 focus-within:bg-muted/70 min-w-0 rounded-xl px-3.5 py-2">
-            <label htmlFor="search-where" className={barLabel}>
-              {mode === "rent" ? "Where" : "Search"}
-            </label>
-            <input
-              id="search-where"
-              ref={whereInput}
-              name={whereKey}
-              onInput={() => setCoords(null)}
-              defaultValue={params[whereKey]}
-              placeholder={mode === "rent" ? "City or town" : "Make, model or city"}
-              className={barControl}
-              autoComplete="off"
+
+      <div
+        className={cn(
+          "border-border px-gutter border-b pt-[3.4rem] pb-[1.4rem] min-[56rem]:py-0 min-[56rem]:pl-[var(--badge-side)]",
+          stripGrid(mode),
+        )}
+      >
+        <ModeSwitch mode={mode} />
+        <StripField htmlFor="search-where" label={mode === "rent" ? "Where" : "Search"}>
+          <input
+            id="search-where"
+            ref={whereInput}
+            name={whereKey}
+            onInput={() => setCoords(null)}
+            defaultValue={params[whereKey]}
+            placeholder={
+              mode === "rent" ? "City, such as Austin or Toronto" : "Make, model or city"
+            }
+            className={stripInput}
+            autoComplete="off"
+          />
+        </StripField>
+        {mode === "rent" ? (
+          <StripField>
+            <DateRangePicker
+              id="search-dates"
+              variant="bare"
+              label="Dates"
+              placeholder="Add dates"
+              start={start}
+              end={end}
+              onChange={(s2, e2) => {
+                setStart(s2);
+                setEnd(e2);
+              }}
+              className="w-full"
             />
-          </div>
-          {mode === "rent" ? (
-            <div className="hover:bg-muted/70 focus-within:bg-muted/70 @3xl:border-border flex min-w-0 items-center rounded-xl px-3.5 py-2 @3xl:rounded-none @3xl:border-l">
-              <DateRangePicker
-                id="search-dates"
-                variant="bare"
-                label="Dates"
-                start={start}
-                end={end}
-                onChange={(s2, e2) => {
-                  setStart(s2);
-                  setEnd(e2);
-                }}
-                className="w-full"
-              />
-              <input type="hidden" name="start_date" value={start} disabled={!start} />
-              <input type="hidden" name="end_date" value={end} disabled={!end} />
-            </div>
-          ) : null}
-          <div className="@3xl:border-border flex items-center gap-2 p-1 @3xl:border-l @3xl:pl-3">
+            <input type="hidden" name="start_date" value={start} disabled={!start} />
+            <input type="hidden" name="end_date" value={end} disabled={!end} />
+          </StripField>
+        ) : null}
+        <button type="submit" className={stripButton}>
+          Search cars
+        </button>
+      </div>
+
+      <div className="px-gutter pt-[clamp(2.2rem,3.1vw,5.5rem)]">
+        <div className="mb-[clamp(1.1rem,1.6vw,2.4rem)] flex flex-wrap items-end justify-between gap-4">
+          <div>{heading}</div>
+          <div className="flex flex-wrap items-center gap-x-[1.6em] gap-y-3">
+            {quick.map((q) => (
+              <button
+                key={q.key}
+                type="button"
+                onClick={() => openAt(q.focus)}
+                aria-haspopup="dialog"
+                className={cn(filterLink, q.value ? "border-primary" : "border-border")}
+              >
+                {q.value ? `${q.label}: ${q.value}` : q.label}
+              </button>
+            ))}
+            {mode === "rent" ? (
+              <Link
+                href={
+                  params.instant_book ? without("instant_book") : withParam("instant_book", "1")
+                }
+                aria-pressed={Boolean(params.instant_book)}
+                className={cn(filterLink, params.instant_book ? "border-primary" : "border-border")}
+              >
+                Instant book
+              </Link>
+            ) : null}
             <button
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={() => openAt(null)}
               aria-haspopup="dialog"
               aria-expanded={open}
-              aria-label={active.length ? `Filters (${active.length} on)` : "Filters"}
-              className={buttonClass("secondary", "md", "flex-1 @3xl:flex-none")}
+              className={cn(filterLink, others.length ? "border-primary" : "border-border")}
             >
-              <svg
-                viewBox="0 0 20 20"
-                className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                aria-hidden
-              >
-                <path strokeWidth="1.7" strokeLinecap="round" d="M3 6h14M6 10h8M8.5 14h3" />
-              </svg>
-              Filters
-              {active.length ? (
-                <span className="bg-primary flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-sm text-white">
-                  {active.length}
-                </span>
-              ) : null}
+              {others.length ? `More filters (${others.length})` : "More filters"}
             </button>
-            <button type="submit" className={buttonClass("primary", "md", "flex-1 @3xl:flex-none")}>
-              Search
-            </button>
+            {sort}
+            {active.length ? (
+              <Link href={action} className="link">
+                Clear all
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>
-
-      {active.length ? (
-        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Active filters">
-          {active.map((k) => (
-            <li key={k}>
-              <Link
-                href={without(k)}
-                className="border-border bg-surface hover:border-text/40 inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium"
-                aria-label={`Remove filter ${DRAWER_KEYS[k]}`}
-              >
-                {DRAWER_KEYS[k]}:{" "}
-                {k === "radius_km" ? `${params[k]} km` : (VALUE_LABEL[params[k]!] ?? params[k])}
-                <span aria-hidden className="text-textMuted">
-                  ×
-                </span>
-              </Link>
-            </li>
-          ))}
-          <li>
-            <Link href={action} className="link px-2 py-1 text-sm underline">
-              Clear all
-            </Link>
-          </li>
-        </ul>
-      ) : null}
 
       {/* Drawer: a sheet from the bottom on phones, a panel from the right on larger screens. */}
       <div
@@ -253,8 +287,8 @@ export function SearchFilters({
           aria-modal="true"
           aria-label="Filters"
           className={cn(
-            "bg-bg absolute flex flex-col shadow-2xl transition-transform duration-300 ease-out outline-none",
-            "inset-x-0 bottom-0 max-h-[88dvh] rounded-t-2xl sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[min(100%,28rem)] sm:rounded-none",
+            "bg-bg absolute flex flex-col transition-transform duration-300 ease-out outline-none",
+            "inset-x-0 bottom-0 max-h-[88dvh] sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[min(100%,28rem)]",
             open
               ? "translate-y-0 sm:translate-x-0"
               : "translate-y-full sm:translate-x-full sm:translate-y-0",
@@ -292,7 +326,7 @@ export function SearchFilters({
                   {locating
                     ? "Finding you…"
                     : coords
-                      ? "Searching near you · update"
+                      ? "Searching near you. Update"
                       : "Use my location"}
                 </button>
                 {locError ? (
@@ -310,7 +344,7 @@ export function SearchFilters({
               </select>
             </F>
             <F label="Era">
-              <select className={field} name="era" defaultValue={params.era ?? ""}>
+              <select id="filter-era" className={field} name="era" defaultValue={params.era ?? ""}>
                 <option value="">Any era</option>
                 <option value="vintage">Vintage (before 1946)</option>
                 <option value="classic">Classic (1946–1979)</option>
@@ -319,6 +353,7 @@ export function SearchFilters({
             </F>
             <F label="Make">
               <input
+                id="filter-make"
                 className={field}
                 name="make"
                 placeholder="Ford, Porsche…"
@@ -350,6 +385,7 @@ export function SearchFilters({
             <div className="grid grid-cols-2 gap-3">
               <F label={mode === "rent" ? "Min per day" : "Min price"}>
                 <input
+                  id="filter-price-min"
                   className={field}
                   type="number"
                   name="price_min"
@@ -391,7 +427,7 @@ export function SearchFilters({
                     <option value="chauffeur_only">The owner drives</option>
                   </select>
                 </F>
-                <label className="border-border bg-surface flex min-h-12 items-center justify-between gap-3 rounded-md border px-3.5 py-3 text-base">
+                <label className="border-border bg-surface flex min-h-12 items-center justify-between gap-3 border px-3.5 py-3 text-base">
                   <span>
                     <span className="block font-semibold">Instant book only</span>
                     <span className="text-textMuted text-sm">

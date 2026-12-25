@@ -5,11 +5,8 @@ import { notFound } from "next/navigation";
 import { Gallery } from "@/components/features/Gallery";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { OfferWidget } from "@/components/features/OfferWidget";
-import { StatusBadge } from "@/components/common/States";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { Badge } from "@/components/ui/Badge";
-import { Container } from "@/components/ui/Container";
-import { ERA_LABEL } from "@/lib/format";
+import { BOOKING_STATUS, ERA_LABEL, placeName } from "@/lib/format";
 import { serverGet } from "@/lib/server-api";
 import type { SaleListing } from "@/lib/vrc";
 
@@ -52,57 +49,63 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
     ],
     ["Title", TITLE_LABEL[listing.title_status] ?? listing.title_status],
     ["VIN", listing.vin_masked || null],
-    ["Location", [listing.city, listing.state, listing.country].filter(Boolean).join(", ")],
   ];
 
   const pairs = (rowsIn: [string, string | number | null][]) => rowsIn.filter(([, v]) => v);
-  const sellerLine = [
-    listing.seller.verified ? "Identity verified" : null,
-    listing.seller.rating
-      ? `★ ${listing.seller.rating.toFixed(1)} (${listing.seller.review_count})`
-      : null,
-    listing.seller.member_since ? `Member since ${listing.seller.member_since}` : null,
+  const name = `${listing.year} ${listing.make} ${listing.model}`;
+  const seller = [
+    listing.seller.verified ? "identity verified" : null,
+    listing.seller.member_since ? `on VRC Rides since ${listing.seller.member_since}` : null,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
   return (
     <PublicLayout>
-      <Container className="pt-fl-m">
-        <nav aria-label="Breadcrumb" className="text-textMuted mb-4 text-sm">
-          <Link href="/buy" className="hover:text-text">
-            Cars for sale
-          </Link>
-          {listing.city ? (
-            <>
-              <span className="mx-2">/</span>
-              <Link href={`/buy?q=${encodeURIComponent(listing.city)}`} className="hover:text-text">
-                {listing.city}
-              </Link>
-            </>
-          ) : null}
-        </nav>
-        <div className="mb-fl-m flex items-start justify-between gap-4">
-          <div>
-            <h1 className="t-h1 text-balance">{listing.title}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Badge className="capitalize">{listing.era}</Badge>
-              {listing.status !== "active" ? <StatusBadge status={listing.status} /> : null}
-              {listing.seller.verified ? <Badge variant="success">Identity verified</Badge> : null}
-            </div>
-          </div>
-          <FavoriteButton listing={listing.id} />
-        </div>
-        <Gallery images={listing.images} title={listing.title} />
-      </Container>
-
-      <Container className="gap-fl-xl pb-section grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]">
+      <div className="px-gutter flex items-end justify-between gap-4 pb-[clamp(1.1rem,1.5vw,2rem)]">
         <div>
-          <dl className="py-fl-l grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6 gap-y-5">
+          <nav aria-label="Breadcrumb" className="text-textMuted text-sm">
+            <Link href="/buy" className="hover:text-text">
+              Buy a classic
+            </Link>
+            {listing.city ? (
+              <>
+                {" / "}
+                <Link
+                  href={`/buy?q=${encodeURIComponent(listing.city)}`}
+                  className="hover:text-text"
+                >
+                  {listing.city}
+                </Link>
+              </>
+            ) : null}
+          </nav>
+          <h1 className="t-h1">
+            {name}
+            {listing.trim ? <span className="text-textMuted"> {listing.trim}</span> : null}
+          </h1>
+          <p className="text-textMuted">
+            {placeName(listing.city, listing.state)}
+            {listing.status !== "active" ? (
+              <strong className="text-primary">
+                {" "}
+                {BOOKING_STATUS[listing.status]?.label ?? listing.status}
+              </strong>
+            ) : null}
+          </p>
+        </div>
+        <FavoriteButton listing={listing.id} />
+      </div>
+
+      <Gallery images={listing.images} title={listing.title} />
+
+      <div className="px-gutter grid items-start gap-[clamp(2rem,5vw,8rem)] pt-[clamp(1.8rem,2.6vw,4rem)] pb-[clamp(2.5rem,3.6vw,6rem)] lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28%)]">
+        <div>
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(8em,1fr))] gap-x-6 gap-y-5 pb-7">
             {pairs(facts).map(([k, v]) => (
               <div key={k}>
                 <dt className="text-textMuted text-sm">{k}</dt>
-                <dd className="mt-1 text-lg font-medium">{v}</dd>
+                <dd className="mt-[0.1em] text-lg font-semibold">{v}</dd>
               </div>
             ))}
           </dl>
@@ -114,29 +117,21 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
           ]
             .filter(([, text]) => text)
             .map(([label, text]) => (
-              <section key={label} className="border-border py-fl-l border-t">
-                <h2 className="t-h3 mb-fl-s">{label}</h2>
+              <section
+                key={label}
+                className="border-border border-t py-[clamp(1.4rem,1.8vw,2.6rem)]"
+              >
+                <h2 className="t-h3 mb-[0.5em]">{label}</h2>
                 <p className="measure whitespace-pre-line">{text}</p>
               </section>
             ))}
 
-          <section className="border-border py-fl-l border-t">
-            <h2 className="t-h3 mb-fl-s">The seller</h2>
-            <div className="flex items-center gap-4">
-              <span
-                aria-hidden
-                className="bg-text flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-semibold text-white"
-              >
-                {listing.seller.first_name.slice(0, 1)}
-              </span>
-              <div>
-                <p className="text-lg font-semibold">{listing.seller.first_name}</p>
-                {sellerLine ? <p className="text-textMuted text-sm">{sellerLine}</p> : null}
-              </div>
-            </div>
-            <p className="text-textMuted measure mt-4">
-              Contact details and the seller&apos;s documents (title, inspection) are shared after
-              your offer is accepted.
+          <section className="border-border border-t py-[clamp(1.4rem,1.8vw,2.6rem)]">
+            <h2 className="t-h3 mb-[0.5em]">The seller</h2>
+            <p className="measure">
+              <strong>{listing.seller.first_name}</strong>
+              {seller ? `, ${seller}` : ""}. Contact details and the seller&apos;s documents (title,
+              inspection) are shared after your offer is accepted.
             </p>
             {listing.vehicle ? (
               <Link href={`/vehicles/${listing.vehicle}`} className="link mt-3 inline-block">
@@ -145,10 +140,10 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
             ) : null}
           </section>
         </div>
-        <aside className="lg:pt-fl-l">
+        <aside className="lg:sticky lg:top-6">
           <OfferWidget listing={listing} />
         </aside>
-      </Container>
+      </div>
     </PublicLayout>
   );
 }

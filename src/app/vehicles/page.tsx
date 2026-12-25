@@ -4,7 +4,6 @@ import { SaveSearchButton } from "@/components/features/SaveSearchButton";
 import { SearchFilters } from "@/components/features/SearchFilters";
 import { SortSelect } from "@/components/features/SortSelect";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { serverGet, toQuery } from "@/lib/server-api";
 import { rows, type Paged, type Vehicle } from "@/lib/vrc";
@@ -55,24 +54,30 @@ export default async function VehiclesPage({
       : `${count} ${count === 1 ? "car" : "cars"} to rent`;
 
   return (
-    <PublicLayout>
-      <div className="border-border bg-bg/95 supports-[backdrop-filter]:bg-bg/85 top-header z-30 border-b backdrop-blur-md [@media(min-height:48rem)]:sticky">
-        <Container className="py-fl-s">
-          <SearchFilters mode="rent" params={params} />
-        </Container>
-      </div>
-      <Container className="pt-fl-l pb-section">
-        <div className="mb-fl-m flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h1 className="t-h2">{data === null ? "Search is unavailable right now" : heading}</h1>
-          {count ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <SaveSearchButton kind="rent" params={params} />
-              <SortSelect value={params.sort} />
-            </div>
-          ) : null}
-        </div>
+    <PublicLayout clearBadge={false}>
+      <SearchFilters
+        mode="rent"
+        params={params}
+        heading={
+          <>
+            <h1 className="t-h1">{data === null ? "Search is unavailable right now" : heading}</h1>
+            <p className="text-textMuted">
+              {place
+                ? `Within ${rest.radius_km || DEFAULT_RADIUS_KM} km`
+                : "United States and Canada"}
+            </p>
+          </>
+        }
+        sort={count ? <SortSelect value={params.sort} /> : null}
+      />
+      <div className="px-gutter pb-[clamp(2.5rem,3.6vw,6rem)]">
         {count ? (
-          <CarResults cars={cars} />
+          <>
+            <CarResults cars={cars} />
+            <div className="mt-fl-l">
+              <SaveSearchButton kind="rent" params={params} />
+            </div>
+          </>
         ) : (
           <EmptyState
             message={
@@ -85,7 +90,7 @@ export default async function VehiclesPage({
             action={{ label: data === null ? "Try again" : "Clear filters", href: "/vehicles" }}
           />
         )}
-      </Container>
+      </div>
     </PublicLayout>
   );
 }

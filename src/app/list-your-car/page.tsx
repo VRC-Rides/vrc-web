@@ -1,57 +1,36 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 
+import { PanelHero } from "@/components/layout/PanelHero";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { buttonClass } from "@/components/ui/Button";
-import { Container } from "@/components/ui/Container";
 import { ROUTES } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "List your classic car",
+  title: "Rent out your classic car",
   description:
-    "Rent out your vintage, classic or retro car on your dates and at your price, or list it for sale. US and Canada.",
+    "Rent your vintage, classic or retro car to licence-checked drivers, on your dates and at your price. US and Canada.",
 };
 
-const START = ROUTES.MY_CARS_NEW;
-
-const DECIDE = [
-  [
-    "Your price",
-    "Set a daily rate and, if you like, a different weekend rate. Change it whenever you want.",
-  ],
-  ["Your calendar", "Block the days you want the car for yourself. Only open dates can be booked."],
-  [
-    "Who drives it",
-    "Let licence-checked renters book instantly, or read each request and accept or decline within 24 hours.",
-  ],
-  [
-    "Your rules",
-    "Minimum renter age, daily distance, minimum trip length and the deposit held on the renter's card.",
-  ],
-] as const;
-
-const STEPS = [
-  ["Describe the car", "Year, make, model and what makes it special. About five minutes."],
-  ["Add photos", "Good light, the whole car, the interior and the details owners love."],
-  [
-    "Get verified",
-    "Upload your ID and proof of ownership. Add your insurance policy, or let renters bring their own proof.",
-  ],
-  [
-    "Set up payouts",
-    "Tell us where to send your money. Once that's done, your car appears in search.",
-  ],
-] as const;
+const PHOTO = {
+  src: "/images/photos/rent-out-toronado.webp",
+  alt: "A red 1966 Oldsmobile Toronado on a lawn, trees behind",
+  position: "50% 55%",
+};
 
 const FAQ = [
+  ["What does it cost?", "Listing your car is free. You can pause or remove it at any time."],
   [
-    "Do I need special insurance?",
-    "A booking needs valid insurance. Add your own policy on your car's page, or renters upload proof of their own cover before the trip.",
+    "What do I decide?",
+    "Your daily rate and weekend rate, the days the car is free, the minimum renter age, the daily distance, the minimum trip length and the deposit held on the renter's card.",
   ],
   [
     "Who can rent my car?",
-    "Renters add their driver's licence and are approved before their first trip. You set the minimum age, and you can choose to approve every request yourself.",
+    "Renters add their driver's licence and are approved before their first trip. You can let them book instantly, or accept or decline each request within 24 hours.",
+  ],
+  [
+    "Do I need special insurance?",
+    "A booking needs valid insurance. Add your own policy on your car's page, or renters upload proof of their own cover before the trip.",
   ],
   [
     "When do I get paid?",
@@ -59,7 +38,7 @@ const FAQ = [
   ],
   [
     "What if I need the car back?",
-    "Block dates on your calendar at any time. If you have to cancel a confirmed booking, the renter gets a full refund.",
+    "Block dates on your calendar at any time. If you cancel a confirmed booking, the renter gets a full refund.",
   ],
   [
     "Where do renters pick it up?",
@@ -67,114 +46,68 @@ const FAQ = [
   ],
 ] as const;
 
-export default function ListYourCarPage(): JSX.Element {
+export default function RentOutYourCarPage(): JSX.Element {
   return (
-    <PublicLayout>
-      <section className="border-border border-b">
-        <Container className="gap-fl-l py-fl-xl grid grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] items-center">
-          <div className="space-y-fl-s">
-            <h1 className="t-hero text-balance">Share your classic. Keep it yours.</h1>
-            <p className="text-textMuted t-lead measure">
-              Rent your car to licence-checked drivers on the dates you choose, at the price you
-              set. Or list it for sale and deal with buyers directly.
+    <PublicLayout clearBadge={false}>
+      <PanelHero photo={PHOTO} ratio="2.2 / 1" phoneRatio="2.2 / 1" priority>
+        <h1 className="t-hero">Rent out your classic.</h1>
+        <p className="mt-[0.95em] max-w-[40ch] text-[length:calc(var(--step-0)*1.1)] text-balance">
+          Rent it to licence-checked drivers on the dates you choose, at the price you set.
+        </p>
+        <Link
+          href={ROUTES.MY_CARS_NEW}
+          className={buttonClass(
+            "primary",
+            "md",
+            "text-panel mt-[1.4em] bg-white hover:bg-white/90",
+          )}
+        >
+          Start your listing
+        </Link>
+      </PanelHero>
+
+      <section className="px-gutter section-y">
+        <h2 className="t-h2 mb-[0.9em]">How renting out works</h2>
+        <ol className="steps">
+          <li>
+            <h3>List your car</h3>
+            <p>
+              Add photos, details and your price. We check your identity and ownership before it
+              goes live.
             </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link href={START} className={buttonClass("primary", "lg")}>
-                Start your listing
-              </Link>
-              <Link href={ROUTES.SELLING_NEW} className={buttonClass("secondary", "lg")}>
-                Sell it instead
-              </Link>
-            </div>
-            <p className="text-textMuted text-sm">
-              Listing is free. You can pause or remove your car at any time.
-            </p>
-          </div>
-          <div className="relative aspect-[3/2] overflow-hidden rounded-2xl">
-            <Image
-              src="/images/photos/home-owners.webp"
-              alt="A black 1966 Ford Thunderbird"
-              fill
-              priority
-              sizes="(max-width: 64rem) 100vw, 50vw"
-              className="object-cover"
-            />
-          </div>
-        </Container>
+          </li>
+          <li>
+            <h3>Set up payouts</h3>
+            <p>Tell us where to send your money. Then your car appears in search.</p>
+          </li>
+          <li>
+            <h3>Hand over the keys</h3>
+            <p>Meet the renter at pickup. Your payout is sent 24 hours after the trip ends.</p>
+          </li>
+        </ol>
       </section>
 
-      <section className="section-y">
-        <Container>
-          <h2 className="t-h2 max-w-measure">It&rsquo;s your car. The terms are yours too.</h2>
-          <div className="mt-fl-l gap-x-fl-l gap-y-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
-            {DECIDE.map(([t, d]) => (
-              <div key={t} className="border-accent border-t-2 pt-4">
-                <p className="t-h3">{t}</p>
-                <p className="text-textMuted mt-2">{d}</p>
-              </div>
-            ))}
-          </div>
-        </Container>
+      <section className="bg-muted px-gutter section-y grid gap-[clamp(1.5rem,4vw,6rem)] min-[56rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <h2 className="t-h2">Good to know</h2>
+        <div className="faq">
+          {FAQ.map(([q, a]) => (
+            <details key={q} open>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
       </section>
 
-      <section className="bg-muted section-y">
-        <Container className="gap-fl-xl grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
-          <div className="space-y-fl-s">
-            <h2 className="t-h2">Four steps from garage to listing.</h2>
-            <p className="text-textMuted measure">
-              Save your progress at any step and finish later. Your car goes live as soon as every
-              step is done.
-            </p>
-            <Link href={START} className={buttonClass("primary", "lg")}>
-              Start your listing
-            </Link>
-          </div>
-          <ol>
-            {STEPS.map(([t, d], i) => (
-              <li
-                key={t}
-                className="border-border grid grid-cols-[3rem_1fr] gap-4 border-b py-5 first:pt-0 last:border-0"
-              >
-                <span className="text-accent t-h2 price leading-none">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <div>
-                  <p className="t-card">{t}</p>
-                  <p className="text-textMuted mt-1">{d}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Container>
-      </section>
-
-      <section className="section-y">
-        <Container className="gap-fl-xl grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
-          <div className="space-y-fl-s">
-            <h2 className="t-h2">Find its next keeper.</h2>
-            <p className="text-textMuted measure">
-              List your car for sale with photos and an asking price. Buyers make offers, you
-              accept, counter or decline, and once you agree you both see each other&rsquo;s contact
-              details. The sale itself happens between you: no money passes through VRC Rides.
-            </p>
-            <Link href={ROUTES.SELLING_NEW} className={buttonClass("secondary", "lg")}>
-              List a car for sale
-            </Link>
-          </div>
-          <div>
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="group border-border border-b py-4">
-                <summary className="t-card flex min-h-11 cursor-pointer list-none items-center justify-between gap-4">
-                  {q}
-                  <span className="text-textMuted text-2xl transition-transform group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <p className="text-textMuted measure mt-2">{a}</p>
-              </details>
-            ))}
-          </div>
-        </Container>
+      <section className="px-gutter section-y">
+        <h2 className="t-h2">Want to sell it instead?</h2>
+        <p className="text-textMuted mt-[0.5em] max-w-[52ch]">
+          List it for sale for free, take offers and agree the sale directly with the buyer. A car
+          can be for rent and for sale at the same time.
+        </p>
+        <Link href={ROUTES.SELL_YOUR_CAR} className="link mt-[1em] inline-block">
+          How selling works
+        </Link>
       </section>
     </PublicLayout>
   );

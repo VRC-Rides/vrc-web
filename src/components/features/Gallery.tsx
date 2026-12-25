@@ -4,13 +4,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CarPhoto, imageSrc } from "@/components/features/Cards";
+import { buttonClass } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import type { VehicleImage } from "@/lib/vrc";
 
 type Img = VehicleImage | { id: number; url: string };
 
 /**
- * Listing photos. Desktop: one large photo with up to four beside it. Phone: swipe, with a counter.
+ * Listing photos, edge to edge. Computer: one large photo with two beside it. Phone: swipe, with a counter.
  * Any photo opens a full-screen viewer (arrow keys, Escape, swipe).
  */
 export function Gallery({ images, title }: { images: Img[]; title: string }): JSX.Element {
@@ -39,7 +40,7 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
   return (
     <>
       {/* Phone and small tablets: swipe */}
-      <div className="-mx-gutter relative md:hidden">
+      <div className="relative md:hidden">
         <div
           ref={rail}
           onScroll={onScroll}
@@ -66,24 +67,24 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
           ))}
         </div>
         {srcs.length > 1 ? (
-          <span className="bg-ink/70 absolute right-4 bottom-3 rounded-full px-2.5 py-1 text-xs font-semibold text-white">
+          <span className="text-text absolute right-4 bottom-3 rounded-md bg-white px-2.5 py-1 text-sm font-semibold">
             {slide + 1} / {srcs.length}
           </span>
         ) : null}
       </div>
 
-      {/* Desktop: the main photo keeps its own shape (within 1.25:1 to 2.2:1), so the whole car shows;
-          up to four more photos fill the column beside it at the same height. */}
+      {/* Computer: edge to edge. The main photo keeps its own shape (within 1.25:1 to 2.2:1),
+          so the whole car shows; two more photos are stacked beside it at the same height. */}
       <div
-        className="hidden gap-2 overflow-hidden rounded-2xl md:grid"
+        className="hidden gap-[clamp(0.3rem,0.4vw,0.6rem)] bg-white md:grid"
         style={{
-          gridTemplateColumns: side.length ? "minmax(0,3fr) minmax(0,2fr)" : "minmax(0,1fr)",
+          gridTemplateColumns: side.length ? "minmax(0,1.62fr) minmax(0,1fr)" : "minmax(0,1fr)",
         }}
       >
         <button
           type="button"
           onClick={() => setOpen(0)}
-          className={cn("group relative w-full overflow-hidden", !side.length && "mx-auto")}
+          className={cn("relative block w-full overflow-hidden", !side.length && "mx-auto")}
           style={{
             aspectRatio: ratio,
             maxWidth: side.length ? undefined : `min(100%, calc(75svh * ${ratio}))`,
@@ -95,21 +96,19 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
             onLoad={(e) => measure(e.currentTarget)}
             src={srcs[0]}
             alt={`${title}, photo 1`}
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+            className="absolute inset-0 h-full w-full object-cover"
           />
         </button>
         {side.length ? (
-          <div className="grid min-h-0 grid-cols-2 grid-rows-2 gap-2">
-            {side.map((src, i) => (
+          <div className="relative grid min-h-0 grid-rows-2 gap-[inherit]">
+            {side.slice(0, 2).map((src, i) => (
               <button
                 key={src}
                 type="button"
                 onClick={() => setOpen(i + 1)}
                 className={cn(
-                  "group relative min-h-0 overflow-hidden",
-                  side.length === 1 && "col-span-2 row-span-2",
-                  side.length === 2 && "col-span-2",
-                  side.length === 3 && i === 2 && "col-span-2",
+                  "relative min-h-0 overflow-hidden",
+                  side.length === 1 && "row-span-2",
                 )}
                 aria-label={`Open photo ${i + 2} of ${srcs.length}`}
               >
@@ -117,15 +116,21 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
                   src={src}
                   alt={`${title}, photo ${i + 2}`}
                   loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  className="absolute inset-0 h-full w-full object-cover"
                 />
-                {i === side.length - 1 ? (
-                  <span className="bg-surface/95 text-text absolute right-3 bottom-3 rounded-lg px-3 py-1.5 text-xs font-semibold shadow">
-                    View all {srcs.length} photos
-                  </span>
-                ) : null}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setOpen(0)}
+              className={buttonClass(
+                "secondary",
+                "md",
+                "absolute right-4 bottom-4 border-0 bg-white hover:bg-white",
+              )}
+            >
+              View all {srcs.length} photos
+            </button>
           </div>
         ) : null}
       </div>
@@ -200,7 +205,7 @@ function Lightbox({
         <img
           src={srcs[i]}
           alt={`${title}, photo ${i + 1}`}
-          className="max-h-full max-w-full rounded-md object-contain"
+          className="max-h-full max-w-full object-contain"
         />
         {srcs.length > 1 ? (
           <>
@@ -208,7 +213,7 @@ function Lightbox({
               type="button"
               onClick={() => go(-1)}
               aria-label="Previous photo"
-              className="absolute left-3 hidden h-12 w-12 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20 sm:flex"
+              className="absolute left-3 hidden h-12 w-12 items-center justify-center rounded-md bg-white/10 text-2xl text-white hover:bg-white/20 sm:flex"
             >
               ‹
             </button>
@@ -216,7 +221,7 @@ function Lightbox({
               type="button"
               onClick={() => go(1)}
               aria-label="Next photo"
-              className="absolute right-3 hidden h-12 w-12 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20 sm:flex"
+              className="absolute right-3 hidden h-12 w-12 items-center justify-center rounded-md bg-white/10 text-2xl text-white hover:bg-white/20 sm:flex"
             >
               ›
             </button>

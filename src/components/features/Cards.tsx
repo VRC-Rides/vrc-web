@@ -1,8 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- photos come from the API's media host */
 import Link from "next/link";
 
-import { StatusBadge } from "@/components/common/States";
-import { money } from "@/lib/format";
+import { BOOKING_STATUS, money, placeName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SaleListing, Vehicle, VehicleImage } from "@/lib/vrc";
 
@@ -24,7 +23,7 @@ export function CarPhoto({
   src,
   alt,
   className,
-  sizes = "aspect-[4/3]",
+  sizes = "aspect-[3/2]",
   eager = false,
 }: {
   src: string | null;
@@ -34,16 +33,16 @@ export function CarPhoto({
   eager?: boolean;
 }): JSX.Element {
   return (
-    <div className={cn("bg-muted relative overflow-hidden rounded-xl", sizes, className)}>
+    <div className={cn("bg-muted relative overflow-hidden rounded-md", sizes, className)}>
       {src ? (
         <img
           src={src}
           alt={alt}
           loading={eager ? "eager" : "lazy"}
-          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          className="h-full w-full object-cover"
         />
       ) : (
-        <div className="text-textMuted flex h-full w-full items-center justify-center p-6 text-center text-base">
+        <div className="text-textMuted flex h-full w-full items-center justify-center p-6 text-center">
           Photos coming soon
         </div>
       )}
@@ -51,11 +50,29 @@ export function CarPhoto({
   );
 }
 
-function Bolt(): JSX.Element {
+/** Name and price on one line, the place below: the same for every car card. */
+function CardText({
+  name,
+  price,
+  per,
+  children,
+}: {
+  name: string;
+  price: string;
+  per?: string;
+  children: React.ReactNode;
+}): JSX.Element {
   return (
-    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor" aria-hidden>
-      <path d="M9.3 1 3 9h4.2L6.6 15 13 7H8.8z" />
-    </svg>
+    <>
+      <div className="mt-[0.8em] flex items-baseline justify-between gap-4">
+        <h3 className="t-card group-hover:text-primary transition-colors">{name}</h3>
+        <span className="price text-lg font-semibold whitespace-nowrap">
+          {price}
+          {per ? <span className="text-textMuted font-normal"> {per}</span> : null}
+        </span>
+      </div>
+      {children}
+    </>
   );
 }
 
@@ -69,70 +86,36 @@ export function CarCard({
   href?: string;
 }): JSX.Element {
   const title = `${car.year} ${car.make} ${car.model}`;
-  const weekend =
-    car.weekend_rate && car.weekend_rate !== car.daily_rate
-      ? money(car.weekend_rate, car.currency)
-      : null;
+  const away =
+    typeof car.distance_km === "number" ? `, ${Math.round(car.distance_km)} km away` : "";
   return (
-    <Link
-      href={href ?? `/vehicles/${car.id}`}
-      className="group cq block rounded-xl focus-visible:outline-offset-4"
-    >
+    <Link href={href ?? `/vehicles/${car.id}`} className="group block">
       <CarPhoto src={photoUrl(car.images)} alt={title} eager={eager} />
-      <div className="mt-3 space-y-0.5">
-        <h3 className="t-card text-text group-hover:text-primary transition-colors">
-          {title}
-          {car.trim ? <span className="text-textMuted font-normal"> {car.trim}</span> : null}
-        </h3>
-        <p className="text-textMuted text-sm">
-          {car.city}, {car.state}
-          {typeof car.distance_km === "number" ? ` · ${Math.round(car.distance_km)} km away` : ""}
+      <CardText name={title} price={money(car.daily_rate, car.currency)} per="a day">
+        <p className="text-textMuted">
+          {placeName(car.city, car.state)}
+          {away}
         </p>
-        <p className="price flex flex-wrap items-baseline gap-x-2 pt-1 text-base">
-          <span>
-            <span className="font-semibold">{money(car.daily_rate, car.currency)}</span>
-            <span className="text-textMuted"> / day</span>
-          </span>
-          {weekend ? <span className="text-textMuted text-sm">Weekends {weekend}</span> : null}
-        </p>
-        {car.instant_book || car.for_sale_listing_id ? (
-          <p className="flex flex-wrap gap-x-3 pt-1 text-sm">
-            {car.instant_book ? (
-              <span className="text-primary inline-flex items-center gap-1 font-semibold">
-                <Bolt /> Instant book
-              </span>
-            ) : null}
-            {car.for_sale_listing_id ? <span className="text-textMuted">Also for sale</span> : null}
-          </p>
-        ) : null}
-      </div>
+      </CardText>
     </Link>
   );
 }
 
 export function ListingCard({ listing }: { listing: SaleListing }): JSX.Element {
-  const place = [listing.city, listing.state].filter(Boolean).join(", ");
   return (
-    <Link href={`/buy/${listing.id}`} className="group cq block rounded-xl">
+    <Link href={`/buy/${listing.id}`} className="group block">
       <CarPhoto src={photoUrl(listing.images)} alt={listing.title} />
-      <div className="mt-3 space-y-0.5">
-        <h3 className="t-card text-text group-hover:text-primary transition-colors">
-          {listing.title}
-        </h3>
-        <p className="text-textMuted text-sm">
-          {place}
-          {listing.mileage
-            ? ` · ${listing.mileage.toLocaleString("en-US")} ${listing.distance_unit}`
-            : ""}
-        </p>
-        <p className="price flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-base">
-          <span className="font-semibold">{money(listing.asking_price, listing.currency)}</span>
-          {listing.negotiable ? (
-            <span className="text-textMuted text-sm">Open to offers</span>
-          ) : null}
-          {listing.status !== "active" ? <StatusBadge status={listing.status} /> : null}
-        </p>
-      </div>
+      <CardText
+        name={`${listing.year} ${listing.make} ${listing.model}`}
+        price={money(listing.asking_price, listing.currency)}
+      >
+        <p className="text-textMuted">{placeName(listing.city, listing.state)}</p>
+        {listing.status !== "active" ? (
+          <p className="text-primary font-semibold">
+            {BOOKING_STATUS[listing.status]?.label ?? listing.status}
+          </p>
+        ) : null}
+      </CardText>
     </Link>
   );
 }

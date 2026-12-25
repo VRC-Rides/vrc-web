@@ -1,4 +1,4 @@
-import { Archivo } from "next/font/google";
+import localFont from "next/font/local";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -8,11 +8,19 @@ import { AppProviders } from "@/providers/AppProviders";
 
 import "./globals.css";
 
-// One family for the whole site: Archivo at normal width (SIL Open Font License).
-const archivo = Archivo({
-  subsets: ["latin"],
+// Two self-hosted families (both SIL Open Font License, see PHOTO_CREDITS.md): Archivo for text,
+// Besley for headings. Variable fonts, Latin subset.
+const archivo = localFont({
+  src: "./fonts/archivo-latin-wght-normal.woff2",
+  weight: "100 900",
   display: "swap",
   variable: "--font-sans",
+});
+const besley = localFont({
+  src: "./fonts/besley-latin-wght-normal.woff2",
+  weight: "400 900",
+  display: "swap",
+  variable: "--font-serif",
 });
 
 export const metadata: Metadata = {
@@ -36,7 +44,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   return (
-    <html lang="en" suppressHydrationWarning className={archivo.variable}>
+    <html lang="en" suppressHydrationWarning className={`${archivo.variable} ${besley.variable}`}>
       <body className="font-sans antialiased">
         <AppProviders>
           <TestBanner />

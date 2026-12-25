@@ -9,7 +9,7 @@ import { PriceLines } from "@/components/features/PriceLines";
 import { Button } from "@/components/ui/Button";
 import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { bookingHref, ROUTES } from "@/lib/constants";
-import { addDays, money, POLICY_TEXT } from "@/lib/format";
+import { addDays, money, POLICY_REFUND, POLICY_TEXT } from "@/lib/format";
 import { bookings, cars, errorMessage, type BusyRange, type Quote, type Vehicle } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
 
@@ -73,24 +73,28 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
     }
   }
 
+  const deposit = Number(car.security_deposit)
+    ? `${money(car.security_deposit, car.currency)} held on your card, not charged unless there is damage.`
+    : null;
+
   return (
-    <div className="bg-surface border-border shadow-panel p-fl-m space-y-5 rounded-2xl border lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
-      <div>
-        <p className="price">
-          <span className="text-3xl font-bold">{money(car.daily_rate, car.currency)}</span>
-          <span className="text-textMuted"> / day</span>
+    <div className="border-border border border-t-[0.35rem] border-t-[hsl(var(--panel))] bg-white p-[clamp(1.2rem,1.6vw,2.2rem)]">
+      <p className="price">
+        <span className="font-serif text-[length:var(--step-3)] leading-[1.1] font-medium">
+          {money(car.daily_rate, car.currency)}
+        </span>
+        <span className="text-textMuted"> a day</span>
+      </p>
+      {car.weekend_rate && car.weekend_rate !== car.daily_rate ? (
+        <p className="price text-textMuted mt-[0.2em]">
+          {money(car.weekend_rate, car.currency)} on Saturdays and Sundays
         </p>
-        {car.weekend_rate ? (
-          <p className="price text-textMuted mt-1 text-sm">
-            Saturdays and Sundays {money(car.weekend_rate, car.currency)} / day
-          </p>
-        ) : null}
-      </div>
-      <div className="space-y-1.5">
-        <p className="text-text text-sm font-semibold">Pickup and return</p>
+      ) : null}
+      <div className="border-border border-b py-[0.9rem]">
         <DateRangePicker
           id="book-dates"
-          label="Pickup and return dates"
+          variant="bare"
+          label="Pickup and return"
           start={start}
           end={end}
           min={today}
@@ -100,108 +104,118 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
           }}
           isUnavailable={(iso) => busy.some((b) => iso >= b.start_date && iso <= b.end_date)}
         />
+        <p className="text-textMuted mt-1 text-sm">
+          At 10:00 local time ({car.timezone.replace("_", " ")}). Minimum {car.min_days} day
+          {car.min_days === 1 ? "" : "s"}.
+        </p>
       </div>
-      <p className="text-textMuted text-sm">
-        Pickup and return at 10:00 local time ({car.timezone.replace("_", " ")}). Minimum{" "}
-        {car.min_days} day
-        {car.min_days === 1 ? "" : "s"}.
-      </p>
       {car.addons.length ? (
-        <Select label="Add-on (optional)" value={addon} onChange={(e) => setAddon(e.target.value)}>
-          <option value="">None</option>
-          {car.addons.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name} (+{money(a.base_price, car.currency)})
-            </option>
-          ))}
-        </Select>
+        <div className="border-border border-b py-[0.9rem]">
+          <Select
+            label="Add-on (optional)"
+            value={addon}
+            onChange={(e) => setAddon(e.target.value)}
+          >
+            <option value="">None</option>
+            {car.addons.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} (+{money(a.base_price, car.currency)})
+              </option>
+            ))}
+          </Select>
+        </div>
       ) : null}
       {clash ? (
-        <p role="alert" className="text-danger text-sm">
+        <p role="alert" className="text-danger mt-3">
           The car is not available on some of those dates.
         </p>
       ) : null}
       {quote ? (
-        <PriceLines
-          currency={quote.currency}
-          lines={[
-            ...(quote.weekday_days
-              ? [
-                  {
-                    label: `${money(quote.daily_rate, quote.currency)} × ${quote.weekday_days} weekday${quote.weekday_days === 1 ? "" : "s"}`,
-                    amount: Number(quote.daily_rate) * quote.weekday_days,
-                  },
-                ]
-              : []),
-            ...(quote.weekend_days
-              ? [
-                  {
-                    label: `${money(quote.weekend_rate ?? quote.daily_rate, quote.currency)} × ${quote.weekend_days} weekend day${quote.weekend_days === 1 ? "" : "s"}`,
-                    amount: Number(quote.weekend_rate ?? quote.daily_rate) * quote.weekend_days,
-                  },
-                ]
-              : []),
-            ...(Number(quote.addon_amount)
-              ? [{ label: "Add-on", amount: quote.addon_amount }]
-              : []),
-            ...(Number(quote.service_fee)
-              ? [{ label: "Service fee", amount: quote.service_fee }]
-              : []),
-            ...(Number(quote.tax)
-              ? [{ label: `Tax (${quote.tax_percent}%)`, amount: quote.tax }]
-              : []),
-            { label: "Total", amount: quote.total, strong: true },
-            ...(Number(quote.deposit)
-              ? [
-                  {
-                    label: "Refundable deposit hold (not charged)",
-                    amount: quote.deposit,
-                    muted: true,
-                  },
-                ]
-              : []),
-          ]}
-        />
-      ) : null}
+        <div className="py-[1.1rem]">
+          <PriceLines
+            currency={quote.currency}
+            lines={[
+              ...(quote.weekday_days
+                ? [
+                    {
+                      label: `${money(quote.daily_rate, quote.currency)} × ${quote.weekday_days} ${quote.weekday_days === 1 ? "weekday" : "weekdays"}`,
+                      amount: Number(quote.daily_rate) * quote.weekday_days,
+                    },
+                  ]
+                : []),
+              ...(quote.weekend_days
+                ? [
+                    {
+                      label: `${money(quote.weekend_rate ?? quote.daily_rate, quote.currency)} × ${quote.weekend_days} weekend ${quote.weekend_days === 1 ? "day" : "days"}`,
+                      amount: Number(quote.weekend_rate ?? quote.daily_rate) * quote.weekend_days,
+                    },
+                  ]
+                : []),
+              ...(Number(quote.addon_amount)
+                ? [{ label: "Add-on", amount: quote.addon_amount }]
+                : []),
+              ...(Number(quote.service_fee)
+                ? [{ label: "Service fee", amount: quote.service_fee }]
+                : []),
+              ...(Number(quote.tax)
+                ? [{ label: `Tax (${quote.tax_percent}%)`, amount: quote.tax }]
+                : []),
+              { label: "Total", amount: quote.total, strong: true },
+              ...(Number(quote.deposit)
+                ? [{ label: "Deposit, held not charged", amount: quote.deposit, muted: true }]
+                : []),
+            ]}
+          />
+        </div>
+      ) : deposit ? (
+        <p className="py-[1.1rem]">Deposit: {deposit}</p>
+      ) : (
+        <div className="py-2" />
+      )}
       {!car.instant_book && quote ? (
-        <TextArea
-          label="Message to the owner (optional)"
-          value={message}
-          maxLength={1000}
-          onChange={(e) => setMessage(e.target.value)}
-        />
+        <div className="mb-4">
+          <TextArea
+            label="Message to the owner (optional)"
+            value={message}
+            maxLength={1000}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+        </div>
       ) : null}
       {error ? (
-        <p role="alert" className="text-danger text-sm">
+        <p role="alert" className="text-danger mb-3">
           {error}
         </p>
       ) : null}
-      <div className="bg-muted space-y-1 rounded-xl p-4 text-sm">
-        <p className="font-semibold">Before you book</p>
-        <p className="text-textMuted">
-          {car.instant_book
-            ? "You'll pay right away to confirm."
-            : "The owner has 24 hours to accept. You pay only after they accept."}
-        </p>
-        {Number(car.security_deposit) ? (
-          <p className="text-textMuted">
-            Deposit: {money(car.security_deposit, car.currency)} held on your card, released after
-            the trip unless there is damage.
-          </p>
-        ) : null}
-        <p className="text-textMuted">Refunds: {POLICY_TEXT[car.cancellation_policy]}</p>
-      </div>
-      <Button
-        className="w-full"
-        size="lg"
-        disabled={!quote || clash}
-        loading={busyState}
-        onClick={book}
-      >
-        {car.instant_book ? "Book now" : "Request to book"}
-      </Button>
+      {start && end ? (
+        <Button
+          className="w-full"
+          size="lg"
+          disabled={!quote || clash}
+          loading={busyState}
+          onClick={book}
+        >
+          {car.instant_book ? "Book this car" : "Request to book"}
+        </Button>
+      ) : (
+        <Button
+          className="w-full"
+          size="lg"
+          onClick={() => document.getElementById("book-dates")?.click()}
+        >
+          Choose dates
+        </Button>
+      )}
+      <p className="mt-[0.9em]">
+        {POLICY_REFUND[car.cancellation_policy] ?? POLICY_TEXT[car.cancellation_policy]}
+      </p>
+      <p className="text-textMuted mt-[0.6em]">
+        {car.instant_book
+          ? "You pay when you book."
+          : "The owner has 24 hours to accept. You pay only after they accept."}
+      </p>
       {car.for_sale_listing_id ? (
-        <Link href={`/buy/${car.for_sale_listing_id}`} className="link block text-sm">
+        <Link href={`/buy/${car.for_sale_listing_id}`} className="link mt-[0.9em] inline-block">
           This car is also for sale
         </Link>
       ) : null}

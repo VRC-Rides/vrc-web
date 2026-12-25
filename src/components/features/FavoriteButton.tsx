@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { ROUTES } from "@/lib/constants";
+
 import { rows, saved, type Favorite } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
 
@@ -30,7 +32,17 @@ export function FavoriteButton({
       .catch(() => undefined);
   }, [user, vehicle, listing]);
 
-  if (!user) return null;
+  if (!user) {
+    const back = vehicle ? `/vehicles/${vehicle}` : `/buy/${listing}`;
+    return (
+      <Link
+        href={`${ROUTES.LOGIN}?next=${encodeURIComponent(back)}`}
+        className="text-textMuted hover:text-text underline underline-offset-[0.25em]"
+      >
+        Save
+      </Link>
+    );
+  }
   async function toggle(): Promise<void> {
     if (fav) {
       await saved.removeFavorite(fav.id);
@@ -41,8 +53,13 @@ export function FavoriteButton({
     }
   }
   return (
-    <Button variant="secondary" size="sm" onClick={toggle} aria-pressed={!!fav}>
-      {fav ? "♥ Saved" : "♡ Save"}
-    </Button>
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={!!fav}
+      className="text-textMuted hover:text-text underline underline-offset-[0.25em]"
+    >
+      {fav ? "Saved" : "Save"}
+    </button>
   );
 }

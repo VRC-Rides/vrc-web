@@ -27,7 +27,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   const loginHref = `${ROUTES.LOGIN}?next=/buy/${listing.id}`;
   if (listing.is_seller) {
     return (
-      <Card>
+      <Card className="border-border space-y-fl-s border border-t-[0.35rem] border-t-[hsl(var(--panel))] bg-white p-[clamp(1.2rem,1.6vw,2.2rem)]">
         <p className="mb-3">This is your listing.</p>
         <Link
           href={`/dashboard/selling/${listing.id}`}
@@ -45,7 +45,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
     setError(null);
     try {
       await market.makeOffer(listing.id, amount, message);
-      setDone("Offer sent. The seller has 72 hours to respond; you'll get an email.");
+      setDone("Offer sent. The seller has 72 hours to respond. We'll email you.");
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -67,12 +67,12 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   }
 
   return (
-    <Card className="space-y-fl-s shadow-panel p-fl-m rounded-2xl lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
+    <Card className="border-border space-y-fl-s border border-t-[0.35rem] border-t-[hsl(var(--panel))] bg-white p-[clamp(1.2rem,1.6vw,2.2rem)]">
       <p>
-        <span className="price text-3xl font-semibold">
+        <span className="price font-serif text-[length:var(--step-3)] leading-[1.1] font-medium">
           {money(listing.asking_price, listing.currency)}
         </span>
-        <span className="text-textMuted block text-sm">
+        <span className="text-textMuted mt-[0.2em] block">
           {listing.negotiable ? "Open to offers" : "Fixed price"}
         </span>
       </p>
@@ -134,7 +134,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
           {error}
         </p>
       ) : null}
-      <p className="text-textMuted text-sm">{listing.sale_note}</p>
+      <p>{listing.sale_note}</p>
     </Card>
   );
 }
