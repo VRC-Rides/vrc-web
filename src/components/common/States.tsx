@@ -141,7 +141,7 @@ export function Notice({
   const cls = {
     info: "border-border bg-muted",
     success: "border-success/30 bg-success/5",
-    warning: "border-warning/30 bg-warning/5",
+    warning: "border-border border-l-primary bg-white border-l-[0.25rem]",
   }[tone];
   return <div className={cn("p-fl-s rounded-md border", cls)}>{children}</div>;
 }
