@@ -1,57 +1,103 @@
-# Frontend — Design System
+# Design system
 
-This app uses a **light-first, token-friendly** styling approach with Tailwind CSS and a small set of reusable components.
+VRC Rides should feel like a premium, trustworthy marketplace for vintage, classic and retro
+cars. **The car is the hero; the design stays quiet.** Photos carry the page; type, colour and
+chrome stay calm and consistent.
+
+Source of truth: `src/app/globals.css` (tokens and a few classes) and `tailwind.config.ts`
+(maps Tailwind onto the tokens). Shared components live in `src/components/ui`,
+`src/components/common` and `src/components/layout`.
 
 ## Principles
 
-1. **Consistency** — Prefer `src/components/ui/*` over one-off styled elements.
-2. **Accessibility** — Visible focus rings, semantic headings, labels on form controls.
-3. **Theme** — Light/dark via `ThemeProvider` + `ThemeToggle`; avoid hard-coded colors where semantic tokens exist.
-4. **Responsive** — Mobile-first grids and stacked layouts in dashboards and marketing pages.
+1. **Fluid, not fixed.** Type, spacing, gutters and page width come from `clamp()` + `rem`
+   tokens. No sizes set per device; no `text-[…]` one-offs; no fixed widths such as
+   `max-w-7xl` or `w-[380px]`. Layouts adapt to the space they sit in with auto-fit grids
+   (`.grid-cards`) and container queries (`@container`, `.cq`).
+2. **Readable at any zoom.** Body text is never below the browser default (16px); small labels
+   are only slightly smaller (14-15px); nothing is below 13px. Everything works at 200% zoom.
+3. **True, not decorative.** No invented reviews, ratings, counts, partner logos, press quotes
+   or insurance claims. Show only what the system knows (e.g. "Owner identity verified" when
+   `owner.approved`).
+4. **One of everything.** One button set, one input style, one card, one set of corners and
+   shadows, one icon style.
 
-## Layout primitives
+## Colour
 
-| Component         | Path                                    | Role                               |
-| ----------------- | --------------------------------------- | ---------------------------------- |
-| `SiteHeader`      | `components/layout/SiteHeader.tsx`      | Global nav, auth links             |
-| `SiteFooter`      | `components/layout/SiteFooter.tsx`      | Footer links                       |
-| `DashboardLayout` | `components/layout/DashboardLayout.tsx` | Sidebar, role-based nav, user chip |
-| `Container`       | `components/layout/Container.tsx`       | Max-width content wrapper          |
+| Token                    | Use                                                   |
+| ------------------------ | ----------------------------------------------------- |
+| `bg` / `surface` (white) | Pages, cards                                          |
+| `muted` (light grey)     | Alternate sections, panels, hover fills               |
+| `border`                 | Hairlines, card borders, inputs                       |
+| `text` (near-black)      | Headings and body                                     |
+| `textMuted`              | Secondary text (8:1 on white; never lighter for copy) |
+| `primary` (oxblood)      | Main buttons, links, focus rings, selected states     |
+| `accent` (gold)          | Tiny details only; never fills or text blocks         |
+| `success/warning/danger` | Status text and tinted badges/notices                 |
+| `ink`                    | The dark "list your car" panel and photo scrims       |
 
-## UI kit (`src/components/ui`)
+No cream, yellow or tinted page backgrounds. A dark palette exists for dashboard users who
+choose it; public pages always use the light palette (`.theme-light`).
 
-Typical building blocks include:
+## Type
 
-- **`Button`** — variants (`primary`, `secondary`, `ghost`, `danger`), sizes, `asChild` pattern where applicable.
-- **`Card`**, **`Badge`**, **`Input`**, **`Select`**, **`Textarea`** — forms and listings.
-- **`Typography`** — Title, subtitle, body, caption, kicker for consistent type scale.
-- **`ThemeToggle`** — Sun/moon control wired to `ThemeProvider`.
+One family: **Archivo** (SIL Open Font License), normal width, loaded once in
+`src/app/layout.tsx` as `--font-sans`.
 
-When adding a new pattern used in **3+ places**, promote it into `ui/` with a clear prop API.
+| Class / utility       | Size (fluid) | Use                        |
+| --------------------- | ------------ | -------------------------- |
+| `.t-hero`             | 36 → 62px    | Home headline only         |
+| `.t-h1` / `text-4xl`  | 30 → 44px    | Page titles                |
+| `.t-h2` / `text-3xl`  | 26 → 34px    | Section titles             |
+| `.t-h3` / `text-2xl`  | 21 → 24px    | Sub-sections, panel titles |
+| `.t-card` / `text-lg` | 18 → 20px    | Card titles, lead text     |
+| `text-base`           | 16 → 17px    | Body                       |
+| `text-sm`             | 14 → 15px    | Labels, meta               |
+| `text-xs`             | 13 → 14px    | Badges and fine print only |
 
-## Color & dark mode
+Headings are semi-bold to bold (600-700) with slight negative tracking. Reading text is
+regular. Prices use tabular numbers (`.price` or `tabular-nums`). Labels are sentence case,
+not spaced-out capitals; use few labels above headings.
 
-- Global styles in **`src/app/globals.css`** define CSS variables (e.g. `--background`, `--foreground`) consumed by Tailwind `@theme`.
-- **`ThemeProvider`** (`src/providers/ThemeProvider.tsx`) applies `class="dark"` on `<html>` and persists preference in `localStorage`.
-- **Hydration:** initial render uses a deterministic default; client sync runs after mount to avoid SSR/client HTML mismatches.
+## Space and layout
 
-## Spacing & radius
+- `Container` (`.page-wrap`): fluid gutters (`--gutter`, 16 → 56px) and a maximum width that
+  keeps growing on big monitors (`--page-max`, up to 1856px). Long text stays at
+  `max-w-measure` (68ch).
+- Spacing utilities: `p-fl-s`, `gap-fl-m`, `mt-fl-l`, `py-section`… (tokens `--space-*`).
+- `Section` / `.section-y`: vertical rhythm between page sections.
+- Card grids: `.grid-cards` (auto-fill, min card width `--card-min`) or `Rail` (swipe row on
+  narrow screens, auto-fit grid elsewhere).
 
-- Use Tailwind spacing scale (`gap-4`, `p-6`, etc.).
-- Cards and buttons share rounded corners via shared utilities or component defaults—keep new screens aligned with existing dashboard cards.
+## Components
 
-## Content & marketing
+- **Buttons**: `<Button variant="primary|secondary|ghost|danger" size="sm|md|lg">`. Links that
+  look like buttons use `buttonClass(variant, size)`; never nest a button inside a link.
+- **Fields**: `Input`, `Textarea`, `Select`/`TextArea` (common/Fields) share `controlClass`:
+  48px tall, 10px corners, oxblood focus ring.
+- **Dates**: `DateRangePicker` ("Add dates" button; two months when there is room, a bottom
+  sheet on phones; full keyboard support; can block unavailable days). No raw date boxes for
+  date ranges.
+- **Cards**: `Card` (14px corners, hairline border, soft shadow). Car cards: 4:3 photo, then
+  "Year Make Model", place, price per day (and weekend price).
+- **Status**: `Badge`, `StatusBadge`, `Notice`.
+- **States**: `Loading`, `Skeleton`, `CardGridSkeleton`, `ErrorBox` (with Try again),
+  `EmptyState` (one sentence + one action). Every data page designs all four states.
+- **Brand**: `BrandLockup` (car-and-shield mark from the badge plus the name) in the header
+  and footer; the full `BrandBadge` only where it can be shown large (sign-in).
 
-- **`components/marketing/*`** — Hero, feature grids, stats; reuse for landing and about-style pages.
-- **`components/booking/*`** — Booking funnel steps and summaries.
+Corners: controls 10px (`rounded-md`), cards 14px (`rounded-xl`), panels and photos 20px
+(`rounded-2xl`). Shadows: `shadow-card`, `shadow-panel`, `shadow-lift`.
 
-## Icons & imagery
+## Photos
 
-- Vehicle cards use **first image** from API or a **placeholder** when none exist.
-- Prefer **SVG or small inline** icons for UI chrome; optimize any large raster assets.
+The home hero uses a wide, shallow crop with the whole car in view, next to the words, never
+under them. Demo listing photos must match the listed year and model, show one car per listing,
+have a licence that allows commercial use, and hide readable plates and faces. Sources are in
+`PHOTO_CREDITS.md`.
 
-## Future enhancements
+## Motion and access
 
-- Formal **Figma → code** token export (if design files exist).
-- **Storybook** (or Ladle) for `ui/` components in isolation.
-- **i18n** — extract user-facing strings when multi-language is required.
+- Visible focus on everything (oxblood outline or ring).
+- `prefers-reduced-motion` turns off animations and smooth scrolling.
+- Touch targets at least 44px.

@@ -63,7 +63,7 @@ const BUY_STEPS = [
   ],
   [
     "Ask questions or make an offer",
-    "Message the seller directly, or send an offer. The seller can accept, decline or reply.",
+    "Message the seller directly, or send an offer. The seller can accept, decline or counter.",
   ],
   [
     "Agree the sale with the seller",
