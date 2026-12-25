@@ -9,6 +9,10 @@ const PUBLIC = [
   ["buy", "/buy"],
   ["help", "/help"],
   ["signup", "/signup"],
+  ["login", "/login"],
+  ["forgot-password", "/forgot-password"],
+  ["reset-password", "/reset-password?uid=x&token=y"],
+  ["verify-email", "/verify-email?token=x"],
 ] as const;
 const MEMBER = [
   ["dashboard", "/dashboard"],
@@ -20,11 +24,17 @@ const MEMBER = [
   ["messages", "/dashboard/messages"],
   ["payouts", "/dashboard/payouts"],
   ["identity", "/dashboard/identity"],
+  ["settings", "/dashboard/settings"],
 ] as const;
 
 async function shoot(page: import("@playwright/test").Page, name: string, project: string) {
   await expect(page.locator("main").first()).toBeVisible();
   await expect(page.getByText(/something went wrong/i)).toHaveCount(0);
+  // No sideways scrolling at phone width.
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, `${name} scrolls sideways`).toBeLessThanOrEqual(1);
   await page.screenshot({ path: `e2e-screens/${project}/${name}.png`, fullPage: true });
 }
 

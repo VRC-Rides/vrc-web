@@ -2,6 +2,8 @@ import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { TestBanner } from "@/components/layout/TestBanner";
+import { IS_PRODUCTION } from "@/lib/env";
 import { AppProviders } from "@/providers/AppProviders";
 
 import "./globals.css";
@@ -32,7 +34,9 @@ export const metadata: Metadata = {
     description: "Rent, buy and sell collector cars from verified owners in the US and Canada.",
     type: "website",
   },
-  robots: { index: true, follow: true },
+  robots: IS_PRODUCTION
+    ? { index: true, follow: true }
+    : { index: false, follow: false, nocache: true }, // emits noindex,nofollow
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
@@ -43,7 +47,10 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       className={`${plusJakarta.variable} ${fraunces.variable}`}
     >
       <body className="font-sans antialiased">
-        <AppProviders>{children}</AppProviders>
+        <AppProviders>
+          <TestBanner />
+          {children}
+        </AppProviders>
       </body>
     </html>
   );

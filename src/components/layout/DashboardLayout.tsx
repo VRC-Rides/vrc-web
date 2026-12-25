@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
+import { VerifyEmailBanner } from "@/components/features/EmailVerification";
 import { Loading } from "@/components/common/States";
 import { DashboardHeaderActions } from "@/components/layout/DashboardHeaderActions";
 import { APP_NAME, ROUTES } from "@/lib/constants";
@@ -23,6 +24,7 @@ const MEMBER_NAV: NavItem[] = [
   { href: ROUTES.MESSAGES, label: "Messages" },
   { href: ROUTES.PAYOUTS, label: "Payouts" },
   { href: ROUTES.IDENTITY, label: "Identity" },
+  { href: ROUTES.SETTINGS, label: "Account settings" },
 ];
 
 const ADMIN_NAV: NavItem[] = [
@@ -139,6 +141,7 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
         <header className="border-border bg-surface/50 flex h-16 items-center justify-end border-b px-4">
           <DashboardHeaderActions />
         </header>
+        <VerifyEmailBanner />
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-6">
           {children}
         </main>

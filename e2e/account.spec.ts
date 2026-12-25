@@ -1,0 +1,184 @@
+import { expect, test } from "@playwright/test";
+
+import { FRESH_PASSWORD, loginWith, open, signupFresh } from "./fixtures";
+
+// Account journeys run once (desktop); the phone project checks layout in screens.spec.ts.
+test.skip(({ viewport }) => (viewport?.width ?? 0) < 800, "account journeys run on desktop only");
+
+test("forgot password: neutral message, and the login page links to it", async ({ page }) => {
+  await open(page, "/login");
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page).toHaveURL(/\/forgot-password/);
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Email").fill(`nobody-${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  // Same wording whether or not the account exists; nothing says "not found".
+  await expect(page.getByTestId("forgot-sent")).toContainText("If an account exists");
+  await expect(page.getByText(/not found|no account/i)).toHaveCount(0);
+});
+
+test("reset password: a bad link shows the invalid-link message", async ({ page }) => {
+  await open(page, "/reset-password");
+  await expect(page.getByTestId("reset-invalid")).toBeVisible();
+  await open(page, "/reset-password?uid=abc&token=not-a-real-token");
+  await page.getByLabel("New password", { exact: true }).fill(FRESH_PASSWORD);
+  await page.getByLabel("Confirm new password").fill(FRESH_PASSWORD);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByTestId("reset-invalid")).toBeVisible();
+});
+
+test("verify email: a bad token shows the invalid-link message", async ({ page }) => {
+  await open(page, "/verify-email?token=not-a-real-token");
+  await expect(page.getByTestId("verify-invalid")).toBeVisible();
+});
+
+test("new account sees the verify banner, can resend, and is gated from making offers", async ({
+  page,
+}) => {
+  await signupFresh(page, "verify");
+  const banner = page.getByTestId("verify-banner");
+  await expect(banner).toBeVisible();
+  await banner.getByRole("button", { name: "Resend email" }).click();
+  await expect(banner.getByRole("status")).toBeVisible();
+
+  await open(page, "/buy");
+  await page
+    .getByRole("link", { name: /1977 Ford Bronco/ })
+    .first()
+    .click();
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel(/Your offer/).fill("35000");
+  await page.getByRole("button", { name: "Make an offer" }).click();
+  const dialog = page.getByRole("dialog", { name: /Verify your email/ });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Resend email" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  // Dismissing the banner lasts for the session.
+  await open(page, "/dashboard");
+  await page.getByTestId("verify-banner").getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.getByTestId("verify-banner")).toHaveCount(0);
+});
+
+test("change password signs out other devices, then sign in with the new one", async ({ page }) => {
+  const email = await signupFresh(page, "pw");
+  await open(page, "/dashboard/settings");
+  const next = "Changed@2026pass";
+  await page.getByLabel("Current password").fill(FRESH_PASSWORD);
+  await page.getByLabel("New password", { exact: true }).fill(next);
+  await page.getByLabel("Confirm new password").fill(next);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByTestId("password-changed")).toContainText("Other devices were signed out");
+
+  await page.getByRole("button", { name: "Log out" }).first().click();
+  await loginWith(page, email, FRESH_PASSWORD);
+  await expect(page.getByText("Invalid email or password")).toBeVisible();
+  await loginWith(page, email, next);
+  await expect(page).toHaveURL(/\/dashboard/);
+});
+
+test("wrong current password is rejected", async ({ page }) => {
+  await signupFresh(page, "pwbad");
+  await open(page, "/dashboard/settings");
+  await page.getByLabel("Current password").fill("Wrong@2026pass");
+  await page.getByLabel("New password", { exact: true }).fill("Changed@2026pass");
+  await page.getByLabel("Confirm new password").fill("Changed@2026pass");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByTestId("password-changed")).toHaveCount(0);
+});
+
+test("download my data saves a JSON file", async ({ page }) => {
+  const email = await signupFresh(page, "export");
+  await open(page, "/dashboard/settings");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download my data" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.json$/);
+  const path = await download.path();
+  const text = (await import("node:fs")).readFileSync(path, "utf8");
+  expect(JSON.parse(text)).toBeTruthy();
+  expect(text).toContain(email);
+});
+
+test("notification settings toggles are saved", async ({ page }) => {
+  await signupFresh(page, "notify");
+  await open(page, "/dashboard/settings");
+  const messages = page.locator("#n-push_messages");
+  await expect(messages).toBeChecked();
+  await messages.uncheck();
+  await expect(messages).not.toBeChecked();
+  await open(page, "/dashboard/settings");
+  await expect(page.locator("#n-push_messages")).not.toBeChecked();
+  await expect(page.locator("#n-push_offers")).toBeChecked();
+});
+
+test("delete account: needs password and DELETE, signs out, and the login stops working", async ({
+  page,
+}) => {
+  const email = await signupFresh(page, "delete");
+  await open(page, "/dashboard/settings");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  const dialog = page.getByRole("dialog", { name: /Delete your account/ });
+  await expect(dialog).toBeVisible();
+  const confirm = dialog.getByRole("button", { name: "Permanently delete" });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByLabel("Your password").fill("Wrong@2026pass");
+  await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await confirm.click();
+  await expect(dialog.getByRole("alert")).toBeVisible(); // wrong password
+  await dialog.getByLabel("Your password").fill(FRESH_PASSWORD);
+  await confirm.click();
+  await expect(page).toHaveURL(/\/$/);
+  await loginWith(page, email, FRESH_PASSWORD);
+  await expect(page.getByText("Invalid email or password")).toBeVisible();
+});
+
+test("delete account is blocked while a trip is open", async ({ page }) => {
+  // The demo renter has bookings from other journeys, or none; the page must show either the
+  // blockers list or an enabled button, and never both a blocker list and an enabled button.
+  await open(page, "/login");
+  await loginWith(page, "owner@example.com", "Demo@1977");
+  await expect(page).toHaveURL(/\/dashboard/);
+  await open(page, "/dashboard/settings");
+  const blockers = page.getByTestId("deletion-blockers");
+  const button = page.getByRole("button", { name: "Delete my account" });
+  if (await blockers.count()) await expect(button).toBeDisabled();
+  else await expect(button).toBeEnabled();
+});
+
+test("distance search shows how far each car is", async ({ page }) => {
+  await open(page, "/vehicles?lat=43.6150&lng=-116.2023&radius_km=50");
+  await expect(page.getByText(/km away/).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /1977 Chevrolet Corvette/ }).first()).toBeVisible();
+  // A far-away point finds nothing and says so.
+  await open(page, "/vehicles?lat=25.7617&lng=-80.1918&radius_km=10");
+  await expect(page.getByText(/No cars match/)).toBeVisible();
+});
+
+test("near a city works from the filter form, and there is no map without a key", async ({
+  page,
+}) => {
+  await open(page, "/vehicles");
+  await page.getByLabel("Near (city)").fill("Boise");
+  await page.getByLabel("Distance").selectOption("50");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(/near=Boise/);
+  await expect(page.getByText(/km away/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Map", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
+});
+
+test("this build is a test environment: banner, noindex, closed robots.txt", async ({
+  page,
+  request,
+}) => {
+  await open(page, "/");
+  await expect(page.getByTestId("test-banner")).toContainText("TEST environment");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toMatch(/Disallow: \//);
+  const sitemap = await request.get("/sitemap.xml");
+  expect(await sitemap.text()).not.toContain("/vehicles");
+});

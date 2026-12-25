@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { AreaMap, toArea } from "@/components/features/AreaMap";
 import { BookingWidget } from "@/components/features/BookingWidget";
 import { photoUrl } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
@@ -38,6 +39,7 @@ export default async function VehiclePage({ params }: Props): Promise<JSX.Elemen
   if (!car) notFound();
   const reviews = rows(reviewData);
   const title = `${car.year} ${car.make} ${car.model}${car.trim ? ` ${car.trim}` : ""}`;
+  const approxArea = toArea(car.id, car.approx_latitude, car.approx_longitude, title);
   const facts: [string, string | number | null][] = [
     ["Era", ERA_LABEL[car.era] ?? car.era],
     ["Transmission", car.transmission],
@@ -112,6 +114,16 @@ export default async function VehiclePage({ params }: Props): Promise<JSX.Elemen
                   ))}
               </dl>
             </Card>
+            {approxArea ? (
+              <Card>
+                <H2 className="mb-2 text-xl">Approximate area</H2>
+                <AreaMap areas={[approxArea]} height={260} />
+                <p className="text-textMuted mt-2 text-sm">
+                  The circle shows the general area only. The exact pickup address is shared after
+                  your booking is confirmed.
+                </p>
+              </Card>
+            ) : null}
             <Card>
               <H2 className="mb-2 text-xl">Cancellation</H2>
               <p className="text-sm">{POLICY_TEXT[car.cancellation_policy]}</p>

@@ -9,8 +9,8 @@
   --border: 32 14% 86%;
   --text: 222 28% 14%;
   --textMuted: 220 12% 38%;
-  --primary: 12 88% 52%;
-  --primaryHover: 12 88% 45%;
+  --primary: 12 82% 42%; /* white text on this is 5:1 (AA) */
+  --primaryHover: 12 82% 35%;
   --accent: 38 92% 48%;
   --success: 152 42% 34%;
   --warning: 38 92% 48%;
@@ -80,8 +80,8 @@
   --border: 222 14% 22%;
   --text: 40 15% 96%;
   --textMuted: 220 10% 68%;
-  --primary: 12 90% 58%;
-  --primaryHover: 12 90% 64%;
+  --primary: 12 78% 46%;
+  --primaryHover: 12 78% 52%;
   --accent: 40 95% 62%;
   --success: 152 40% 45%;
   --warning: 40 95% 62%;
@@ -105,6 +105,14 @@
   background-image:
     radial-gradient(ellipse 120% 80% at 100% 0%, hsl(var(--primary) / 0.18), transparent 55%),
     radial-gradient(ellipse 90% 70% at 0% 100%, hsl(var(--accent) / 0.12), transparent 50%);
+}
+
+/* Visible keyboard focus for links and anything without its own ring. */
+a:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
 }
 
 * {

@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
 
 import { CURATED_CITIES } from "@/lib/cities";
+import { IS_PRODUCTION } from "@/lib/env";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  if (!IS_PRODUCTION) return []; // staging is never listed
+
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${SITE_URL}/`,

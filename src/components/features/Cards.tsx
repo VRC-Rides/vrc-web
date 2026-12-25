@@ -38,6 +38,7 @@ export function CarCard({ car }: { car: Vehicle }): JSX.Element {
           <h3 className="line-clamp-1 text-lg font-semibold">{title}</h3>
           <p className="text-textMuted text-sm">
             {car.city}, {car.state}
+            {typeof car.distance_km === "number" ? ` � ${car.distance_km} km away` : ""}
           </p>
         </div>
         <p className="text-sm">

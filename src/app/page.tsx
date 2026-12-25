@@ -4,7 +4,7 @@ import { BrowseByCity } from "@/components/features/BrowseByCity";
 import { CarCard, ListingCard } from "@/components/features/Cards";
 import { HeroSearchForm } from "@/components/features/HeroSearchForm";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { HomeHero } from "@/components/marketing/HomeHero";
+import { HomeHero, type HeroPhoto } from "@/components/marketing/HomeHero";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
@@ -17,6 +17,13 @@ import { rows, type Paged, type SaleListing, type Vehicle } from "@/lib/vrc";
 
 export const revalidate = 300;
 
+/**
+ * PHOTO SLOT: to use a real photo in the hero, put a licensed file under public/images/hero/
+ * and set this, e.g. { src: "/images/hero/coupe.jpg", alt: "A red 1965 coupe on a country road" }.
+ * Left undefined, the hero shows the original vector illustration.
+ */
+const HERO_PHOTO: HeroPhoto | undefined = undefined;
+
 export default async function HomePage(): Promise<JSX.Element> {
   const [carData, saleData] = await Promise.all([
     serverGet<Paged<Vehicle>>("/api/vehicles/?sort=newest", 300),
@@ -27,19 +34,32 @@ export default async function HomePage(): Promise<JSX.Element> {
 
   return (
     <PublicLayout>
-      <HomeHero>
-        <div className="mx-auto max-w-3xl space-y-5 text-center lg:mx-0 lg:max-w-2xl lg:text-left">
-          <p className="text-accent text-xs font-semibold tracking-[0.2em] uppercase">
-            Vintage · Classic · Retro · USA &amp; Canada
-          </p>
-          <H1 className="text-balance">Rent, buy and sell collector cars</H1>
-          <Lead className="text-textMuted max-w-xl text-balance">
-            Drive a 1960s convertible this weekend, list your own classic at your price, or find the
-            car you have always wanted, from verified owners.
-          </Lead>
-        </div>
-        <HeroSearchForm />
-      </HomeHero>
+      <HomeHero
+        photo={HERO_PHOTO}
+        intro={
+          <div className="max-w-2xl space-y-5">
+            <p className="text-primary text-xs font-semibold tracking-[0.2em] uppercase">
+              Vintage � Classic � Retro � USA &amp; Canada
+            </p>
+            <H1 className="text-balance">Rent, buy and sell collector cars</H1>
+            <Lead className="text-textMuted max-w-xl text-balance">
+              Drive a 1960s convertible this weekend, list your own classic at your price, or find
+              the car you have always wanted, from verified owners.
+            </Lead>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link href={ROUTES.VEHICLES}>
+                <Button size="lg">Browse cars to rent</Button>
+              </Link>
+              <Link href={ROUTES.BUY}>
+                <Button size="lg" variant="secondary">
+                  Cars for sale
+                </Button>
+              </Link>
+            </div>
+          </div>
+        }
+        search={<HeroSearchForm />}
+      />
 
       <Section className="bg-bg">
         <Container className="space-y-8">

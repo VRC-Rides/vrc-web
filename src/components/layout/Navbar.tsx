@@ -161,11 +161,10 @@ export function Navbar(): JSX.Element {
       </Container>
 
       {/* Mobile nav panel */}
-      <div
+      <nav
         id="mobile-nav"
         className={cn("header-bg border-t border-white/10 md:hidden", !menuOpen && "hidden")}
-        role="navigation"
-        aria-label="Main"
+        aria-label="Main menu"
       >
         <Container className="flex flex-col py-2">
           {authedLinks.map(({ href, label }) => (
@@ -194,7 +193,7 @@ export function Navbar(): JSX.Element {
             <ThemeToggle variant="onDark" />
           </div>
         </Container>
-      </div>
+      </nav>
     </header>
   );
 }

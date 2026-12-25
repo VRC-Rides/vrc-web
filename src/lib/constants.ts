@@ -17,6 +17,8 @@ export const ROUTES = {
   MESSAGES: "/dashboard/messages",
   PAYOUTS: "/dashboard/payouts",
   IDENTITY: "/dashboard/identity",
+  SETTINGS: "/dashboard/settings",
+  FORGOT_PASSWORD: "/forgot-password",
   ADMIN: "/admin",
   ABOUT: "/about",
   CONTACT: "/contact",

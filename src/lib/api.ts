@@ -12,6 +12,16 @@ const AUTH_PATHS_NO_REFRESH = new Set([
 /** Event dispatched when the access token can't be refreshed (session expired). */
 export const AUTH_EXPIRED_EVENT = "vrc:auth-expired";
 
+/** Event dispatched when the API says the account must verify its email (403 email_not_verified). */
+export const EMAIL_NOT_VERIFIED_EVENT = "vrc:email-not-verified";
+
+function notifyIfEmailNotVerified(status: number, payload: unknown): void {
+  const code = (payload as { code?: string } | null)?.code;
+  if (status === 403 && code === "email_not_verified" && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(EMAIL_NOT_VERIFIED_EVENT));
+  }
+}
+
 let sessionExpiredHandled = false;
 
 function dispatchSessionExpired(): void {
@@ -117,12 +127,14 @@ async function request<T>(
   }
 
   if (!response.ok) {
+    notifyIfEmailNotVerified(response.status, payload);
     const normalizedError: ApiError = {
       message:
         (payload as { detail?: string; message?: string } | null)?.detail ??
         (payload as { detail?: string; message?: string } | null)?.message ??
         "Request failed.",
       status: response.status,
+      code: (payload as { code?: string } | null)?.code,
       details: payload,
     };
     throw normalizedError;
@@ -144,6 +156,31 @@ export function apiPost<T, B = unknown>(
   config?: RequestConfig,
 ): Promise<ApiResponse<T>> {
   return request<T>(path, { ...config, method: "POST", body });
+}
+
+/**
+ * GET a file with the session cookie and return it as a Blob (e.g. "download my data").
+ * Throws the same normalized error as other calls.
+ */
+export async function apiGetBlob(path: string): Promise<{ blob: Blob; filename: string | null }> {
+  const response = await fetch(`${API_BASE_URL}${path}`, { credentials: "include" });
+  if (!response.ok) {
+    let payload: { detail?: string } | null = null;
+    try {
+      payload = (await response.json()) as { detail?: string };
+    } catch {
+      payload = null;
+    }
+    const error: ApiError = {
+      message: payload?.detail ?? "Request failed.",
+      status: response.status,
+      details: payload,
+    };
+    throw error;
+  }
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^";]+)"?/.exec(disposition);
+  return { blob: await response.blob(), filename: match ? match[1] : null };
 }
 
 /** POST with FormData (e.g. file upload). Do not set Content-Type so browser sets multipart boundary. */
@@ -184,9 +221,11 @@ export async function apiPostFormData<T>(
   }
 
   if (!response.ok) {
+    notifyIfEmailNotVerified(response.status, payload);
     const normalizedError: ApiError = {
       message: (payload as { detail?: string } | null)?.detail ?? "Request failed.",
       status: response.status,
+      code: (payload as { code?: string } | null)?.code,
       details: payload,
     };
     throw normalizedError;

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { VerifyEmailBanner } from "@/components/features/EmailVerification";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 
@@ -13,6 +14,7 @@ export function PublicLayout({ children }: { children: ReactNode }): JSX.Element
         Skip to main content
       </a>
       <Navbar />
+      <VerifyEmailBanner />
       <main id="main-content" tabIndex={-1}>
         {children}
       </main>

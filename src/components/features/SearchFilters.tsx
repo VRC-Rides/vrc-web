@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { NearFilter } from "@/components/features/NearFilter";
+
 const field =
   "border-border bg-surface w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/50";
 
@@ -37,6 +39,14 @@ export function SearchFilters({
           defaultValue={params[mode === "rent" ? "city" : "q"]}
         />
       </F>
+      {mode === "rent" ? (
+        <NearFilter
+          near={params.near}
+          lat={params.lat}
+          lng={params.lng}
+          radius={params.radius_km}
+        />
+      ) : null}
       <F label="Country">
         <select className={field} name="country" defaultValue={params.country ?? ""}>
           <option value="">US &amp; Canada</option>
