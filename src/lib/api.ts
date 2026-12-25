@@ -1,5 +1,5 @@
 import type { ApiError, ApiResponse, HttpMethod } from "@/types/api";
-import { API_BASE_URL, ROUTES, isProtectedPath } from "@/lib/constants";
+import { API_BASE_URL, ROUTES, STAGING_HEADERS, isProtectedPath } from "@/lib/constants";
 
 /** Paths where a 401 must not trigger refresh (avoid loops / wrong semantics). */
 const AUTH_PATHS_NO_REFRESH = new Set([
@@ -11,6 +11,16 @@ const AUTH_PATHS_NO_REFRESH = new Set([
 
 /** Event dispatched when the access token can't be refreshed (session expired). */
 export const AUTH_EXPIRED_EVENT = "vrc:auth-expired";
+
+/** Event dispatched when the API says the account must verify its email (403 email_not_verified). */
+export const EMAIL_NOT_VERIFIED_EVENT = "vrc:email-not-verified";
+
+function notifyIfEmailNotVerified(status: number, payload: unknown): void {
+  const code = (payload as { code?: string } | null)?.code;
+  if (status === 403 && code === "email_not_verified" && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(EMAIL_NOT_VERIFIED_EVENT));
+  }
+}
 
 let sessionExpiredHandled = false;
 
@@ -34,6 +44,7 @@ async function tryRefreshAccessToken(): Promise<boolean> {
     const r = await fetch(`${API_BASE_URL}/api/auth/refresh/`, {
       method: "POST",
       credentials: "include",
+      headers: STAGING_HEADERS,
     });
     if (r.ok) {
       sessionExpiredHandled = false;
@@ -59,7 +70,10 @@ async function csrfHeaders(method: string, force = false): Promise<Record<string
   if (SAFE_METHODS.has(method.toUpperCase())) return {};
   if (!csrfToken || force) {
     try {
-      const r = await fetch(`${API_BASE_URL}/api/auth/csrf/`, { credentials: "include" });
+      const r = await fetch(`${API_BASE_URL}/api/auth/csrf/`, {
+        credentials: "include",
+        headers: STAGING_HEADERS,
+      });
       csrfToken = r.ok ? (((await r.json()) as { csrfToken?: string }).csrfToken ?? null) : null;
     } catch {
       csrfToken = null;
@@ -91,6 +105,7 @@ async function request<T>(
     method,
     credentials: "include",
     headers: {
+      ...STAGING_HEADERS,
       "Content-Type": "application/json",
       ...(await csrfHeaders(method, csrfRetried)),
       ...headers,
@@ -117,12 +132,14 @@ async function request<T>(
   }
 
   if (!response.ok) {
+    notifyIfEmailNotVerified(response.status, payload);
     const normalizedError: ApiError = {
       message:
         (payload as { detail?: string; message?: string } | null)?.detail ??
         (payload as { detail?: string; message?: string } | null)?.message ??
         "Request failed.",
       status: response.status,
+      code: (payload as { code?: string } | null)?.code,
       details: payload,
     };
     throw normalizedError;
@@ -146,6 +163,34 @@ export function apiPost<T, B = unknown>(
   return request<T>(path, { ...config, method: "POST", body });
 }
 
+/**
+ * GET a file with the session cookie and return it as a Blob (e.g. "download my data").
+ * Throws the same normalized error as other calls.
+ */
+export async function apiGetBlob(path: string): Promise<{ blob: Blob; filename: string | null }> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    credentials: "include",
+    headers: STAGING_HEADERS,
+  });
+  if (!response.ok) {
+    let payload: { detail?: string } | null = null;
+    try {
+      payload = (await response.json()) as { detail?: string };
+    } catch {
+      payload = null;
+    }
+    const error: ApiError = {
+      message: payload?.detail ?? "Request failed.",
+      status: response.status,
+      details: payload,
+    };
+    throw error;
+  }
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^";]+)"?/.exec(disposition);
+  return { blob: await response.blob(), filename: match ? match[1] : null };
+}
+
 /** POST with FormData (e.g. file upload). Do not set Content-Type so browser sets multipart boundary. */
 export async function apiPostFormData<T>(
   path: string,
@@ -160,6 +205,7 @@ export async function apiPostFormData<T>(
     method: "POST",
     credentials: "include",
     headers: {
+      ...STAGING_HEADERS,
       ...(await csrfHeaders("POST", csrfRetried)),
       ...(headers as Record<string, string>),
     },
@@ -184,9 +230,11 @@ export async function apiPostFormData<T>(
   }
 
   if (!response.ok) {
+    notifyIfEmailNotVerified(response.status, payload);
     const normalizedError: ApiError = {
       message: (payload as { detail?: string } | null)?.detail ?? "Request failed.",
       status: response.status,
+      code: (payload as { code?: string } | null)?.code,
       details: payload,
     };
     throw normalizedError;

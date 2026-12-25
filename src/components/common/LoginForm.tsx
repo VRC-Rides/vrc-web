@@ -68,7 +68,6 @@ export function LoginForm({
       ) : (
         <Muted>Sign in with your account credentials.</Muted>
       )}
-      <Muted>Remember: cookies are secure and handled by the backend.</Muted>
       <Button className="w-full" loading={loading} type="submit">
         Sign in
       </Button>
@@ -89,7 +88,10 @@ export function LoginForm({
             Don&apos;t have an account? Sign up
           </Link>
         )}
-        <Link href={ROUTES.CONTACT} className="text-textMuted hover:text-primary transition-colors">
+        <Link
+          href={ROUTES.FORGOT_PASSWORD}
+          className="text-textMuted hover:text-primary transition-colors"
+        >
           Forgot password?
         </Link>
       </div>

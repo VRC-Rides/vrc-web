@@ -20,4 +20,8 @@ export interface UserMe {
   is_owner: boolean;
   country: "US" | "CA";
   organizations: OrganizationMembership[];
+  /** False until the email link is used. Missing on older API versions (treated as verified). */
+  email_verified?: boolean;
+  /** Set only for accounts that existed before verification; they keep access until then. */
+  email_verification_deadline?: string | null;
 }

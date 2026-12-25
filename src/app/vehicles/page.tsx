@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { CarCard } from "@/components/features/Cards";
+import { CarResults } from "@/components/features/CarResults";
 import { SaveSearchButton } from "@/components/features/SaveSearchButton";
 import { SearchFilters } from "@/components/features/SearchFilters";
 import { PublicLayout } from "@/components/layout/PublicLayout";
@@ -46,16 +46,14 @@ export default async function VehiclesPage({
           <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
             <SearchFilters mode="rent" params={params} />
             {cars.length ? (
-              <div className="grid content-start gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {cars.map((car) => (
-                  <CarCard key={car.id} car={car} />
-                ))}
-              </div>
+              <CarResults cars={cars} />
             ) : (
               <EmptyState
                 message={
                   data === null
-                    ? "We couldn't load cars. Please try again shortly."
+                    ? params.near
+                      ? "We could not find that place. Check the spelling or try a larger nearby city."
+                      : "We couldn't load cars. Please try again shortly."
                     : "No cars match these filters. Try other dates or clear some filters."
                 }
                 action={{ label: "Clear filters", href: "/vehicles" }}

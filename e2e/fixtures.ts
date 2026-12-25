@@ -54,3 +54,27 @@ export async function open(page: Page, path: string): Promise<void> {
   await page.goto(path, { waitUntil: "load" });
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
 }
+
+export const FRESH_PASSWORD = "Fresh@2026pass";
+
+/** A new throwaway account (never a demo user): returns its email after sign-up lands on the dashboard. */
+export async function signupFresh(page: Page, tag = "user"): Promise<string> {
+  const email = `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  await page.goto("/login?mode=signup", { waitUntil: "networkidle" });
+  await page.getByLabel("First name").fill("Test");
+  await page.getByLabel("Last name").fill("Person");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(FRESH_PASSWORD);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.waitForLoadState("networkidle");
+  return email;
+}
+
+export async function loginWith(page: Page, email: string, password: string): Promise<void> {
+  await page.goto("/login", { waitUntil: "networkidle" });
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
+}

@@ -79,6 +79,11 @@ export interface Vehicle {
   owner: OwnerSummary | null;
   addons: Addon[];
   for_sale_listing_id: number | null;
+  /** About 1 km accuracy (2 decimals); null if unknown. Never an exact address. */
+  approx_latitude?: number | string | null;
+  approx_longitude?: number | string | null;
+  /** Only on distance searches. */
+  distance_km?: number | null;
 }
 export interface ChecklistItem {
   code: string;
@@ -665,9 +670,44 @@ export const admin = {
     apiPost(`/api/reports/${id}/resolve/`, { status, note }),
 };
 
+/* ---------- Account: passwords, email, deletion, data, notifications ---------- */
+export interface DeletionBlocker {
+  code: string;
+  message: string;
+}
+export interface DeletionCheck {
+  can_delete: boolean;
+  blockers: DeletionBlocker[];
+}
+export interface NotificationSettings {
+  push_booking_requests: boolean;
+  push_booking_updates: boolean;
+  push_messages: boolean;
+  push_offers: boolean;
+  push_trip_reminders: boolean;
+}
+export const account = {
+  forgotPassword: (email: string) =>
+    apiPost<{ detail: string }>("/api/auth/password/forgot/", { email }),
+  resetPassword: (uid: string, token: string, new_password: string) =>
+    apiPost<{ detail: string }>("/api/auth/password/reset/", { uid, token, new_password }),
+  changePassword: (current_password: string, new_password: string) =>
+    apiPost<{ detail: string }>("/api/auth/password/change/", { current_password, new_password }),
+  verifyEmail: (token: string) =>
+    apiPost<{ detail: string; email_verified: boolean }>("/api/auth/email/verify/", { token }),
+  resendVerification: () =>
+    apiPost<{ detail: string; already_verified?: boolean }>("/api/auth/email/resend/", {}),
+  deletionCheck: () => apiGet<DeletionCheck>("/api/account/deletion-check/"),
+  deleteAccount: (password: string, confirm: string) =>
+    apiPost<{ detail: string }>("/api/account/delete/", { password, confirm }),
+  notificationSettings: () => apiGet<NotificationSettings>("/api/account/notification-settings/"),
+  updateNotificationSettings: (body: Partial<NotificationSettings>) =>
+    apiPatch<NotificationSettings>("/api/account/notification-settings/", body),
+};
+
 /** Private files come from authenticated endpoints; open them in a new tab (cookies are sent). */
 export function privateFileUrl(path: string): string {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
   return `${base}${path}`;
 }
 
