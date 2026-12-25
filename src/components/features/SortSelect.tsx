@@ -1,5 +1,6 @@
 "use client";
 
+import { controlClass } from "@/components/ui/control";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const OPTIONS = [
@@ -26,7 +27,7 @@ export function SortSelect({ value }: { value?: string }): JSX.Element {
           else sp.delete("sort");
           router.push(`${pathname}${sp.toString() ? `?${sp}` : ""}`);
         }}
-        className="border-border bg-surface focus-visible:ring-primary/40 rounded-lg border px-3 py-2 text-sm font-medium outline-none focus-visible:ring-2"
+        className={`${controlClass} !min-h-10 !w-auto py-1.5 text-sm font-medium`}
         aria-label="Sort cars"
       >
         {OPTIONS.map(([v, l]) => (

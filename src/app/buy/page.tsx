@@ -6,8 +6,6 @@ import { SearchFilters } from "@/components/features/SearchFilters";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Section } from "@/components/ui/Section";
-import { H1, Muted } from "@/components/ui/Typography";
 import { serverGet, toQuery } from "@/lib/server-api";
 import { rows, type Paged, type SaleListing } from "@/lib/vrc";
 
@@ -28,38 +26,46 @@ export default async function BuyPage({
   const data = await serverGet<Paged<SaleListing>>(`/api/sale-listings/${toQuery(raw)}`, 30);
   const listings = rows(data);
 
+  const count = listings.length;
+
   return (
     <PublicLayout>
-      <Section>
-        <Container className="space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <H1>Cars for sale</H1>
-              <Muted>Sold by their owners. You and the seller complete the sale yourselves.</Muted>
-            </div>
-            <SaveSearchButton kind="buy" params={params} />
-          </div>
-          <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-            <SearchFilters mode="buy" params={params} />
-            {listings.length ? (
-              <div className="grid content-start gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {listings.map((listing) => (
-                  <ListingCard key={listing.id} listing={listing} />
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                message={
-                  data === null
-                    ? "We couldn't load listings. Please try again shortly."
-                    : "No cars for sale match these filters yet."
-                }
-                action={{ label: "Clear filters", href: "/buy" }}
-              />
-            )}
-          </div>
+      <div className="border-border bg-bg/95 supports-[backdrop-filter]:bg-bg/85 top-header z-30 border-b backdrop-blur-md [@media(min-height:48rem)]:sticky">
+        <Container className="py-fl-s">
+          <SearchFilters mode="buy" params={params} />
         </Container>
-      </Section>
+      </div>
+      <Container className="pt-fl-l pb-section">
+        <div className="mb-fl-m flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div>
+            <h1 className="t-h2">
+              {data === null
+                ? "Search is unavailable right now"
+                : `${count} ${count === 1 ? "car" : "cars"} for sale`}
+            </h1>
+            <p className="text-textMuted mt-1">
+              Sold by their owners. You and the seller complete the sale yourselves.
+            </p>
+          </div>
+          <SaveSearchButton kind="buy" params={params} />
+        </div>
+        {count ? (
+          <div className="grid-cards">
+            {listings.map((listing) => (
+              <ListingCard key={listing.id} listing={listing} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            message={
+              data === null
+                ? "We couldn't load listings. Please try again shortly."
+                : "No cars for sale match these filters yet. Try fewer filters."
+            }
+            action={{ label: data === null ? "Try again" : "Clear filters", href: "/buy" }}
+          />
+        )}
+      </Container>
     </PublicLayout>
   );
 }

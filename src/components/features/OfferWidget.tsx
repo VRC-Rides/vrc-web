@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { Notice } from "@/components/common/States";
 import { TextArea } from "@/components/common/Fields";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { ROUTES } from "@/lib/constants";
@@ -29,8 +29,11 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
     return (
       <Card>
         <p className="mb-3">This is your listing.</p>
-        <Link href={`/dashboard/selling/${listing.id}`}>
-          <Button className="w-full">Manage listing &amp; offers</Button>
+        <Link
+          href={`/dashboard/selling/${listing.id}`}
+          className={buttonClass("primary", "md", "w-full")}
+        >
+          Manage listing &amp; offers
         </Link>
       </Card>
     );
@@ -64,9 +67,9 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   }
 
   return (
-    <Card className="space-y-4 lg:sticky lg:top-24">
+    <Card className="space-y-fl-s shadow-panel p-fl-m rounded-2xl lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
       <p>
-        <span className="text-2xl font-semibold">
+        <span className="price text-3xl font-semibold">
           {money(listing.asking_price, listing.currency)}
         </span>
         <span className="text-textMuted block text-sm">
@@ -82,7 +85,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
       ) : done ? (
         <Notice tone="success">
           {done}{" "}
-          <Link className="underline" href={ROUTES.BUYING}>
+          <Link className="link" href={ROUTES.BUYING}>
             See my offers
           </Link>
         </Notice>
@@ -131,7 +134,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
           {error}
         </p>
       ) : null}
-      <p className="text-textMuted text-xs">{listing.sale_note}</p>
+      <p className="text-textMuted text-sm">{listing.sale_note}</p>
     </Card>
   );
 }

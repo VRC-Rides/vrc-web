@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { buttonClass } from "@/components/ui/Button";
+import { controlClass } from "@/components/ui/control";
+import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { cn } from "@/lib/utils";
 
 type Params = Record<string, string | undefined>;
 
-const field =
-  "border-border bg-surface text-text w-full rounded-lg border px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
-const barLabel = "text-textMuted block text-[0.8125rem] font-semibold";
-const barControl = "mt-0.5 w-full bg-transparent text-base outline-none";
+const field = controlClass;
+const barLabel = "text-textMuted block text-sm font-semibold";
+const barControl = "w-full bg-transparent text-base outline-none placeholder:text-textMuted";
 
 /** Every filter that lives in the drawer (used for the "Filters (n)" count and the chips). */
 const DRAWER_KEYS: Record<string, string> = {
@@ -42,8 +44,8 @@ const VALUE_LABEL: Record<string, string> = {
 
 function F({ label, children }: { label: string; children: React.ReactNode }): JSX.Element {
   return (
-    <label className="block space-y-1.5 text-sm">
-      <span className="font-semibold">{label}</span>
+    <label className="block space-y-1.5">
+      <span className="text-text text-sm font-semibold">{label}</span>
       {children}
     </label>
   );
@@ -63,8 +65,8 @@ export function SearchFilters({
   const action = mode === "rent" ? "/vehicles" : "/buy";
   const whereKey = mode === "rent" ? "where" : "q";
   const [open, setOpen] = useState(false);
-  // Dates sit in the bar on wider screens and in the drawer on phones; only the visible pair submits.
-  const [small, setSmall] = useState(false);
+  const [start, setStart] = useState(params.start_date ?? "");
+  const [end, setEnd] = useState(params.end_date ?? "");
   const panel = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const whereInput = useRef<HTMLInputElement>(null);
@@ -99,14 +101,6 @@ export function SearchFilters({
   const active = Object.keys(DRAWER_KEYS).filter((k) => params[k]);
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    const sync = (): void => setSmall(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -137,83 +131,70 @@ export function SearchFilters({
           <input type="hidden" name="lng" value={coords.lng} />
         </>
       ) : null}
-      <div className="bg-surface border-border shadow-card flex items-stretch overflow-hidden rounded-2xl border">
-        <div className="min-w-0 flex-1 px-4 py-2.5 sm:px-5">
-          <label htmlFor="search-where" className={barLabel}>
-            {mode === "rent" ? "Where" : "Search"}
-          </label>
-          <input
-            id="search-where"
-            ref={whereInput}
-            name={whereKey}
-            onInput={() => setCoords(null)}
-            defaultValue={params[whereKey]}
-            placeholder={mode === "rent" ? "City or town" : "Make, model or city"}
-            className={barControl}
-            autoComplete="off"
-          />
-        </div>
-        {mode === "rent" ? (
-          <>
-            <div className="border-border hidden border-l px-5 py-2.5 md:block">
-              <label htmlFor="search-from" className={barLabel}>
-                From
-              </label>
-              <input
-                id="search-from"
-                type="date"
-                name="start_date"
-                defaultValue={params.start_date}
-                disabled={small}
-                className={barControl}
+      <div className="cq">
+        <div className="bg-surface border-border shadow-card grid gap-1 rounded-2xl border p-1.5 @3xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] @3xl:items-stretch @3xl:gap-0">
+          <div className="hover:bg-muted/70 focus-within:bg-muted/70 min-w-0 rounded-xl px-3.5 py-2">
+            <label htmlFor="search-where" className={barLabel}>
+              {mode === "rent" ? "Where" : "Search"}
+            </label>
+            <input
+              id="search-where"
+              ref={whereInput}
+              name={whereKey}
+              onInput={() => setCoords(null)}
+              defaultValue={params[whereKey]}
+              placeholder={mode === "rent" ? "City or town" : "Make, model or city"}
+              className={barControl}
+              autoComplete="off"
+            />
+          </div>
+          {mode === "rent" ? (
+            <div className="hover:bg-muted/70 focus-within:bg-muted/70 @3xl:border-border flex min-w-0 items-center rounded-xl px-3.5 py-2 @3xl:rounded-none @3xl:border-l">
+              <DateRangePicker
+                id="search-dates"
+                variant="bare"
+                label="Dates"
+                start={start}
+                end={end}
+                onChange={(s2, e2) => {
+                  setStart(s2);
+                  setEnd(e2);
+                }}
+                className="w-full"
               />
+              <input type="hidden" name="start_date" value={start} disabled={!start} />
+              <input type="hidden" name="end_date" value={end} disabled={!end} />
             </div>
-            <div className="border-border hidden border-l px-5 py-2.5 md:block">
-              <label htmlFor="search-until" className={barLabel}>
-                Until
-              </label>
-              <input
-                id="search-until"
-                type="date"
-                name="end_date"
-                defaultValue={params.end_date}
-                disabled={small}
-                className={barControl}
-              />
-            </div>
-          </>
-        ) : null}
-        <div className="border-border flex items-center gap-2 border-l p-2">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            aria-label={active.length ? `Filters (${active.length} on)` : "Filters"}
-            className="hover:bg-muted flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold sm:px-4"
-          >
-            <svg
-              viewBox="0 0 20 20"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              aria-hidden
+          ) : null}
+          <div className="@3xl:border-border flex items-center gap-2 p-1 @3xl:border-l @3xl:pl-3">
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              aria-label={active.length ? `Filters (${active.length} on)` : "Filters"}
+              className={buttonClass("secondary", "md", "flex-1 @3xl:flex-none")}
             >
-              <path strokeWidth="1.7" strokeLinecap="round" d="M3 6h14M6 10h8M8.5 14h3" />
-            </svg>
-            <span className="hidden sm:inline">Filters</span>
-            {active.length ? (
-              <span className="bg-primary flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.8125rem] text-white">
-                {active.length}
-              </span>
-            ) : null}
-          </button>
-          <button
-            type="submit"
-            className="bg-primary hover:bg-primaryHover h-11 rounded-xl px-4 text-sm font-semibold text-white sm:px-6"
-          >
-            Search
-          </button>
+              <svg
+                viewBox="0 0 20 20"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                aria-hidden
+              >
+                <path strokeWidth="1.7" strokeLinecap="round" d="M3 6h14M6 10h8M8.5 14h3" />
+              </svg>
+              Filters
+              {active.length ? (
+                <span className="bg-primary flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-sm text-white">
+                  {active.length}
+                </span>
+              ) : null}
+            </button>
+            <button type="submit" className={buttonClass("primary", "md", "flex-1 @3xl:flex-none")}>
+              Search
+            </button>
+          </div>
         </div>
       </div>
 
@@ -223,7 +204,7 @@ export function SearchFilters({
             <li key={k}>
               <Link
                 href={without(k)}
-                className="border-border bg-surface hover:border-text/40 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+                className="border-border bg-surface hover:border-text/40 inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium"
                 aria-label={`Remove filter ${DRAWER_KEYS[k]}`}
               >
                 {DRAWER_KEYS[k]}:{" "}
@@ -235,7 +216,7 @@ export function SearchFilters({
             </li>
           ))}
           <li>
-            <Link href={action} className="text-textMuted px-2 py-1 text-xs underline">
+            <Link href={action} className="link px-2 py-1 text-sm underline">
               Clear all
             </Link>
           </li>
@@ -265,45 +246,23 @@ export function SearchFilters({
           aria-label="Filters"
           className={cn(
             "bg-bg absolute flex flex-col shadow-2xl transition-transform duration-300 ease-out outline-none",
-            "inset-x-0 bottom-0 max-h-[88vh] rounded-t-3xl sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[420px] sm:rounded-none",
+            "inset-x-0 bottom-0 max-h-[88dvh] rounded-t-2xl sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[min(100%,28rem)] sm:rounded-none",
             open
               ? "translate-y-0 sm:translate-x-0"
               : "translate-y-full sm:translate-x-full sm:translate-y-0",
           )}
         >
-          <div className="border-border flex items-center justify-between border-b px-6 py-4">
-            <p className="font-display text-2xl">Filters</p>
+          <div className="border-border px-fl-m py-fl-s flex items-center justify-between border-b">
+            <p className="t-h3">Filters</p>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="hover:bg-muted rounded-lg px-3 py-2 text-sm font-semibold"
+              className={buttonClass("ghost", "sm")}
             >
               Close
             </button>
           </div>
-          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-            {mode === "rent" ? (
-              <div className="grid grid-cols-2 gap-3 md:hidden">
-                <F label="From">
-                  <input
-                    className={field}
-                    type="date"
-                    name="start_date"
-                    defaultValue={params.start_date}
-                    disabled={!small}
-                  />
-                </F>
-                <F label="Until">
-                  <input
-                    className={field}
-                    type="date"
-                    name="end_date"
-                    defaultValue={params.end_date}
-                    disabled={!small}
-                  />
-                </F>
-              </div>
-            ) : null}
+          <div className="space-y-fl-m px-fl-m py-fl-m flex-1 overflow-y-auto">
             {mode === "rent" ? (
               <div>
                 <F label="Distance">
@@ -320,7 +279,7 @@ export function SearchFilters({
                   type="button"
                   onClick={useMyLocation}
                   disabled={locating}
-                  className="text-primary mt-2 inline-flex items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline disabled:opacity-60"
+                  className="link mt-2 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold disabled:opacity-60"
                 >
                   {locating
                     ? "Finding you…"
@@ -329,7 +288,7 @@ export function SearchFilters({
                       : "Use my location"}
                 </button>
                 {locError ? (
-                  <span role="alert" className="text-danger mt-1 block text-xs">
+                  <span role="alert" className="text-danger mt-1 block text-sm">
                     {locError}
                   </span>
                 ) : null}
@@ -424,10 +383,12 @@ export function SearchFilters({
                     <option value="chauffeur_only">The owner drives</option>
                   </select>
                 </F>
-                <label className="border-border bg-surface flex items-center justify-between gap-3 rounded-lg border px-3 py-3 text-sm">
+                <label className="border-border bg-surface flex min-h-12 items-center justify-between gap-3 rounded-md border px-3.5 py-3 text-base">
                   <span>
                     <span className="block font-semibold">Instant book only</span>
-                    <span className="text-textMuted">Book without waiting for the owner</span>
+                    <span className="text-textMuted text-sm">
+                      Book without waiting for the owner
+                    </span>
                   </span>
                   <input
                     type="checkbox"
@@ -440,17 +401,11 @@ export function SearchFilters({
               </>
             ) : null}
           </div>
-          <div className="border-border flex gap-3 border-t px-6 py-4">
-            <Link
-              href={action}
-              className="border-text/25 flex-1 rounded-lg border py-3 text-center text-sm font-semibold"
-            >
+          <div className="border-border px-fl-m py-fl-s flex gap-3 border-t">
+            <Link href={action} className={buttonClass("secondary", "md", "flex-1")}>
               Clear all
             </Link>
-            <button
-              type="submit"
-              className="bg-primary hover:bg-primaryHover flex-[2] rounded-lg py-3 text-sm font-semibold text-white"
-            >
+            <button type="submit" className={buttonClass("primary", "md", "flex-[2]")}>
               Show cars
             </button>
           </div>

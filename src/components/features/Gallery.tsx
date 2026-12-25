@@ -67,7 +67,7 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
       <div
         className={cn(
           "hidden gap-2 overflow-hidden rounded-2xl md:grid",
-          side.length >= 2 ? "h-[min(62vh,560px)] grid-cols-4 grid-rows-2" : "grid-cols-1",
+          side.length >= 2 ? "aspect-[2/1] grid-cols-4 grid-rows-2" : "grid-cols-1",
         )}
       >
         <button

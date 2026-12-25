@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-
 import { CarResults } from "@/components/features/CarResults";
 import { SaveSearchButton } from "@/components/features/SaveSearchButton";
 import { SearchFilters } from "@/components/features/SearchFilters";
 import { SortSelect } from "@/components/features/SortSelect";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Container } from "@/components/ui/Container";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { serverGet, toQuery } from "@/lib/server-api";
 import { rows, type Paged, type Vehicle } from "@/lib/vrc";
 
@@ -57,20 +56,16 @@ export default async function VehiclesPage({
 
   return (
     <PublicLayout>
-      <div className="border-border bg-bg/95 supports-[backdrop-filter]:bg-bg/85 sticky top-16 z-30 border-b backdrop-blur-md">
-        <Container className="py-3 sm:py-4">
+      <div className="border-border bg-bg/95 supports-[backdrop-filter]:bg-bg/85 top-header z-30 border-b backdrop-blur-md [@media(min-height:48rem)]:sticky">
+        <Container className="py-fl-s">
           <SearchFilters mode="rent" params={params} />
         </Container>
       </div>
-      <Container className="pt-6 pb-20 sm:pt-8">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div>
-            <h1 className="font-display t-h2">
-              {data === null ? "Search is unavailable right now" : heading}
-            </h1>
-          </div>
+      <Container className="pt-fl-l pb-section">
+        <div className="mb-fl-m flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <h1 className="t-h2">{data === null ? "Search is unavailable right now" : heading}</h1>
           {count ? (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <SaveSearchButton kind="rent" params={params} />
               <SortSelect value={params.sort} />
             </div>
@@ -79,24 +74,16 @@ export default async function VehiclesPage({
         {count ? (
           <CarResults cars={cars} />
         ) : (
-          <div className="border-border bg-surface rounded-2xl border px-6 py-16 text-center">
-            <p className="font-display text-2xl">
-              {data === null ? "We couldn't load cars." : "No cars match yet."}
-            </p>
-            <p className="text-textMuted mx-auto mt-2 max-w-md">
-              {data === null
-                ? "Please try again in a moment."
+          <EmptyState
+            message={
+              data === null
+                ? "We couldn't load cars. Please try again in a moment."
                 : place
-                  ? `Nothing within reach of ${place} with these filters. Try a larger distance, other dates or fewer filters.`
-                  : "Try other dates or fewer filters."}
-            </p>
-            <Link
-              href="/vehicles"
-              className="bg-primary mt-6 inline-flex rounded-lg px-6 py-3 font-semibold text-white"
-            >
-              See every car
-            </Link>
-          </div>
+                  ? `No cars within reach of ${place} with these filters. Try a larger distance, other dates or fewer filters.`
+                  : "No cars match these filters yet. Try other dates or fewer filters."
+            }
+            action={{ label: data === null ? "Try again" : "Clear filters", href: "/vehicles" }}
+          />
         )}
       </Container>
     </PublicLayout>

@@ -8,10 +8,7 @@ import { OfferWidget } from "@/components/features/OfferWidget";
 import { StatusBadge } from "@/components/common/States";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
-import { H1, H2, Muted } from "@/components/ui/Typography";
 import { ERA_LABEL } from "@/lib/format";
 import { serverGet } from "@/lib/server-api";
 import type { SaleListing } from "@/lib/vrc";
@@ -50,78 +47,100 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
     ["Location", [listing.city, listing.state, listing.country].filter(Boolean).join(", ")],
   ];
 
+  const pairs = (rowsIn: [string, string | number | null][]) => rowsIn.filter(([, v]) => v);
+  const sellerLine = [
+    listing.seller.verified ? "Identity verified" : null,
+    listing.seller.rating
+      ? `★ ${listing.seller.rating.toFixed(1)} (${listing.seller.review_count})`
+      : null,
+    listing.seller.member_since ? `Member since ${listing.seller.member_since}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <PublicLayout>
-      <Section>
-        <Container className="grid gap-8 lg:grid-cols-[1fr_380px]">
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <H1>{listing.title}</H1>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Badge className="capitalize">{listing.era}</Badge>
-                  {listing.status !== "active" ? <StatusBadge status={listing.status} /> : null}
-                  {listing.seller.verified ? (
-                    <Badge variant="success">Verified seller</Badge>
-                  ) : null}
-                </div>
-              </div>
-              <FavoriteButton listing={listing.id} />
-            </div>
-            <Gallery images={listing.images} title={listing.title} />
-            <Card>
-              <H2 className="mb-3 text-xl">Details</H2>
-              <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                {facts
-                  .filter(([, v]) => v)
-                  .map(([k, v]) => (
-                    <div key={k} className="flex justify-between gap-3">
-                      <dt className="text-textMuted">{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-              </dl>
-            </Card>
-            {[
-              ["Description", listing.description],
-              ["Condition report", listing.condition_report],
-              ["Service history", listing.service_history],
-            ]
-              .filter(([, text]) => text)
-              .map(([label, text]) => (
-                <Card key={label}>
-                  <H2 className="mb-2 text-xl">{label}</H2>
-                  <p className="leading-relaxed whitespace-pre-line">{text}</p>
-                </Card>
-              ))}
-            <Card>
-              <H2 className="mb-2 text-xl">Seller</H2>
-              <p>{listing.seller.first_name}</p>
-              <Muted>
-                {listing.seller.rating
-                  ? `★ ${listing.seller.rating.toFixed(1)} · ${listing.seller.review_count} reviews · `
-                  : ""}
-                Member since {listing.seller.member_since}
-              </Muted>
-              <p className="text-textMuted mt-2 text-sm">
-                Contact details and the seller&apos;s documents (title, inspection) are shared after
-                your offer is accepted.
-              </p>
-              {listing.vehicle ? (
-                <Link
-                  href={`/vehicles/${listing.vehicle}`}
-                  className="text-primary mt-2 block text-sm underline"
-                >
-                  Rent this car first
-                </Link>
-              ) : null}
-            </Card>
-          </div>
+      <Container className="pt-fl-m">
+        <nav aria-label="Breadcrumb" className="text-textMuted mb-4 text-sm">
+          <Link href="/buy" className="hover:text-text">
+            Cars for sale
+          </Link>
+          {listing.city ? (
+            <>
+              <span className="mx-2">/</span>
+              <Link href={`/buy?q=${encodeURIComponent(listing.city)}`} className="hover:text-text">
+                {listing.city}
+              </Link>
+            </>
+          ) : null}
+        </nav>
+        <div className="mb-fl-m flex items-start justify-between gap-4">
           <div>
-            <OfferWidget listing={listing} />
+            <h1 className="t-h1 text-balance">{listing.title}</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Badge className="capitalize">{listing.era}</Badge>
+              {listing.status !== "active" ? <StatusBadge status={listing.status} /> : null}
+              {listing.seller.verified ? <Badge variant="success">Identity verified</Badge> : null}
+            </div>
           </div>
-        </Container>
-      </Section>
+          <FavoriteButton listing={listing.id} />
+        </div>
+        <Gallery images={listing.images} title={listing.title} />
+      </Container>
+
+      <Container className="gap-fl-xl pb-section grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]">
+        <div>
+          <dl className="py-fl-l grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6 gap-y-5">
+            {pairs(facts).map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-textMuted text-sm">{k}</dt>
+                <dd className="mt-1 text-lg font-medium capitalize">{v}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {[
+            ["About this car", listing.description],
+            ["Condition", listing.condition_report],
+            ["Service history", listing.service_history],
+          ]
+            .filter(([, text]) => text)
+            .map(([label, text]) => (
+              <section key={label} className="border-border py-fl-l border-t">
+                <h2 className="t-h3 mb-fl-s">{label}</h2>
+                <p className="measure whitespace-pre-line">{text}</p>
+              </section>
+            ))}
+
+          <section className="border-border py-fl-l border-t">
+            <h2 className="t-h3 mb-fl-s">The seller</h2>
+            <div className="flex items-center gap-4">
+              <span
+                aria-hidden
+                className="bg-text flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-semibold text-white"
+              >
+                {listing.seller.first_name.slice(0, 1)}
+              </span>
+              <div>
+                <p className="text-lg font-semibold">{listing.seller.first_name}</p>
+                {sellerLine ? <p className="text-textMuted text-sm">{sellerLine}</p> : null}
+              </div>
+            </div>
+            <p className="text-textMuted measure mt-4">
+              Contact details and the seller&apos;s documents (title, inspection) are shared after
+              your offer is accepted.
+            </p>
+            {listing.vehicle ? (
+              <Link href={`/vehicles/${listing.vehicle}`} className="link mt-3 inline-block">
+                Rent this car first
+              </Link>
+            ) : null}
+          </section>
+        </div>
+        <aside className="lg:pt-fl-l">
+          <OfferWidget listing={listing} />
+        </aside>
+      </Container>
     </PublicLayout>
   );
 }

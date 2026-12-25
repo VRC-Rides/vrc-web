@@ -26,9 +26,9 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
   const canMap = Boolean(MAPBOX_TOKEN);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-fl-s">
       {canMap ? (
-        <div role="group" aria-label="Results view" className="bg-muted inline-flex rounded-lg p-1">
+        <div role="group" aria-label="Results view" className="bg-muted inline-flex rounded-md p-1">
           {(["list", "map"] as const).map((v) => (
             <button
               key={v}
@@ -36,8 +36,8 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
               aria-pressed={view === v}
               onClick={() => setView(v)}
               className={cn(
-                "focus-visible:ring-primary/50 rounded-md px-4 py-1.5 text-sm font-medium capitalize focus-visible:ring-2 focus-visible:outline-none",
-                view === v ? "bg-surface shadow-sm" : "text-textMuted",
+                "focus-visible:ring-primary/50 min-h-10 rounded-md px-4 py-1.5 text-sm font-semibold capitalize focus-visible:ring-2 focus-visible:outline-none",
+                view === v ? "bg-surface shadow-card" : "text-textMuted",
               )}
             >
               {v}
@@ -48,13 +48,13 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
       {canMap && view === "map" ? (
         <div className="space-y-2">
           <AreaMap areas={areas} height={480} />
-          <p className="text-textMuted text-xs">
+          <p className="text-textMuted text-sm">
             Circles show the general area (about 1 km). Exact addresses are shared after a booking
             is confirmed.
           </p>
         </div>
       ) : (
-        <div className="grid content-start gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid-cards">
           {cars.map((car, i) => (
             <CarCard key={car.id} car={car} eager={i < 4} />
           ))}
