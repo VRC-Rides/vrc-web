@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FormError } from "@/components/common/Fields";
 import { Loading, Notice } from "@/components/common/States";
 import { ResendEmailButton } from "@/components/features/EmailVerification";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { H2, Muted } from "@/components/ui/Typography";
@@ -64,14 +64,14 @@ export function ForgotPasswordForm(): JSX.Element {
   if (sent) {
     return (
       <Shell title="Check your email">
-        <div className="space-y-4">
+        <div className="space-y-fl-s">
           <Notice tone="success">
             <p data-testid="forgot-sent">
               If an account exists for that email, we have sent a link to reset your password. The
               link works once and expires in 1 hour.
             </p>
           </Notice>
-          <Link href={ROUTES.LOGIN} className="text-primary text-sm underline">
+          <Link href={ROUTES.LOGIN} className="link text-sm">
             Back to sign in
           </Link>
         </div>
@@ -84,7 +84,7 @@ export function ForgotPasswordForm(): JSX.Element {
       title="Forgot your password?"
       subtitle="Enter your email and we will send you a reset link."
     >
-      <form className="space-y-4" onSubmit={(e) => void onSubmit(e)}>
+      <form className="space-y-fl-s" onSubmit={(e) => void onSubmit(e)}>
         <Input
           label="Email"
           type="email"
@@ -98,7 +98,7 @@ export function ForgotPasswordForm(): JSX.Element {
           Send reset link
         </Button>
         <p className="text-center text-sm">
-          <Link href={ROUTES.LOGIN} className="text-primary underline">
+          <Link href={ROUTES.LOGIN} className="link">
             Back to sign in
           </Link>
         </p>
@@ -141,15 +141,15 @@ export function ResetPasswordForm(): JSX.Element {
   if (done) {
     return (
       <Shell title="Password changed">
-        <div className="space-y-4">
+        <div className="space-y-fl-s">
           <Notice tone="success">
             <p data-testid="reset-done">
               Your password was changed and you were signed out everywhere. Sign in with the new
               password.
             </p>
           </Notice>
-          <Link href={ROUTES.LOGIN}>
-            <Button className="w-full">Sign in</Button>
+          <Link href={ROUTES.LOGIN} className={buttonClass("primary", "md", "w-full")}>
+            Sign in
           </Link>
         </div>
       </Shell>
@@ -158,7 +158,7 @@ export function ResetPasswordForm(): JSX.Element {
   if (invalid) {
     return (
       <Shell title="This link no longer works">
-        <div className="space-y-4">
+        <div className="space-y-fl-s">
           <div
             role="alert"
             data-testid="reset-invalid"
@@ -167,8 +167,8 @@ export function ResetPasswordForm(): JSX.Element {
             This reset link is invalid, has expired or was already used. Reset links work once and
             last 1 hour.
           </div>
-          <Link href={ROUTES.FORGOT_PASSWORD}>
-            <Button className="w-full">Get a new link</Button>
+          <Link href={ROUTES.FORGOT_PASSWORD} className={buttonClass("primary", "md", "w-full")}>
+            Get a new link
           </Link>
         </div>
       </Shell>
@@ -176,7 +176,7 @@ export function ResetPasswordForm(): JSX.Element {
   }
   return (
     <Shell title="Choose a new password">
-      <form className="space-y-4" onSubmit={(e) => void onSubmit(e)}>
+      <form className="space-y-fl-s" onSubmit={(e) => void onSubmit(e)}>
         <Input
           label="New password"
           type="password"
@@ -233,12 +233,15 @@ export function VerifyEmailResult(): JSX.Element {
   if (state === "ok") {
     return (
       <Shell title="Email verified">
-        <div className="space-y-4">
+        <div className="space-y-fl-s">
           <Notice tone="success">
             <p data-testid="verify-ok">Thank you. Your email address is verified.</p>
           </Notice>
-          <Link href={user ? ROUTES.DASHBOARD : ROUTES.LOGIN}>
-            <Button className="w-full">{user ? "Go to my dashboard" : "Sign in"}</Button>
+          <Link
+            href={user ? ROUTES.DASHBOARD : ROUTES.LOGIN}
+            className={buttonClass("primary", "md", "w-full")}
+          >
+            {user ? "Go to my dashboard" : "Sign in"}
           </Link>
         </div>
       </Shell>
@@ -246,7 +249,7 @@ export function VerifyEmailResult(): JSX.Element {
   }
   return (
     <Shell title="This link no longer works">
-      <div className="space-y-4">
+      <div className="space-y-fl-s">
         <div
           role="alert"
           data-testid="verify-invalid"
@@ -258,7 +261,7 @@ export function VerifyEmailResult(): JSX.Element {
           <ResendEmailButton size="md" variant="primary" />
         ) : (
           <p className="text-sm">
-            <Link href={ROUTES.LOGIN} className="text-primary underline">
+            <Link href={ROUTES.LOGIN} className="link">
               Sign in
             </Link>{" "}
             to get a new verification email.

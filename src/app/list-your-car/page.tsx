@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { PublicLayout } from "@/components/layout/PublicLayout";
+import { buttonClass } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { ROUTES } from "@/lib/constants";
 
@@ -69,88 +70,77 @@ const FAQ = [
 export default function ListYourCarPage(): JSX.Element {
   return (
     <PublicLayout>
-      <section className="border-text/10 border-b">
-        <Container className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:py-20">
-          <div className="max-w-xl">
-            <h1 className="font-display t-hero text-balance">Share your classic. Keep it yours.</h1>
-            <p className="text-textMuted mt-5 text-lg leading-relaxed sm:text-xl">
+      <section className="border-border border-b">
+        <Container className="gap-fl-l py-fl-xl grid grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] items-center">
+          <div className="space-y-fl-s">
+            <h1 className="t-hero text-balance">Share your classic. Keep it yours.</h1>
+            <p className="text-textMuted t-lead measure">
               Rent your car to licence-checked drivers on the dates you choose, at the price you
               set. Or list it for sale and deal with buyers directly.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href={START}
-                className="bg-primary hover:bg-primaryHover rounded-lg px-6 py-3.5 font-semibold text-white"
-              >
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link href={START} className={buttonClass("primary", "lg")}>
                 Start your listing
               </Link>
-              <Link
-                href={ROUTES.SELLING_NEW}
-                className="border-text/25 hover:border-text/60 rounded-lg border px-6 py-3.5 font-semibold"
-              >
+              <Link href={ROUTES.SELLING_NEW} className={buttonClass("secondary", "lg")}>
                 Sell it instead
               </Link>
             </div>
-            <p className="text-textMuted mt-4 text-sm">
+            <p className="text-textMuted text-sm">
               Listing is free. You can pause or remove your car at any time.
             </p>
           </div>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl lg:aspect-[5/4]">
+          <div className="relative aspect-[3/2] overflow-hidden rounded-2xl">
             <Image
               src="/images/photos/home-owners.webp"
               alt="A black 1966 Ford Thunderbird"
               fill
               priority
-              sizes="(max-width: 1024px) 100vw, 50vw"
+              sizes="(max-width: 64rem) 100vw, 50vw"
               className="object-cover"
             />
           </div>
         </Container>
       </section>
 
-      <section className="py-16 sm:py-24">
+      <section className="section-y">
         <Container>
-          <h2 className="font-display t-h2 max-w-2xl">
-            It&rsquo;s your car. The terms are yours too.
-          </h2>
-          <div className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+          <h2 className="t-h2 max-w-measure">It&rsquo;s your car. The terms are yours too.</h2>
+          <div className="mt-fl-l gap-x-fl-l gap-y-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
             {DECIDE.map(([t, d]) => (
-              <div key={t} className="border-accent border-t-2 pt-5">
-                <p className="font-display text-2xl">{t}</p>
-                <p className="text-textMuted mt-2 leading-relaxed">{d}</p>
+              <div key={t} className="border-accent border-t-2 pt-4">
+                <p className="t-h3">{t}</p>
+                <p className="text-textMuted mt-2">{d}</p>
               </div>
             ))}
           </div>
         </Container>
       </section>
 
-      <section className="bg-muted/60 py-16 sm:py-24">
-        <Container className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-          <div>
-            <h2 className="font-display t-h2">Four steps from garage to listing.</h2>
-            <p className="text-textMuted mt-4 max-w-md leading-relaxed">
+      <section className="bg-muted section-y">
+        <Container className="gap-fl-xl grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+          <div className="space-y-fl-s">
+            <h2 className="t-h2">Four steps from garage to listing.</h2>
+            <p className="text-textMuted measure">
               Save your progress at any step and finish later. Your car goes live as soon as every
               step is done.
             </p>
-            <Link
-              href={START}
-              className="bg-primary hover:bg-primaryHover mt-8 inline-flex rounded-lg px-6 py-3.5 font-semibold text-white"
-            >
+            <Link href={START} className={buttonClass("primary", "lg")}>
               Start your listing
             </Link>
           </div>
-          <ol className="space-y-0">
+          <ol>
             {STEPS.map(([t, d], i) => (
               <li
                 key={t}
-                className="border-text/10 grid grid-cols-[3.5rem_1fr] gap-4 border-b py-6 first:pt-0 last:border-0"
+                className="border-border grid grid-cols-[3rem_1fr] gap-4 border-b py-5 first:pt-0 last:border-0"
               >
-                <span className="font-display text-accent text-[2.6rem] leading-none">
+                <span className="text-accent t-h2 price leading-none">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <div>
-                  <p className="text-xl font-semibold">{t}</p>
-                  <p className="text-textMuted mt-1 leading-relaxed">{d}</p>
+                  <p className="t-card">{t}</p>
+                  <p className="text-textMuted mt-1">{d}</p>
                 </div>
               </li>
             ))}
@@ -158,36 +148,31 @@ export default function ListYourCarPage(): JSX.Element {
         </Container>
       </section>
 
-      <section className="py-16 sm:py-24">
-        <Container className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-          <div>
-            <h2 className="font-display t-h2">Find its next keeper.</h2>
-            <p className="text-textMuted mt-4 max-w-md leading-relaxed">
+      <section className="section-y">
+        <Container className="gap-fl-xl grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+          <div className="space-y-fl-s">
+            <h2 className="t-h2">Find its next keeper.</h2>
+            <p className="text-textMuted measure">
               List your car for sale with photos and an asking price. Buyers make offers, you
               accept, counter or decline, and once you agree you both see each other&rsquo;s contact
               details. The sale itself happens between you: no money passes through VRC Rides.
             </p>
-            <Link
-              href={ROUTES.SELLING_NEW}
-              className="border-text/25 hover:border-text/60 mt-8 inline-flex rounded-lg border px-6 py-3.5 font-semibold"
-            >
+            <Link href={ROUTES.SELLING_NEW} className={buttonClass("secondary", "lg")}>
               List a car for sale
             </Link>
           </div>
           <div>
-            <div className="mt-4">
-              {FAQ.map(([q, a]) => (
-                <details key={q} className="group border-text/10 border-b py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
-                    {q}
-                    <span className="text-textMuted text-2xl transition-transform group-open:rotate-45">
-                      +
-                    </span>
-                  </summary>
-                  <p className="text-textMuted mt-3 max-w-[60ch] leading-relaxed">{a}</p>
-                </details>
-              ))}
-            </div>
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="group border-border border-b py-4">
+                <summary className="t-card flex min-h-11 cursor-pointer list-none items-center justify-between gap-4">
+                  {q}
+                  <span className="text-textMuted text-2xl transition-transform group-open:rotate-45">
+                    +
+                  </span>
+                </summary>
+                <p className="text-textMuted measure mt-2">{a}</p>
+              </details>
+            ))}
           </div>
         </Container>
       </section>

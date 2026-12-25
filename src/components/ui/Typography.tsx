@@ -8,7 +8,7 @@ interface TypographyProps {
 }
 
 export function H1({ children, className }: TypographyProps): JSX.Element {
-  return <h1 className={cn("font-display t-h1 text-text", className)}>{children}</h1>;
+  return <h1 className={cn("t-h1 text-text", className)}>{children}</h1>;
 }
 
 export function Lead({ children, className }: TypographyProps): JSX.Element {
@@ -16,11 +16,11 @@ export function Lead({ children, className }: TypographyProps): JSX.Element {
 }
 
 export function H2({ children, className }: TypographyProps): JSX.Element {
-  return <h2 className={cn("font-display t-h2 text-text", className)}>{children}</h2>;
+  return <h2 className={cn("t-h2 text-text", className)}>{children}</h2>;
 }
 
 export function H3({ children, className }: TypographyProps): JSX.Element {
-  return <h3 className={cn("font-display t-h3 text-text", className)}>{children}</h3>;
+  return <h3 className={cn("t-h3 text-text", className)}>{children}</h3>;
 }
 
 export function Text({ children, className }: TypographyProps): JSX.Element {

@@ -1,10 +1,42 @@
-import type { ReactNode } from "react";
+import { Children, cloneElement, isValidElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
-import { H1, Lead, Text } from "@/components/ui/Typography";
 
+type Entry = { id: string; title: string; node: ReactElement<{ id?: string }> };
+
+function textOf(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  return "";
+}
+
+function slug(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Pulls each <section><h2> out of the page so a contents list can link to it. */
+function sectionsOf(children: ReactNode): Entry[] {
+  const out: Entry[] = [];
+  Children.forEach(children, (child) => {
+    if (!isValidElement<{ children?: ReactNode; id?: string }>(child) || child.type !== "section")
+      return;
+    let title = "";
+    Children.forEach(child.props.children, (c) => {
+      if (!title && isValidElement<{ children?: ReactNode }>(c) && c.type === "h2")
+        title = textOf(c.props.children);
+    });
+    if (title) out.push({ id: slug(title), title, node: child });
+  });
+  return out;
+}
+
+/** Help, terms and privacy: a readable column, clear headings and, when long, a contents list. */
 export function LegalPage({
   title,
   lead,
@@ -16,22 +48,42 @@ export function LegalPage({
   updated?: string;
   children: ReactNode;
 }): JSX.Element {
+  const entries = sectionsOf(children);
+  const showToc = entries.length >= 4;
   return (
     <PublicLayout>
-      <Section>
-        <Container className="mx-auto max-w-3xl space-y-6">
-          <div>
-            <H1>{title}</H1>
-            <Lead className="mt-2">{lead}</Lead>
-            {updated ? (
-              <Text className="text-textMuted mt-2 text-sm">Last updated {updated}</Text>
-            ) : null}
+      <Container className="pt-fl-xl pb-section">
+        <header className="mb-fl-l max-w-measure space-y-3">
+          <h1 className="t-h1 text-balance">{title}</h1>
+          <p className="text-textMuted t-lead">{lead}</p>
+          {updated ? <p className="text-textMuted text-sm">Last updated {updated}</p> : null}
+        </header>
+        <div className="gap-fl-xl grid items-start lg:grid-cols-[minmax(12rem,16rem)_minmax(0,var(--measure))]">
+          {showToc ? (
+            <nav
+              aria-label="On this page"
+              className="top-[calc(var(--header-h)+1.5rem)] order-last lg:sticky lg:order-first"
+            >
+              <p className="mb-2 text-sm font-semibold">On this page</p>
+              <ul className="border-border space-y-1 border-l">
+                {entries.map((e) => (
+                  <li key={e.id}>
+                    <a
+                      href={`#${e.id}`}
+                      className="text-textMuted hover:text-text -ml-px block border-l-2 border-transparent py-1 pl-4 hover:border-current"
+                    >
+                      {e.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+          <div className="legal space-y-fl-l [&_h2]:text-text [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_li]:py-0.5 [&_p]:mt-3 [&_section]:scroll-mt-[calc(var(--header-h)+1.5rem)]">
+            {showToc ? entries.map((e) => cloneElement(e.node, { key: e.id, id: e.id })) : children}
           </div>
-          <div className="legal space-y-6 leading-relaxed [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_p]:mt-2">
-            {children}
-          </div>
-        </Container>
-      </Section>
+        </div>
+      </Container>
     </PublicLayout>
   );
 }

@@ -46,7 +46,7 @@ export function LoginForm({
   };
 
   return (
-    <form className="space-y-4" onSubmit={onSubmit}>
+    <form className="space-y-fl-s" onSubmit={onSubmit}>
       <Input
         label="Email"
         type="email"
@@ -64,33 +64,28 @@ export function LoginForm({
         required
       />
       {error ? (
-        <p className="text-danger text-sm">{error}</p>
+        <p role="alert" className="text-danger text-sm font-medium">
+          {error}
+        </p>
       ) : (
         <Muted>Sign in with your account credentials.</Muted>
       )}
       <Button className="w-full" loading={loading} type="submit">
         Sign in
       </Button>
-      <div className="flex flex-col gap-2 pt-2 text-center text-sm">
+      <div className="flex flex-col gap-1 pt-2 text-center">
         {onSwitchToSignup ? (
-          <button
-            type="button"
-            onClick={onSwitchToSignup}
-            className="text-primary hover:text-primaryHover font-medium transition-colors"
-          >
+          <button type="button" onClick={onSwitchToSignup} className="link min-h-10">
             Don&apos;t have an account? Sign up
           </button>
         ) : (
-          <Link
-            href={ROUTES.SIGNUP}
-            className="text-primary hover:text-primaryHover font-medium transition-colors"
-          >
+          <Link href={ROUTES.SIGNUP} className="link">
             Don&apos;t have an account? Sign up
           </Link>
         )}
         <Link
           href={ROUTES.FORGOT_PASSWORD}
-          className="text-textMuted hover:text-primary transition-colors"
+          className="text-textMuted hover:text-text min-h-10 text-sm underline"
         >
           Forgot password?
         </Link>

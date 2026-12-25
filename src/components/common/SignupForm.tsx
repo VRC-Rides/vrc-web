@@ -52,7 +52,7 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
   }
 
   return (
-    <form className="space-y-4" onSubmit={onSubmit} noValidate>
+    <form className="space-y-fl-s" onSubmit={onSubmit} noValidate>
       <Muted>One account lets you rent cars, list your own, sell and buy.</Muted>
       <div className="grid grid-cols-2 gap-3">
         <Input
@@ -108,11 +108,11 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
         />
         <span>
           I agree to the{" "}
-          <Link className="text-primary underline" href={ROUTES.TERMS}>
+          <Link className="link" href={ROUTES.TERMS}>
             Terms
           </Link>{" "}
           and{" "}
-          <Link className="text-primary underline" href={ROUTES.PRIVACY}>
+          <Link className="link" href={ROUTES.PRIVACY}>
             Privacy Policy
           </Link>
           .
@@ -128,7 +128,7 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
       </Button>
       <p className="text-center text-sm">
         Already have an account?{" "}
-        <button type="button" className="text-primary underline" onClick={onSwitchToLogin}>
+        <button type="button" className="link" onClick={onSwitchToLogin}>
           Log in
         </button>
       </p>

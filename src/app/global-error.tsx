@@ -20,31 +20,45 @@ export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Ele
     <html lang="en">
       <body
         style={{
-          fontFamily: "system-ui, -apple-system, sans-serif",
+          fontFamily: "Archivo, system-ui, -apple-system, sans-serif",
           margin: 0,
           minHeight: "100vh",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           padding: "2rem",
-          background: "#fafaf7",
-          color: "#1a1a1a",
+          background: "#ffffff",
+          color: "#16181d",
         }}
       >
         <div style={{ maxWidth: 480, textAlign: "center" }}>
-          <h1 style={{ fontSize: 28, margin: 0 }}>Something went wrong</h1>
-          <p style={{ marginTop: 12, color: "#555" }}>The application encountered a fatal error.</p>
+          <h1
+            style={{
+              fontSize: "clamp(1.75rem, 1.5rem + 1vw, 2.25rem)",
+              fontWeight: 600,
+              margin: 0,
+            }}
+          >
+            Something went wrong
+          </h1>
+          <p style={{ marginTop: 12, color: "#454a55", fontSize: "1.0625rem" }}>
+            The site hit a serious problem. Nothing has been charged. Please try again.
+          </p>
           {error.digest ? (
-            <p style={{ marginTop: 8, fontSize: 12, color: "#888" }}>Ref: {error.digest}</p>
+            <p style={{ marginTop: 8, fontSize: "0.875rem", color: "#454a55" }}>
+              Ref: {error.digest}
+            </p>
           ) : null}
           <button
             onClick={reset}
             style={{
               marginTop: 20,
-              padding: "10px 20px",
-              borderRadius: 8,
+              padding: "0.75rem 1.5rem",
+              borderRadius: 10,
               border: "none",
-              background: "#1a1a1a",
+              fontSize: "1rem",
+              fontWeight: 600,
+              background: "#6f1d27",
               color: "white",
               cursor: "pointer",
             }}

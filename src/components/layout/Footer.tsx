@@ -37,10 +37,10 @@ export function Footer(): JSX.Element {
   return (
     <footer className="footer-bg" role="contentinfo">
       <Container className="py-fl-xl">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-6 gap-y-8 md:grid-cols-[1.6fr_repeat(3,1fr)] md:gap-10">
-          <div className="col-span-full max-w-sm space-y-4 md:col-span-1">
+        <div className="gap-x-fl-l gap-y-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
+          <div className="space-y-fl-s [grid-column:span_2] max-w-sm">
             <BrandLockup tone="light" />
-            <p className="footer-muted text-sm leading-relaxed">
+            <p className="footer-muted text-base">
               Vintage, classic and retro cars to rent and to buy, straight from the people who keep
               them on the road. United States and Canada.
             </p>
@@ -48,7 +48,7 @@ export function Footer(): JSX.Element {
           {COLUMNS.map((col) => (
             <div key={col.title}>
               <h2 className="text-sm font-bold text-white">{col.title}</h2>
-              <ul className="mt-3 space-y-2.5 md:mt-4">
+              <ul className="mt-3 space-y-2.5">
                 {col.links.map(({ label, href }) => (
                   <li key={label}>
                     <Link href={href} className="footer-muted text-base transition-colors">
@@ -60,7 +60,7 @@ export function Footer(): JSX.Element {
             </div>
           ))}
         </div>
-        <div className="mt-10 flex flex-wrap justify-between gap-3 border-t border-white/10 pt-6 text-sm md:mt-12">
+        <div className="mt-fl-l flex flex-wrap justify-between gap-3 border-t border-white/10 pt-6 text-sm">
           <p className="footer-muted">
             © {year} {APP_NAME}
           </p>

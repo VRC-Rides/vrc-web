@@ -26,11 +26,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
       <textarea
         ref={ref}
         id={textareaId}
-        className={cn(
-          "border-border bg-surface text-text focus-visible:ring-primary/50 min-h-24 w-full rounded-md border px-3 py-2 text-sm transition outline-none focus-visible:ring-2",
-          error ? "border-danger" : "",
-          className,
-        )}
+        className={cn(controlClass, "min-h-28", error ? "border-danger" : "", className)}
         {...props}
       />
       {error ? (

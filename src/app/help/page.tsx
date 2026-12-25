@@ -56,7 +56,7 @@ export default function HelpPage(): JSX.Element {
         <ul>
           <li>
             Use{" "}
-            <Link className="text-primary underline" href={ROUTES.MY_CARS_NEW}>
+            <Link className="link" href={ROUTES.MY_CARS_NEW}>
               List my car
             </Link>
             : details, location, your own daily and weekend price, minimum days, deposit and policy.
@@ -107,7 +107,7 @@ export default function HelpPage(): JSX.Element {
         </ul>
         <p>
           Still stuck?{" "}
-          <Link className="text-primary underline" href={ROUTES.CONTACT}>
+          <Link className="link" href={ROUTES.CONTACT}>
             Contact us
           </Link>
           .
