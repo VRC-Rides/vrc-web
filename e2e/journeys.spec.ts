@@ -39,11 +39,11 @@ test("make an offer on a car for sale; the seller sees it", async ({ page, brows
   await login(page, "renter@example.com");
   await open(page, "/buy");
   await page
-    .getByRole("link", { name: /1977 Ford Bronco/ })
+    .getByRole("link", { name: /1977 Cadillac DeVille/ })
     .first()
     .click();
   await page.waitForLoadState("networkidle");
-  await page.getByLabel(/Your offer/).fill("35500");
+  await page.getByLabel(/Your offer/).fill("14200");
   await page.getByRole("button", { name: "Make an offer" }).click();
   await expect(page.getByText(/offer (was )?sent|your offer/i).first()).toBeVisible();
 
@@ -51,10 +51,10 @@ test("make an offer on a car for sale; the seller sees it", async ({ page, brows
   await login(seller, "owner@example.com");
   await open(seller, "/dashboard/selling");
   await seller
-    .getByRole("link", { name: /1977 Ford Bronco/ })
+    .getByRole("link", { name: /1977 Cadillac DeVille/ })
     .first()
     .click();
-  await expect(seller.getByText(/35,500/).first()).toBeVisible();
+  await expect(seller.getByText(/14,200/).first()).toBeVisible();
   await seller.close();
 });
 

@@ -43,11 +43,11 @@ test("new account sees the verify banner, can resend, and is gated from making o
 
   await open(page, "/buy");
   await page
-    .getByRole("link", { name: /1977 Ford Bronco/ })
+    .getByRole("link", { name: /1977 Cadillac DeVille/ })
     .first()
     .click();
   await page.waitForLoadState("networkidle");
-  await page.getByLabel(/Your offer/).fill("35000");
+  await page.getByLabel(/Your offer/).fill("14000");
   await page.getByRole("button", { name: "Make an offer" }).click();
   const dialog = page.getByRole("dialog", { name: /Verify your email/ });
   await expect(dialog).toBeVisible();

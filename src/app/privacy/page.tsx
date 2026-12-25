@@ -22,6 +22,10 @@ export default function PrivacyPage(): JSX.Element {
           </li>
           <li>Listings, bookings, offers, messages, reviews, and check-in/out photos.</li>
           <li>
+            Messages you send through the contact form (your name, email and message), used only to
+            reply to you and deleted with your account.
+          </li>
+          <li>
             Payment information is collected and stored by Stripe; we receive limited details such
             as the last four digits and payment status.
           </li>

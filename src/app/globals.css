@@ -79,7 +79,7 @@
 
   /* Page width keeps growing on big monitors, with sensible margins; text stays readable. */
   --gutter: clamp(1rem, 0.4rem + 2.6vw, 3.5rem);
-  --page-max: clamp(64rem, 54rem + 32vw, 116rem);
+  --page-max: clamp(64rem, 50rem + 40vw, 128rem);
   --measure: 68ch;
 
   --header-h: clamp(4rem, 3.7rem + 1vw, 4.75rem);
@@ -202,19 +202,15 @@
     gap: var(--space-m);
     align-items: center;
   }
+  /* Same shape as the photo (2.2:1), so the whole car always stays in frame. */
   .hero-photo {
-    aspect-ratio: 2 / 1;
+    aspect-ratio: 2.2 / 1;
     width: 100%;
-    max-height: 34svh;
   }
   @container hero (min-width: 52rem) {
     .hero-grid {
       grid-template-columns: minmax(21rem, 0.8fr) 1.2fr;
       gap: var(--space-xl);
-    }
-    .hero-photo {
-      aspect-ratio: 2.1 / 1;
-      max-height: min(44svh, 36rem);
     }
   }
 

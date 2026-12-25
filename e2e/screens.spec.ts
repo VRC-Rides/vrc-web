@@ -52,7 +52,7 @@ test("public screens", async ({ page }, info) => {
   await shoot(page, "car", info.project.name);
   await open(page, "/buy");
   await page
-    .getByRole("link", { name: /1977 Ford Bronco/ })
+    .getByRole("link", { name: /1977 Cadillac DeVille/ })
     .first()
     .click();
   await page.waitForLoadState("networkidle");
