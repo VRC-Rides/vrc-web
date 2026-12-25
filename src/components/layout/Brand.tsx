@@ -11,9 +11,12 @@ import { cn } from "@/lib/utils";
 export function BrandLockup({
   className,
   tone = "dark",
+  compact = false,
 }: {
   className?: string;
   tone?: "dark" | "light";
+  /** Name only, no tagline: for narrow places such as the dashboard sidebar. */
+  compact?: boolean;
 }): JSX.Element {
   return (
     <span
@@ -37,8 +40,9 @@ export function BrandLockup({
           {APP_NAME}
         </span>
         <span
+          hidden={compact}
           className={cn(
-            "mt-[0.35em] text-[length:var(--step--2)] font-medium tracking-[0.04em]",
+            "mt-[0.35em] text-[length:var(--step--2)] font-medium tracking-[0.04em] whitespace-nowrap",
             tone === "dark" ? "text-textMuted" : "text-white/75",
           )}
         >

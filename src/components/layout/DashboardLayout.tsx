@@ -126,17 +126,20 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
       <aside className="border-border bg-muted border-b md:sticky md:top-0 md:h-screen md:overflow-y-auto md:border-r md:border-b-0">
         <div className="p-fl-s md:p-fl-m flex items-center justify-between gap-3 md:block">
           <Link href={ROUTES.HOME} className="md:mb-fl-m block" aria-label={`${APP_NAME} home`}>
-            <BrandLockup className="text-lg" />
+            <BrandLockup compact />
           </Link>
-          <button
-            type="button"
-            className={buttonClass("secondary", "sm", "md:hidden")}
-            aria-expanded={navOpen}
-            aria-controls="dashboard-nav"
-            onClick={() => setNavOpen((v) => !v)}
-          >
-            {navOpen ? "Close menu" : "Menu"}
-          </button>
+          <div className="flex items-center gap-2 md:hidden">
+            <DashboardHeaderActions />
+            <button
+              type="button"
+              className={buttonClass("secondary", "sm")}
+              aria-expanded={navOpen}
+              aria-controls="dashboard-nav"
+              onClick={() => setNavOpen((v) => !v)}
+            >
+              {navOpen ? "Close menu" : "Menu"}
+            </button>
+          </div>
         </div>
         <nav
           id="dashboard-nav"
@@ -157,7 +160,7 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
         </nav>
       </aside>
       <div className="flex min-h-screen min-w-0 flex-col">
-        <header className="border-border bg-bg px-gutter flex min-h-16 items-center justify-end border-b">
+        <header className="border-border bg-bg px-gutter hidden min-h-16 items-center justify-end border-b md:flex">
           <DashboardHeaderActions />
         </header>
         <VerifyEmailBanner />

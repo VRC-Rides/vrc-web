@@ -20,7 +20,7 @@ export function DashboardHeaderActions(): JSX.Element {
     <div className="flex items-center gap-2">
       <ThemeToggle />
       <Button variant="secondary" size="sm" loading={loading} onClick={onLogout}>
-        Logout
+        Log out
       </Button>
     </div>
   );

@@ -42,7 +42,7 @@ function ChangePassword(): JSX.Element {
 
   return (
     <Card>
-      <H2 className="mb-1">Change password</H2>
+      <H2 className="t-h3 mb-1">Change password</H2>
       <Muted className="mb-4">Changing your password signs out your other devices.</Muted>
       <form className="space-y-fl-s max-w-md" onSubmit={(e) => void submit(e)}>
         <Input
@@ -124,7 +124,7 @@ function Notifications(): JSX.Element {
 
   return (
     <Card>
-      <H2 className="mb-1">Notifications</H2>
+      <H2 className="t-h3 mb-1">Notifications</H2>
       <Muted className="mb-4">Choose which push notifications the mobile app may send you.</Muted>
       <Async
         loading={load.loading}
@@ -195,7 +195,7 @@ function MyData(): JSX.Element {
 
   return (
     <Card>
-      <H2 className="mb-1">Download my data</H2>
+      <H2 className="t-h3 mb-1">Download my data</H2>
       <Muted className="mb-4">
         Get a copy of your profile, cars, bookings, messages and other information as a JSON file.
       </Muted>
@@ -239,7 +239,7 @@ function DeleteAccount(): JSX.Element {
 
   return (
     <Card className="border-danger/30">
-      <H2 className="mb-1">Delete my account</H2>
+      <H2 className="t-h3 mb-1">Delete my account</H2>
       <Muted className="mb-4">
         This removes your personal information and uploaded documents. Booking and payment records
         we must keep by law stay, without your personal details. It cannot be undone.
