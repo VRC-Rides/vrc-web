@@ -72,10 +72,7 @@ export default function ListYourCarPage(): JSX.Element {
       <section className="border-text/10 border-b">
         <Container className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:py-20">
           <div className="max-w-xl">
-            <p className="eyebrow">For owners</p>
-            <h1 className="font-display mt-3 text-[2.6rem] leading-[1.03] tracking-[-0.02em] text-balance sm:text-6xl">
-              Share your classic. Keep it yours.
-            </h1>
+            <h1 className="font-display t-hero text-balance">Share your classic. Keep it yours.</h1>
             <p className="text-textMuted mt-5 text-lg leading-relaxed sm:text-xl">
               Rent your car to licence-checked drivers on the dates you choose, at the price you
               set. Or list it for sale and deal with buyers directly.
@@ -100,8 +97,8 @@ export default function ListYourCarPage(): JSX.Element {
           </div>
           <div className="relative aspect-[4/3] overflow-hidden rounded-2xl lg:aspect-[5/4]">
             <Image
-              src="/images/photos/hero-3.webp"
-              alt="A classic car parked on a quiet street"
+              src="/images/photos/home-owners.webp"
+              alt="A black 1966 Ford Thunderbird"
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 50vw"
@@ -113,8 +110,7 @@ export default function ListYourCarPage(): JSX.Element {
 
       <section className="py-16 sm:py-24">
         <Container>
-          <p className="eyebrow">You decide</p>
-          <h2 className="font-display mt-3 max-w-2xl text-[2rem] leading-tight tracking-[-0.015em] sm:text-[2.6rem]">
+          <h2 className="font-display t-h2 max-w-2xl">
             It&rsquo;s your car. The terms are yours too.
           </h2>
           <div className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
@@ -131,10 +127,7 @@ export default function ListYourCarPage(): JSX.Element {
       <section className="bg-muted/60 py-16 sm:py-24">
         <Container className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
           <div>
-            <p className="eyebrow">Getting listed</p>
-            <h2 className="font-display mt-3 text-[2rem] leading-tight tracking-[-0.015em] sm:text-[2.6rem]">
-              Four steps from garage to listing.
-            </h2>
+            <h2 className="font-display t-h2">Four steps from garage to listing.</h2>
             <p className="text-textMuted mt-4 max-w-md leading-relaxed">
               Save your progress at any step and finish later. Your car goes live as soon as every
               step is done.
@@ -168,10 +161,7 @@ export default function ListYourCarPage(): JSX.Element {
       <section className="py-16 sm:py-24">
         <Container className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
           <div>
-            <p className="eyebrow">Selling instead?</p>
-            <h2 className="font-display mt-3 text-[2rem] leading-tight tracking-[-0.015em] sm:text-[2.6rem]">
-              Find its next keeper.
-            </h2>
+            <h2 className="font-display t-h2">Find its next keeper.</h2>
             <p className="text-textMuted mt-4 max-w-md leading-relaxed">
               List your car for sale with photos and an asking price. Buyers make offers, you
               accept, counter or decline, and once you agree you both see each other&rsquo;s contact
@@ -185,7 +175,6 @@ export default function ListYourCarPage(): JSX.Element {
             </Link>
           </div>
           <div>
-            <p className="eyebrow">Questions owners ask</p>
             <div className="mt-4">
               {FAQ.map(([q, a]) => (
                 <details key={q} className="group border-text/10 border-b py-5">

@@ -1,4 +1,4 @@
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Archivo, Plus_Jakarta_Sans } from "next/font/google";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -14,11 +14,12 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-sans",
 });
 
-const fraunces = Fraunces({
+// Headings (look A): sturdy, slightly wide grotesque with an automotive feel. SIL OFL.
+const archivo = Archivo({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-display",
-  axes: ["opsz", "SOFT"],
+  variable: "--font-archivo",
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
@@ -45,7 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${fraunces.variable}`}
+      className={`${plusJakarta.variable} ${archivo.variable}`}
     >
       <body className="font-sans antialiased">
         <AppProviders>

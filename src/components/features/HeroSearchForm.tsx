@@ -5,11 +5,14 @@ import { useState, type FormEvent } from "react";
 
 import { cn } from "@/lib/utils";
 
-const label = "text-textMuted block text-[0.68rem] font-bold tracking-[0.18em] uppercase";
+const label = "text-textMuted block text-[0.8125rem] font-semibold";
 const control =
-  "text-text placeholder:text-textMuted/70 mt-1 w-full bg-transparent text-[0.98rem] outline-none";
+  "text-text placeholder:text-textMuted/80 mt-0.5 w-full bg-transparent text-base outline-none";
 
-/** One box for where, plus dates for renting. Rent or buy. */
+/**
+ * One box for where, plus dates for renting, Rent or Buy. Sized for the hero's text column.
+ * On phones only the place box and Search show; dates are picked on the results page.
+ */
 export function HeroSearchForm({ className }: { className?: string }): JSX.Element {
   const router = useRouter();
   const [mode, setMode] = useState<"rent" | "buy">("rent");
@@ -42,73 +45,81 @@ export function HeroSearchForm({ className }: { className?: string }): JSX.Eleme
             onClick={() => setMode(m)}
             className={cn(
               "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
-              mode === m ? "bg-surface text-text shadow-sm" : "text-white/85 hover:text-white",
+              mode === m
+                ? "bg-heroFg text-heroBg"
+                : "text-heroFg/75 hover:text-heroFg hover:bg-heroFg/10",
             )}
           >
-            {m === "rent" ? "Rent" : "Buy"}
+            {m === "rent" ? "Rent a car" : "Buy a car"}
           </button>
         ))}
       </div>
       <form
         onSubmit={onSubmit}
-        className="bg-surface shadow-lift grid overflow-hidden rounded-2xl sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:items-stretch"
+        className="bg-surface border-border shadow-card overflow-hidden rounded-xl border"
         aria-label={mode === "rent" ? "Find a car to rent" : "Find a car to buy"}
       >
-        <div
-          className={cn("border-border px-5 py-3.5 sm:border-r", mode === "buy" && "sm:col-span-3")}
-        >
-          <label htmlFor="hero-where" className={label}>
-            {mode === "rent" ? "Where" : "Make, model or place"}
-          </label>
-          <input
-            id="hero-where"
-            className={control}
-            placeholder={mode === "rent" ? "City, e.g. Vancouver or Austin" : "Mustang, Toronto…"}
-            value={where}
-            onChange={(e) => setWhere(e.target.value)}
-            autoComplete="off"
-          />
+        <div className="flex items-stretch">
+          <div className="min-w-0 flex-1 px-4 py-2.5 sm:px-5 sm:py-3">
+            <label htmlFor="hero-where" className={label}>
+              {mode === "rent" ? "Where" : "Make, model or place"}
+            </label>
+            <input
+              id="hero-where"
+              className={control}
+              placeholder={mode === "rent" ? "City, e.g. Austin or Toronto" : "Mustang, Toronto…"}
+              value={where}
+              onChange={(e) => setWhere(e.target.value)}
+              autoComplete="off"
+            />
+          </div>
+          <div className={cn("p-2", mode === "rent" && "sm:hidden")}>
+            <button
+              type="submit"
+              className="bg-primary hover:bg-primaryHover h-full min-h-12 rounded-lg px-5 text-base font-semibold text-white transition-colors sm:px-7"
+            >
+              Search
+            </button>
+          </div>
         </div>
         {mode === "rent" ? (
-          <>
-            <div className="border-border grid grid-cols-2 border-t sm:contents">
-              <div className="border-border border-r px-5 py-3.5">
-                <label htmlFor="hero-from" className={label}>
-                  From
-                </label>
-                <input
-                  id="hero-from"
-                  type="date"
-                  min={today}
-                  className={control}
-                  value={start}
-                  onChange={(e) => setStart(e.target.value)}
-                />
-              </div>
-              <div className="border-border px-5 py-3.5 sm:border-r">
-                <label htmlFor="hero-until" className={label}>
-                  Until
-                </label>
-                <input
-                  id="hero-until"
-                  type="date"
-                  min={start || today}
-                  className={control}
-                  value={end}
-                  onChange={(e) => setEnd(e.target.value)}
-                />
-              </div>
+          <div className="border-border hidden grid-cols-[1fr_1fr_auto] border-t sm:grid">
+            <div className="border-border border-r px-5 py-3">
+              <label htmlFor="hero-from" className={label}>
+                From
+              </label>
+              <input
+                id="hero-from"
+                type="date"
+                min={today}
+                className={control}
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+              />
             </div>
-          </>
+            <div className="px-5 py-3">
+              <label htmlFor="hero-until" className={label}>
+                Until
+              </label>
+              <input
+                id="hero-until"
+                type="date"
+                min={start || today}
+                className={control}
+                value={end}
+                onChange={(e) => setEnd(e.target.value)}
+              />
+            </div>
+            <div className="p-2">
+              <button
+                type="submit"
+                className="bg-primary hover:bg-primaryHover h-full min-h-12 rounded-lg px-7 text-base font-semibold text-white transition-colors"
+              >
+                Search
+              </button>
+            </div>
+          </div>
         ) : null}
-        <div className="p-2.5">
-          <button
-            type="submit"
-            className="bg-primary hover:bg-primaryHover h-full min-h-12 w-full rounded-xl px-7 text-[0.95rem] font-semibold text-white transition-colors"
-          >
-            Search
-          </button>
-        </div>
       </form>
     </div>
   );

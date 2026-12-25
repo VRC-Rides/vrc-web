@@ -9,8 +9,8 @@ type Params = Record<string, string | undefined>;
 
 const field =
   "border-border bg-surface text-text w-full rounded-lg border px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
-const barLabel = "text-textMuted block text-[0.66rem] font-bold tracking-[0.18em] uppercase";
-const barControl = "mt-0.5 w-full bg-transparent text-[0.95rem] outline-none";
+const barLabel = "text-textMuted block text-[0.8125rem] font-semibold";
+const barControl = "mt-0.5 w-full bg-transparent text-base outline-none";
 
 /** Every filter that lives in the drawer (used for the "Filters (n)" count and the chips). */
 const DRAWER_KEYS: Record<string, string> = {
@@ -203,7 +203,7 @@ export function SearchFilters({
             </svg>
             <span className="hidden sm:inline">Filters</span>
             {active.length ? (
-              <span className="bg-primary flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.7rem] text-white">
+              <span className="bg-primary flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.8125rem] text-white">
                 {active.length}
               </span>
             ) : null}

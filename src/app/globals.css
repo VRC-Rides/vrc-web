@@ -2,45 +2,85 @@
 @config "../../tailwind.config.ts";
 
 /*
- * VRC Rides design tokens. Taken from the badge: oxblood, cream ribbon and gold leaf,
- * printed on warm paper. Light is the default everywhere; public pages always stay light.
+ * VRC Rides design tokens. Look A is the default: white pages, light neutral grey sections,
+ * near-black text, oxblood buttons, sturdy bold sans-serif headings. Looks B and C (preview
+ * pages under /design only) override these on a wrapper class. No cream or tinted backgrounds.
  */
 :root,
 .theme-light {
-  --bg: 40 33% 96%; /* warm paper */
-  --surface: 40 50% 99%; /* card stock */
-  --muted: 38 30% 91%;
-  --border: 34 22% 84%;
-  --text: 20 18% 11%; /* ink */
-  --textMuted: 24 9% 36%;
+  --bg: 0 0% 100%;
+  --surface: 0 0% 100%;
+  --muted: 220 6% 95.5%; /* light neutral grey sections */
+  --border: 220 6% 87%;
+  --text: 220 10% 9%; /* near-black */
+  --textMuted: 220 6% 30%; /* secondary text, 8:1 on white */
   --primary: 357 62% 31%; /* oxblood, white text 8.9:1 */
   --primaryHover: 357 64% 25%;
-  --accent: 40 56% 52%; /* gold leaf: rules, stars, small marks only */
+  --accent: 40 56% 46%; /* gold: small marks only */
   --success: 150 38% 30%;
-  --warning: 34 80% 38%;
+  --warning: 34 80% 36%;
   --danger: 0 66% 42%;
-  --header-bg: 40 33% 96%;
-  --footer-bg: 357 38% 12%;
-  --ink-deep: 357 40% 10%;
+  --header-bg: 0 0% 100%;
+  --header-fg: 220 10% 9%;
+  --hero-bg: 220 6% 95.5%;
+  --hero-fg: 220 10% 9%;
+  --hero-muted: 220 6% 30%;
+  --footer-bg: 220 10% 10%;
+  --ink-deep: 220 12% 6%;
+  --font-heading: var(--font-archivo), system-ui, sans-serif;
+  --heading-weight: 800;
+  --heading-stretch: 108%;
+  --heading-tracking: -0.02em;
+  --heading-case: none;
   color-scheme: light;
 }
 
+/* Look B: white, a strong heavier serif for headings only. */
+.look-b {
+  --hero-bg: 0 0% 100%;
+  --footer-bg: 357 38% 13%;
+  --font-heading: var(--font-dmserif), Georgia, serif;
+  --heading-weight: 400;
+  --heading-stretch: 100%;
+  --heading-tracking: -0.01em;
+}
+
+/* Look C: dark charcoal header and hero, white content, bold condensed sans headings. */
+.look-c {
+  --header-bg: 220 9% 12%;
+  --header-fg: 0 0% 98%;
+  --hero-bg: 220 9% 12%;
+  --hero-fg: 0 0% 98%;
+  --hero-muted: 220 8% 78%;
+  --muted: 220 6% 95%;
+  --footer-bg: 220 9% 12%;
+  --font-heading: var(--font-barlowc), "Arial Narrow", sans-serif;
+  --heading-weight: 700;
+  --heading-stretch: 100%;
+  --heading-tracking: 0.005em;
+  --heading-case: uppercase;
+}
+
 .dark {
-  --bg: 20 12% 8%;
-  --surface: 20 10% 11%;
-  --muted: 20 8% 16%;
-  --border: 20 8% 22%;
-  --text: 40 30% 94%;
-  --textMuted: 36 10% 68%;
+  --bg: 220 10% 8%;
+  --surface: 220 9% 11%;
+  --muted: 220 8% 16%;
+  --border: 220 8% 22%;
+  --text: 0 0% 95%;
+  --textMuted: 220 6% 72%;
   --primary: 357 55% 50%;
   --primaryHover: 357 58% 56%;
   --accent: 40 60% 60%;
   --success: 150 36% 46%;
   --warning: 38 85% 58%;
   --danger: 0 70% 60%;
-  --header-bg: 20 12% 8%;
-  --footer-bg: 357 30% 7%;
-  --ink-deep: 357 30% 6%;
+  --header-bg: 220 10% 8%;
+  --header-fg: 0 0% 95%;
+  --hero-bg: 220 10% 8%;
+  --hero-fg: 0 0% 95%;
+  --hero-muted: 220 6% 72%;
+  --footer-bg: 220 10% 6%;
+  --ink-deep: 220 12% 4%;
   color-scheme: dark;
 }
 
@@ -50,36 +90,121 @@
   color: hsl(var(--text));
 }
 
+/* Every heading uses the look's heading font, weight and case. */
+.font-display {
+  font-weight: var(--heading-weight);
+  font-stretch: var(--heading-stretch);
+  letter-spacing: var(--heading-tracking);
+  text-transform: var(--heading-case);
+}
+
+/* The type scale (see the design notes): hero 38px phone to 60px desktop, section titles
+   28px to 34px, card titles 19px, body 16-17px, nothing below 13px. */
+.t-hero {
+  font-size: clamp(2.375rem, 1.55rem + 2.4vw, 3.75rem);
+  line-height: 1.04;
+}
+.look-c .t-hero {
+  font-size: clamp(2.5rem, 1.6rem + 2.7vw, 4rem);
+  line-height: 0.98;
+}
+.t-h1 {
+  font-size: clamp(2rem, 1.6rem + 1.3vw, 2.75rem);
+  line-height: 1.08;
+}
+.t-h2 {
+  font-size: clamp(1.75rem, 1.45rem + 0.9vw, 2.125rem);
+  line-height: 1.12;
+}
+.look-c .t-h2 {
+  font-size: clamp(1.875rem, 1.5rem + 1vw, 2.375rem);
+  line-height: 1.05;
+}
+.t-h3 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.t-card {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+.look-c .t-card {
+  font-size: 1.3125rem;
+  line-height: 1.15;
+  text-transform: none;
+}
+.t-lead {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
 .footer-bg {
   background-color: hsl(var(--footer-bg));
-  color: hsl(40 40% 92%);
+  color: hsl(0 0% 92%);
 }
 .footer-bg a {
   color: inherit;
 }
 .footer-bg .footer-muted {
-  color: hsl(38 22% 74%);
+  color: hsl(0 0% 74%);
 }
 .footer-bg a:hover {
   color: #fff;
 }
 
-/* Small uppercase label above headings, magazine style. */
+/* Small label, used sparingly. */
 .eyebrow {
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: hsl(var(--primary));
 }
 
-/* Thin gold rule used as a section ornament. */
-.gold-rule {
-  display: block;
-  height: 2px;
-  width: 3.5rem;
-  background: linear-gradient(90deg, hsl(var(--accent)), hsl(var(--accent) / 0.25));
+/* Header and test banner heights, so the hero can fill exactly the first screen. */
+:root {
+  --banner-h: 0px;
+  --header-h: 4rem;
+  --peek: 5.5rem; /* how much of the next section shows below the hero */
+}
+:root:has(.env-banner) {
+  --banner-h: 1.75rem;
+}
+.hero-fill {
+  min-height: calc(100svh - var(--banner-h) - var(--header-h) - var(--peek));
+}
+/* Desktop hero: the text column starts at the container's left edge; the photo fills everything
+   to its right, so text can never sit on the car. */
+:root {
+  --hero-text-w: 29rem;
+}
+@media (min-width: 1280px) {
+  :root {
+    --hero-text-w: 33rem;
+  }
+}
+@media (min-width: 1800px) {
+  :root {
+    --hero-text-w: 36rem;
+  }
+  .t-hero {
+    font-size: 4rem;
+  }
+  .look-c .t-hero {
+    font-size: 4rem;
+  }
+}
+@media (min-width: 1024px) {
+  .hero-photo {
+    position: absolute;
+    inset: 0 0 0 calc(max(2rem, (100% - 80rem) / 2 + 2rem) + var(--hero-text-w) + 3.5rem);
+    width: auto;
+    aspect-ratio: auto;
+  }
+  .hero-text {
+    max-width: var(--hero-text-w);
+  }
 }
 
 /* Readable text over photographs. */

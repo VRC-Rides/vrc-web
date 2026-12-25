@@ -61,18 +61,26 @@ function Bolt(): JSX.Element {
   );
 }
 
-export function CarCard({ car, eager = false }: { car: Vehicle; eager?: boolean }): JSX.Element {
+export function CarCard({
+  car,
+  eager = false,
+  href,
+}: {
+  car: Vehicle;
+  eager?: boolean;
+  href?: string;
+}): JSX.Element {
   const name = `${car.make} ${car.model}`;
   const title = `${car.year} ${name}`;
   return (
     <Link
-      href={`/vehicles/${car.id}`}
+      href={href ?? `/vehicles/${car.id}`}
       className="group block focus-visible:outline-offset-4"
       aria-label={`${title}, ${car.city}, ${money(car.daily_rate, car.currency)} a day`}
     >
       <CarPhoto src={photoUrl(car.images)} alt={title} eager={eager} />
-      <div className="mt-3.5 space-y-1">
-        <p className="text-textMuted flex items-center gap-2 text-[0.72rem] font-semibold tracking-[0.16em] uppercase">
+      <div className="mt-3 space-y-1">
+        <p className="text-textMuted flex items-center gap-2 text-[0.8125rem] font-semibold tracking-[0.04em] uppercase">
           <span>
             {car.year} · {ERA_NAME[car.era] ?? car.era}
           </span>
@@ -82,7 +90,7 @@ export function CarCard({ car, eager = false }: { car: Vehicle; eager?: boolean 
             </span>
           ) : null}
         </p>
-        <h3 className="font-display text-text group-hover:text-primary text-[1.35rem] leading-snug transition-colors">
+        <h3 className="font-display t-card text-text group-hover:text-primary transition-colors">
           {name}
           {car.trim ? <span className="text-textMuted"> {car.trim}</span> : null}
         </h3>
@@ -90,7 +98,7 @@ export function CarCard({ car, eager = false }: { car: Vehicle; eager?: boolean 
           {car.city}, {car.state}
           {typeof car.distance_km === "number" ? ` · ${Math.round(car.distance_km)} km away` : ""}
         </p>
-        <p className="pt-1 text-[0.95rem]">
+        <p className="pt-0.5 text-base">
           <span className="font-semibold">{money(car.daily_rate, car.currency)}</span>
           <span className="text-textMuted"> / day</span>
           {car.for_sale_listing_id ? (
@@ -107,18 +115,18 @@ export function ListingCard({ listing }: { listing: SaleListing }): JSX.Element 
   return (
     <Link href={`/buy/${listing.id}`} className="group block" aria-label={listing.title}>
       <CarPhoto src={photoUrl(listing.images)} alt={listing.title} />
-      <div className="mt-3.5 space-y-1">
-        <p className="text-textMuted text-[0.72rem] font-semibold tracking-[0.16em] uppercase">
+      <div className="mt-3 space-y-1">
+        <p className="text-textMuted text-[0.8125rem] font-semibold tracking-[0.04em] uppercase">
           For sale · {ERA_NAME[listing.era] ?? listing.era}
         </p>
-        <h3 className="font-display text-text group-hover:text-primary text-[1.35rem] leading-snug transition-colors">
+        <h3 className="font-display t-card text-text group-hover:text-primary transition-colors">
           {listing.title}
         </h3>
         <p className="text-textMuted text-sm">
           {place}
           {listing.mileage ? ` · ${listing.mileage.toLocaleString()} ${listing.distance_unit}` : ""}
         </p>
-        <p className="flex flex-wrap items-center gap-2 pt-1 text-[0.95rem]">
+        <p className="flex flex-wrap items-center gap-2 pt-0.5 text-base">
           <span className="font-semibold">{money(listing.asking_price, listing.currency)}</span>
           {listing.negotiable ? <span className="text-textMuted">· open to offers</span> : null}
           {listing.status !== "active" ? <StatusBadge status={listing.status} /> : null}

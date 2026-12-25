@@ -57,7 +57,7 @@ export default async function VehiclesPage({
 
   return (
     <PublicLayout>
-      <div className="border-border bg-bg/95 supports-[backdrop-filter]:bg-bg/85 sticky top-[4.5rem] z-30 border-b backdrop-blur-md sm:top-[5.25rem]">
+      <div className="border-border bg-bg/95 supports-[backdrop-filter]:bg-bg/85 sticky top-16 z-30 border-b backdrop-blur-md">
         <Container className="py-3 sm:py-4">
           <SearchFilters mode="rent" params={params} />
         </Container>
@@ -65,8 +65,7 @@ export default async function VehiclesPage({
       <Container className="pt-6 pb-20 sm:pt-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div>
-            <p className="eyebrow">Rent a classic</p>
-            <h1 className="font-display mt-1.5 text-3xl tracking-[-0.015em] sm:text-4xl">
+            <h1 className="font-display t-h2">
               {data === null ? "Search is unavailable right now" : heading}
             </h1>
           </div>

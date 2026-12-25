@@ -7,7 +7,13 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "Georgia", "serif"],
+        display: ["var(--font-heading)", "system-ui", "sans-serif"],
+      },
+      // One type scale: nothing on screen is smaller than 13px.
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.2rem" }],
+        sm: ["0.875rem", { lineHeight: "1.35rem" }],
+        base: ["1rem", { lineHeight: "1.6rem" }],
       },
       colors: {
         bg: "hsl(var(--bg))",
@@ -23,6 +29,9 @@ const config: Config = {
         warning: "hsl(var(--warning))",
         danger: "hsl(var(--danger))",
         headerBg: "hsl(var(--header-bg))",
+        headerFg: "hsl(var(--header-fg))",
+        heroBg: "hsl(var(--hero-bg))",
+        heroFg: "hsl(var(--hero-fg))",
         footerBg: "hsl(var(--footer-bg))",
         ink: "hsl(var(--ink-deep))",
       },

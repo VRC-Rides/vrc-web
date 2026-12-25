@@ -73,10 +73,10 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
   }
 
   return (
-    <div className="bg-surface border-border shadow-lift space-y-5 rounded-2xl border p-6 lg:sticky lg:top-28">
+    <div className="bg-surface border-border shadow-lift space-y-5 rounded-2xl border p-6 lg:sticky lg:top-24">
       <div>
         <p>
-          <span className="font-display text-[2.1rem] leading-none">
+          <span className="font-display text-[2rem] leading-none">
             {money(car.daily_rate, car.currency)}
           </span>
           <span className="text-textMuted"> / day</span>

@@ -30,7 +30,7 @@ export function BrandBadge({ className }: { className?: string }): JSX.Element {
       width={363}
       height={320}
       priority
-      className={cn("h-14 w-auto sm:h-[4.25rem]", className)}
+      className={cn("h-12 w-auto", className)}
     />
   );
 }
@@ -68,13 +68,13 @@ export function Navbar(): JSX.Element {
 
   return (
     <header
-      className="bg-headerBg/95 border-text/10 supports-[backdrop-filter]:bg-headerBg/85 sticky top-0 z-40 border-b backdrop-blur-md"
+      className="bg-headerBg/95 text-headerFg border-headerFg/10 supports-[backdrop-filter]:bg-headerBg/90 sticky top-0 z-40 border-b backdrop-blur-md"
       role="banner"
     >
-      <Container className="flex h-[4.5rem] items-center justify-between gap-6 sm:h-[5.25rem]">
+      <Container className="flex h-16 items-center justify-between gap-6">
         <Link
           href={ROUTES.HOME}
-          className="-my-1 flex shrink-0 items-center"
+          className="flex shrink-0 items-center"
           aria-label={`${APP_NAME} home`}
         >
           <BrandBadge />
@@ -86,9 +86,9 @@ export function Navbar(): JSX.Element {
               key={href}
               href={href}
               className={cn(
-                "text-text/80 hover:text-text relative rounded-md px-3.5 py-2 text-[0.92rem] font-medium transition-colors",
+                "text-headerFg/80 hover:text-headerFg relative rounded-md px-3.5 py-2 text-[0.9375rem] font-medium transition-colors",
                 isActive(href) &&
-                  "text-text after:bg-accent after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-0.5 after:rounded-full",
+                  "text-headerFg after:bg-primary after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-0.5 after:rounded-full",
               )}
             >
               {label}
@@ -101,14 +101,14 @@ export function Navbar(): JSX.Element {
             <>
               <Link
                 href={account.href}
-                className="text-text/80 hover:text-text rounded-md px-3 py-2 text-[0.92rem] font-medium"
+                className="text-headerFg/80 hover:text-headerFg rounded-md px-3 py-2 text-[0.9375rem] font-medium"
               >
                 {account.label}
               </Link>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="border-text/25 hover:border-text/60 rounded-lg border px-4 py-2 text-[0.92rem] font-semibold"
+                className="border-headerFg/25 hover:border-headerFg/60 rounded-lg border px-4 py-2 text-[0.9375rem] font-semibold"
               >
                 Log out
               </button>
@@ -117,13 +117,13 @@ export function Navbar(): JSX.Element {
             <>
               <Link
                 href={ROUTES.LOGIN}
-                className="text-text/80 hover:text-text rounded-md px-3 py-2 text-[0.92rem] font-medium"
+                className="text-headerFg/80 hover:text-headerFg rounded-md px-3 py-2 text-[0.9375rem] font-medium"
               >
                 Log in
               </Link>
               <Link
                 href={ROUTES.SIGNUP}
-                className="bg-primary hover:bg-primaryHover rounded-lg px-5 py-2.5 text-[0.92rem] font-semibold text-white shadow-sm"
+                className="bg-primary hover:bg-primaryHover rounded-lg px-5 py-2 text-[0.9375rem] font-semibold text-white"
               >
                 Sign up
               </Link>
@@ -134,7 +134,7 @@ export function Navbar(): JSX.Element {
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
-          className="hover:bg-muted -mr-2 flex h-11 w-11 items-center justify-center rounded-lg lg:hidden"
+          className="hover:bg-headerFg/10 -mr-2 flex h-11 w-11 items-center justify-center rounded-lg lg:hidden"
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
           aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -158,7 +158,7 @@ export function Navbar(): JSX.Element {
       <nav
         id="mobile-nav"
         className={cn(
-          "bg-bg border-text/10 fixed inset-x-0 top-[4.5rem] bottom-0 overflow-y-auto border-t sm:top-[5.25rem] lg:hidden",
+          "bg-bg text-text border-text/10 fixed inset-x-0 top-16 bottom-0 overflow-y-auto border-t lg:hidden",
           !menuOpen && "hidden",
         )}
         aria-label="Main menu"
