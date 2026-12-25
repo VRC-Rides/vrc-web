@@ -126,11 +126,11 @@ export default function RefundsPage(): JSX.Element {
                   <p className="font-medium">
                     <Link className="link" href={bookingHref(x.booking_id)}>
                       Booking #{x.booking_id}
-                    </Link>{" "}
-                    · {money(x.amount, x.currency || "USD")}
+                    </Link>
+                    , {money(x.amount, x.currency || "USD")}
                   </p>
                   <p className="text-textMuted">
-                    {x.reason || "No reason"} · {x.attempts} attempt{x.attempts === 1 ? "" : "s"} ·{" "}
+                    {x.reason || "No reason"}, {x.attempts} attempt{x.attempts === 1 ? "" : "s"},{" "}
                     {localDate(x.created_at)}
                   </p>
                   {x.last_error ? <p className="text-danger mt-1">Error: {x.last_error}</p> : null}

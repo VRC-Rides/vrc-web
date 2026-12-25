@@ -20,11 +20,11 @@ export default function MessagesPage(): JSX.Element {
             <ul className="space-y-fl-xs">
               {rows(d).map((c) => (
                 <li key={c.id}>
-                  <Link href={`${ROUTES.MESSAGES}/${c.id}`} className="group block rounded-xl">
+                  <Link href={`${ROUTES.MESSAGES}/${c.id}`} className="group block rounded-md">
                     <Card className="group-hover:border-text/40 flex items-center justify-between gap-3 transition-colors">
                       <div className="min-w-0">
                         <p className="t-card">
-                          {c.other_party?.first_name ?? "Member"} ·{" "}
+                          {c.other_party?.first_name ?? "Member"},{" "}
                           <span className="text-textMuted font-normal">{c.subject.title}</span>
                         </p>
                         <p className="text-textMuted truncate">
@@ -36,7 +36,7 @@ export default function MessagesPage(): JSX.Element {
                           <p className="text-textMuted">{localDate(c.last_message_at)}</p>
                         ) : null}
                         {c.unread_count ? (
-                          <span className="bg-primary inline-block min-w-6 rounded-full px-2 py-0.5 text-center font-semibold text-white">
+                          <span className="bg-primary inline-block min-w-6 rounded-md px-2 py-0.5 text-center font-semibold text-white">
                             {c.unread_count}
                           </span>
                         ) : null}

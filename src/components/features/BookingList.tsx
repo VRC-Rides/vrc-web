@@ -30,8 +30,8 @@ export function BookingList({
               <div className="min-w-0 flex-1">
                 <p className="t-card truncate">{b.vehicle_name}</p>
                 <p className="text-textMuted text-sm">
-                  {localDate(b.start_at, b.timezone)} → {localDate(b.end_at, b.timezone)}
-                  {side === "owner" ? ` · ${b.renter_name}` : ` · ${b.city}`}
+                  {localDate(b.start_at, b.timezone)} to {localDate(b.end_at, b.timezone)}
+                  {side === "owner" ? `, ${b.renter_name}` : `, ${b.city}`}
                 </p>
               </div>
               <div className="text-right">

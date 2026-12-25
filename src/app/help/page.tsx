@@ -23,7 +23,7 @@ export default function HelpPage(): JSX.Element {
             24 hours, then you have 60 minutes to pay.
           </li>
           <li>
-            Driving it yourself? Add your driving licence under Dashboard → Identity. It must be
+            Driving it yourself? Add your driving licence under Dashboard, then Identity. It must be
             approved, valid through the return date, and you must meet the car&apos;s minimum age.
           </li>
           <li>

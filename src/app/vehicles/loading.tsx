@@ -7,7 +7,7 @@ export default function Loading(): JSX.Element {
     <PublicLayout>
       <div className="border-border border-b">
         <Container className="py-fl-s">
-          <Skeleton className="h-[4.5rem] w-full rounded-2xl" />
+          <Skeleton className="h-[4.5rem] w-full rounded-md" />
         </Container>
       </div>
       <Container className="pt-fl-l pb-section space-y-fl-m">

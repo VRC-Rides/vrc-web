@@ -15,7 +15,7 @@ interface StripePaymentFormProps {
 /**
  * Mounts a Stripe Payment Element bound to the given PaymentIntent client_secret.
  * On submit, calls stripe.confirmPayment which redirects to returnUrl on success.
- * Card data never touches our backend — Stripe.js handles tokenization client-side.
+ * Card data never touches our backend; Stripe.js handles tokenization client-side.
  */
 export function StripePaymentForm({
   clientSecret,

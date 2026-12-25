@@ -94,7 +94,7 @@ export function ListingForm({
         value={draft.transmission ?? ""}
         onChange={(e) => set({ transmission: e.target.value })}
       >
-        <option value="">—</option>
+        <option value="">Choose</option>
         <option value="manual">Manual</option>
         <option value="automatic">Automatic</option>
       </Select>

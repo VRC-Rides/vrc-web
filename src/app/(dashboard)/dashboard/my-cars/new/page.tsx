@@ -69,17 +69,15 @@ export default function NewCarPage(): JSX.Element {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="t-h1">{STEP_TITLES[step]}</h1>
+      <h1 className="t-h2">{STEP_TITLES[step]}</h1>
       <p className="text-textMuted mt-2">
-        Listing your car · Step {step + 1} of {STEPS.length}. About five minutes in all; you can
-        change everything later.
+        Step {step + 1} of {STEPS.length}. About five minutes in all; you can change everything
+        later.
       </p>
       <ol className="mt-fl-m mb-fl-l grid grid-cols-5 gap-2" aria-label="Steps">
         {STEPS.map((label, i) => (
           <li key={label} aria-current={i === step ? "step" : undefined} className="min-w-0">
-            <span
-              className={`block h-1.5 rounded-full ${i <= step ? "bg-primary" : "bg-text/10"}`}
-            />
+            <span className={`block h-1.5 ${i <= step ? "bg-primary" : "bg-text/10"}`} />
             <span
               className={`mt-2 hidden truncate text-sm font-semibold sm:block ${i === step ? "text-text" : "text-textMuted"}`}
             >
@@ -88,7 +86,7 @@ export default function NewCarPage(): JSX.Element {
           </li>
         ))}
       </ol>
-      <Card className="space-y-fl-m p-fl-m shadow-panel rounded-2xl">
+      <Card className="space-y-fl-m p-fl-m rounded-md">
         {step === 0 ? <CarBasics car={car} set={set} /> : null}
         {step === 1 ? <CarLocation car={car} set={set} /> : null}
         {step === 2 ? <CarPricing car={car} set={set} /> : null}

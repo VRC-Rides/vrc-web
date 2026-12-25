@@ -53,7 +53,7 @@ export function OfferItem({
           <p className="text-textMuted text-sm">
             {localDate(offer.created_at)}
             {offer.status === "pending"
-              ? ` · expires ${localDate(offer.expires_at, undefined, true)}`
+              ? `, expires ${localDate(offer.expires_at, undefined, true)}`
               : ""}
           </p>
         </div>
@@ -64,11 +64,11 @@ export function OfferItem({
         <Notice tone="success">
           <p className="font-medium">Offer accepted. Contact each other to complete the sale:</p>
           <p>
-            Seller: {offer.contacts.seller.name} · {offer.contacts.seller.email}{" "}
+            Seller: {offer.contacts.seller.name}, {offer.contacts.seller.email}{" "}
             {offer.contacts.seller.phone}
           </p>
           <p>
-            Buyer: {offer.contacts.buyer.name} · {offer.contacts.buyer.email}{" "}
+            Buyer: {offer.contacts.buyer.name}, {offer.contacts.buyer.email}{" "}
             {offer.contacts.buyer.phone}
           </p>
           <p className="text-textMuted mt-1 text-sm">

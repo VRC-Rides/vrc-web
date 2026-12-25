@@ -108,7 +108,7 @@ export function Checkout(): JSX.Element {
               <StatusBadge status={b.status} />
             </div>
             <p>
-              {b.vehicle_name} · {localDate(b.start_at, b.timezone, true)} →{" "}
+              {b.vehicle_name}, {localDate(b.start_at, b.timezone, true)} to{" "}
               {localDate(b.end_at, b.timezone, true)}
             </p>
             {b.status === "confirmed" ? (
@@ -175,7 +175,7 @@ export function Checkout(): JSX.Element {
             )}
             {error && booking ? <ErrorBox message={error} /> : null}
           </div>
-          <Card className="space-y-fl-s shadow-panel h-fit rounded-2xl lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
+          <Card className="space-y-fl-s h-fit rounded-md lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
             <h2 className="t-h3">Price</h2>
             <PriceLines
               currency={b.currency}
@@ -190,12 +190,12 @@ export function Checkout(): JSX.Element {
               ]}
             />
             {Number(b.deposit_amount) ? (
-              <p className="text-textMuted text-sm">
+              <p className="text-textMuted">
                 A refundable deposit hold of {money(b.deposit_amount, b.currency)} is placed on your
                 card 24 hours before pickup and released after a clean return.
               </p>
             ) : null}
-            <p className="text-textMuted text-sm">{POLICY_TEXT[b.cancellation_policy]}</p>
+            <p className="text-textMuted">{POLICY_TEXT[b.cancellation_policy]}</p>
           </Card>
         </div>
       )}

@@ -34,7 +34,7 @@ export default function MyCarsPage(): JSX.Element {
                 <Link
                   key={c.id}
                   href={`${ROUTES.MY_CARS}/${c.id}`}
-                  className="group block min-w-0 rounded-xl"
+                  className="group block min-w-0 rounded-md"
                 >
                   <Card className="group-hover:border-text/40 flex gap-4 transition-colors">
                     <CarPhoto
@@ -46,8 +46,8 @@ export default function MyCarsPage(): JSX.Element {
                     <div className="min-w-0 flex-1">
                       <p className="t-card truncate">{c.name}</p>
                       <p className="text-textMuted text-sm">
-                        {c.daily_rate ? `${money(c.daily_rate, c.currency)} / day` : "No price yet"}{" "}
-                        · {c.city}
+                        {c.daily_rate ? `${money(c.daily_rate, c.currency)} / day` : "No price yet"}
+                        , {c.city}
                       </p>
                       <div className="mt-1">
                         {c.is_listed ? (

@@ -44,8 +44,8 @@ function Documents({ id }: { id: number }): JSX.Element {
               href={privateFileUrl(`/api/sale-listings/${id}/documents/${d.id}/file/`)}
             >
               {d.label || d.kind}
-            </a>{" "}
-            · {localDate(d.created_at)}
+            </a>
+            , {localDate(d.created_at)}
           </li>
         ))}
       </ul>

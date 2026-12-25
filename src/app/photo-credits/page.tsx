@@ -66,7 +66,7 @@ export default async function PhotoCreditsPage(): Promise<JSX.Element> {
           </h2>
           <ul className="grid-cards">
             {SITE_PHOTOS.map((p) => (
-              <li key={p.file} className="bg-surface border-border rounded-xl border p-4">
+              <li key={p.file} className="bg-surface border-border rounded-md border p-4">
                 <img
                   src={p.file}
                   alt={p.subject}
@@ -105,7 +105,7 @@ export default async function PhotoCreditsPage(): Promise<JSX.Element> {
                   <h3 className="t-h3 mb-3">{car.car}</h3>
                   <ul className="grid-cards">
                     {car.photos.map((p) => (
-                      <li key={p.number} className="bg-surface border-border rounded-xl border p-4">
+                      <li key={p.number} className="bg-surface border-border rounded-md border p-4">
                         <p className="mb-2 font-semibold">Photo {p.number}</p>
                         <Credit
                           author={p.author}

@@ -81,8 +81,8 @@ export default function ClaimsPage(): JSX.Element {
                   <p className="font-medium">
                     <Link className="link" href={bookingHref(c.booking)}>
                       Booking #{c.booking}
-                    </Link>{" "}
-                    · asks {money(c.amount_requested, c.currency)}
+                    </Link>
+                    , asks {money(c.amount_requested, c.currency)}
                   </p>
                   <p className="text-sm">{c.description}</p>
                   <p className="flex gap-3 text-sm">

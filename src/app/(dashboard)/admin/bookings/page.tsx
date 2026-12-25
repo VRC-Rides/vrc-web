@@ -108,10 +108,10 @@ export default function AdminBookingsPage(): JSX.Element {
                   <StatusBadge status={b.status} />
                 </div>
                 <p className="text-sm">
-                  {b.renter_name} · {localDate(b.start_at, b.timezone)} →{" "}
-                  {localDate(b.end_at, b.timezone)} · {money(b.total_amount, b.currency)}
+                  {b.renter_name}, {localDate(b.start_at, b.timezone)} to{" "}
+                  {localDate(b.end_at, b.timezone)}, {money(b.total_amount, b.currency)}
                   {Number(b.refund_amount)
-                    ? ` · refunded ${money(b.refund_amount, b.currency)}`
+                    ? `, refunded ${money(b.refund_amount, b.currency)}`
                     : ""}
                 </p>
                 {["confirmed", "in_progress", "completed", "cancelled"].includes(b.status) ? (
@@ -136,8 +136,8 @@ export default function AdminBookingsPage(): JSX.Element {
                 .slice(0, 50)
                 .map((r) => (
                   <li key={r.id}>
-                    {localDate(r.created_at)} · booking #{r.booking_id} ·{" "}
-                    {money(r.amount, r.currency)} · {r.reason} · <StatusBadge status={r.status} />
+                    {localDate(r.created_at)}, booking #{r.booking_id},{" "}
+                    {money(r.amount, r.currency)}, {r.reason}, <StatusBadge status={r.status} />
                   </li>
                 ))}
             </ul>

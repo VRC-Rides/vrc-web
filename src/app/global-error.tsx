@@ -10,7 +10,7 @@ interface GlobalErrorProps {
 }
 
 // Last-resort error boundary that wraps the entire app. Renders its own <html>/<body>
-// because the root layout may not have mounted. Keep it minimal — no providers, no fonts.
+// because the root layout may not have mounted. Keep it minimal; no providers, no fonts.
 export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Element {
   useEffect(() => {
     captureException(error);

@@ -120,12 +120,12 @@ export function ChecksPanel({
           {checks.map((c) => (
             <li key={c.id} className="border-border rounded-md border p-3">
               <p className="font-medium capitalize">
-                {c.kind.replace("_", "-")} by {c.party} ·{" "}
+                {c.kind.replace("_", "-")} by {c.party},{" "}
                 {localDate(c.created_at, booking.timezone, true)}
               </p>
               <p>
-                Odometer {c.odometer.toLocaleString()} · Fuel {c.fuel_level}%
-                {c.notes ? ` · ${c.notes}` : ""}
+                Odometer {c.odometer.toLocaleString()}, Fuel {c.fuel_level}%
+                {c.notes ? `, ${c.notes}` : ""}
               </p>
               <div className="mt-1 flex flex-wrap gap-2">
                 {c.photo_ids.map((pid, i) => (
@@ -233,18 +233,18 @@ export function ReviewPanel({ booking }: { booking: Booking }): JSX.Element {
       <h2 className="t-card">Reviews</h2>
       {data?.map((r) => (
         <p key={r.id} className="text-sm">
-          {"★".repeat(r.rating)}{" "}
+          <span className="font-semibold">{r.rating} out of 5.</span>{" "}
           <span className="text-textMuted">
             {r.direction === myDirection ? "Your review" : `From ${r.author_name}`}
           </span>
-          {r.comment ? ` — ${r.comment}` : ""}
+          {r.comment ? `: ${r.comment}` : ""}
         </p>
       ))}
       {!mine && booking.viewer_role !== "admin" ? (
         <div className="space-y-fl-s">
           <fieldset>
             <legend className="text-sm font-medium">Your rating</legend>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
@@ -252,9 +252,9 @@ export function ReviewPanel({ booking }: { booking: Booking }): JSX.Element {
                   aria-label={`${n} star${n === 1 ? "" : "s"}`}
                   aria-pressed={rating === n}
                   onClick={() => setRating(n)}
-                  className={`text-2xl ${n <= rating ? "text-warning" : "text-textMuted"}`}
+                  className={`border-border min-h-10 min-w-10 border text-base ${n === rating ? "bg-primary border-primary text-white" : "text-text hover:bg-muted"}`}
                 >
-                  ★
+                  {n}
                 </button>
               ))}
             </div>

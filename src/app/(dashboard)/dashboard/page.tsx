@@ -75,7 +75,7 @@ export default function DashboardHome(): JSX.Element {
           { label: "Offers to answer", value: data.offers.length, href: ROUTES.BUYING },
           { label: "Unread messages", value: data.unread, href: ROUTES.MESSAGES },
         ].map((s) => (
-          <Link key={s.label} href={s.href} className="group block rounded-xl">
+          <Link key={s.label} href={s.href} className="group block rounded-md">
             <Card className="group-hover:border-text/40 h-full transition-colors">
               <p className="text-textMuted text-sm">{s.label}</p>
               <p className="price t-h2 mt-1">{s.value}</p>
@@ -91,8 +91,8 @@ export default function DashboardHome(): JSX.Element {
               <li key={c.id}>
                 <Link className="link" href={`${ROUTES.MY_CARS}/${c.id}`}>
                   {c.name}
-                </Link>{" "}
-                —{" "}
+                </Link>
+                {": "}
                 {c.checklist
                   .filter((i) => !i.done)
                   .map((i) => i.todo ?? i.label)

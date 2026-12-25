@@ -67,7 +67,7 @@ export function PhotoManager({
           </figure>
         ))}
       </div>
-      <label className="border-border hover:bg-muted focus-within:ring-primary/30 text-textMuted hover:text-text p-fl-m flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-center focus-within:ring-4">
+      <label className="border-border hover:bg-muted focus-within:ring-primary/30 text-textMuted hover:text-text p-fl-m flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed text-center focus-within:ring-4">
         <input
           type="file"
           className="sr-only"

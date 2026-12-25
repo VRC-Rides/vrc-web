@@ -44,7 +44,7 @@ export default function AdminHome(): JSX.Element {
       <PageTitle title="Admin" subtitle="Approvals, money and safety." />
       <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
         {tiles.map((t) => (
-          <Link key={t.label} href={t.href} className="group block rounded-xl">
+          <Link key={t.label} href={t.href} className="group block rounded-md">
             <Card className="group-hover:border-text/40 h-full transition-colors">
               <p className="text-textMuted text-sm">{t.label}</p>
               <p className="price t-h2 mt-1">{t.value}</p>

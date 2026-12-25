@@ -30,7 +30,7 @@ export default function ReportsPage(): JSX.Element {
               {rows(d).map((r) => (
                 <Card key={r.id} className="space-y-2 p-4 text-sm">
                   <p className="font-medium">
-                    {r.kind.replace("_", " ")} #{r.object_id} · {r.reason.replace("_", " ")} ·{" "}
+                    {r.kind.replace("_", " ")} #{r.object_id}, {r.reason.replace("_", " ")},{" "}
                     {localDate(r.created_at)}
                   </p>
                   {TARGET[r.kind] ? (

@@ -79,7 +79,7 @@ export default async function CityPage({ params }: CityPageProps): Promise<JSX.E
               <Link
                 key={slug}
                 href={`/cars-in/${slug}`}
-                className="border-border bg-surface text-text hover:bg-muted inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold transition-colors"
+                className="border-border bg-surface text-text hover:bg-muted inline-flex min-h-10 items-center rounded-md border px-4 text-sm font-semibold transition-colors"
               >
                 {slugToDisplayCity(slug)}
               </Link>

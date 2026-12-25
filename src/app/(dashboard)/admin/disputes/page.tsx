@@ -71,11 +71,11 @@ export default function DisputesPage(): JSX.Element {
                   <p className="font-medium">
                     <Link className="link" href={bookingHref(x.booking_id)}>
                       Booking #{x.booking_id}
-                    </Link>{" "}
-                    · {money(x.amount, x.currency || "USD")} · {x.status.replaceAll("_", " ")}
+                    </Link>
+                    , {money(x.amount, x.currency || "USD")}, {x.status.replaceAll("_", " ")}
                   </p>
                   <p className="text-textMuted">
-                    {x.reason || "No reason"} · {x.stripe_dispute_id} · {localDate(x.created_at)}
+                    {x.reason || "No reason"}, {x.stripe_dispute_id}, {localDate(x.created_at)}
                   </p>
                   {x.owner_reversed_at ? (
                     <p className="text-textMuted mt-2">

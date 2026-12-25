@@ -5,7 +5,6 @@ import { useCallback, useState } from "react";
 
 import { LoginForm } from "@/components/common/LoginForm";
 import { SignupForm } from "@/components/common/SignupForm";
-import { BrandBadge } from "@/components/layout/Brand";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Tabs } from "@/components/ui/Tabs";
@@ -31,10 +30,7 @@ export function AuthPageClient(): JSX.Element {
 
   return (
     <Container className="py-fl-xl">
-      <Card className="shadow-panel p-fl-m sm:p-fl-l mx-auto max-w-lg rounded-2xl">
-        <div className="mb-fl-m flex justify-center">
-          <BrandBadge className="h-32 w-auto" />
-        </div>
+      <Card className="p-fl-m sm:p-fl-l mx-auto max-w-lg rounded-md">
         <Tabs
           className="mb-fl-m flex w-full [&>button]:flex-1"
           label="Sign in or create an account"

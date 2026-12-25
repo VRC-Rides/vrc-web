@@ -32,11 +32,11 @@ function Owners(): JSX.Element {
           {rows(d).map((v) => (
             <Card key={v.id} className="space-y-2 p-4">
               <p className="font-medium">
-                {v.legal_name || "—"} · {v.user_email}
+                {v.legal_name || "None"}, {v.user_email}
               </p>
               <p className="text-sm">
-                {v.document_type} {v.document_number_masked} · submitted {localDate(v.submitted_at)}
-                {v.submission_count > 1 ? ` · attempt ${v.submission_count}` : ""}
+                {v.document_type} {v.document_number_masked}, submitted {localDate(v.submitted_at)}
+                {v.submission_count > 1 ? `, attempt ${v.submission_count}` : ""}
               </p>
               <p className="flex gap-3 text-sm">
                 {v.has_id_document ? (
@@ -81,11 +81,11 @@ function Licences(): JSX.Element {
           {rows(d).map((l) => (
             <Card key={l.id} className="space-y-2 p-4">
               <p className="font-medium">
-                {l.legal_name} · {l.user_email}
+                {l.legal_name}, {l.user_email}
               </p>
               <p className="text-sm">
-                {l.license_number_masked} · {l.issuing_region}, {l.issuing_country} · born{" "}
-                {localDate(l.date_of_birth)} · expires {localDate(l.expiry_date)}
+                {l.license_number_masked}, {l.issuing_region}, {l.issuing_country}, born{" "}
+                {localDate(l.date_of_birth)}, expires {localDate(l.expiry_date)}
               </p>
               <p className="flex gap-3 text-sm">
                 <DocLink href={`/api/licenses/${l.id}/document/front_image/`} label="Front" />
@@ -119,11 +119,11 @@ function Policies(): JSX.Element {
           {rows(d).map((p) => (
             <Card key={p.id} className="space-y-2 p-4">
               <p className="font-medium">
-                {p.provider_name} · {p.policy_number}{" "}
-                {p.vehicle ? `· car #${p.vehicle}` : "· all cars in garage"}
+                {p.provider_name}, {p.policy_number}{" "}
+                {p.vehicle ? `car #${p.vehicle}` : "all cars in garage"}
               </p>
               <p className="text-sm">
-                Coverage {p.coverage_amount} · {localDate(p.active_from)} – {localDate(p.active_to)}{" "}
+                Coverage {p.coverage_amount}, {localDate(p.active_from)} – {localDate(p.active_to)}{" "}
                 {p.has_document ? (
                   <DocLink href={`/api/policies/${p.id}/document/`} label="Document" />
                 ) : null}
@@ -159,8 +159,8 @@ function RenterInsurance(): JSX.Element {
               <p className="font-medium">
                 <Link className="link" href={bookingHref(x.booking)}>
                   Booking #{x.booking}
-                </Link>{" "}
-                · {x.provider_name} {x.policy_number}
+                </Link>
+                , {x.provider_name} {x.policy_number}
               </p>
               <DocLink href={`/api/booking-insurance/${x.id}/document/`} label="Proof" />
               <AdminDecision

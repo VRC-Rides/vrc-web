@@ -59,7 +59,7 @@ export function ContactForm(): JSX.Element {
 
   if (sent) {
     return (
-      <div role="status" className="border-success/30 bg-success/5 p-fl-l rounded-2xl border">
+      <div role="status" className="border-success/30 bg-success/5 p-fl-l rounded-md border">
         <h2 className="t-h3">Thanks, your message is on its way.</h2>
         <p className="text-textMuted mt-2">
           We reply by email to {emailValue}. If it&apos;s about a booking, you can also message the
@@ -87,7 +87,7 @@ export function ContactForm(): JSX.Element {
   return (
     <form
       onSubmit={onSubmit}
-      className="border-border bg-surface shadow-card space-y-fl-m p-fl-l rounded-2xl border"
+      className="border-border bg-surface space-y-fl-m p-fl-l rounded-md border"
     >
       <div className="gap-fl-m grid sm:grid-cols-2">
         <Input

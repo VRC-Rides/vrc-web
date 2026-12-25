@@ -15,7 +15,7 @@ export function ListingChecklist({ items }: { items: ChecklistItem[] }): JSX.Ele
         <li key={item.code} className="flex min-h-10 flex-wrap items-center gap-x-2.5">
           <span
             aria-hidden
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-sm ${item.done ? "border-success bg-success text-white" : "border-border text-textMuted"}`}
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-sm ${item.done ? "border-success bg-success text-white" : "border-border text-textMuted"}`}
           >
             {item.done ? "✓" : ""}
           </span>

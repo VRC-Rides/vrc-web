@@ -36,7 +36,7 @@ export default function SellingPage(): JSX.Element {
                 <Link
                   key={l.id}
                   href={`${ROUTES.SELLING}/${l.id}`}
-                  className="group block min-w-0 rounded-xl"
+                  className="group block min-w-0 rounded-md"
                 >
                   <Card className="group-hover:border-text/40 flex gap-4 transition-colors">
                     <CarPhoto

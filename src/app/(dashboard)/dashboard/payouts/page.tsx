@@ -215,7 +215,9 @@ export default function PayoutsPage(): JSX.Element {
                         <td>{localDate(p.created_at)}</td>
                         <td>{money(p.amount, p.currency)}</td>
                         <td>
-                          {Number(p.refunded_amount) ? money(p.refunded_amount, p.currency) : "—"}
+                          {Number(p.refunded_amount)
+                            ? money(p.refunded_amount, p.currency)
+                            : "None"}
                         </td>
                         <td>
                           <StatusBadge status={p.status} />
@@ -223,7 +225,7 @@ export default function PayoutsPage(): JSX.Element {
                         <td>
                           {p.host_payout_amount !== undefined ? (
                             <>
-                              {money(p.host_payout_amount, p.currency)} ·{" "}
+                              {money(p.host_payout_amount, p.currency)},{" "}
                               {p.payout_hold
                                 ? "On hold"
                                 : (PAYOUT_LABEL[p.payout_status ?? ""] ?? p.payout_status)}
@@ -232,7 +234,7 @@ export default function PayoutsPage(): JSX.Element {
                                 : ""}
                             </>
                           ) : (
-                            "—"
+                            "None"
                           )}
                         </td>
                       </tr>

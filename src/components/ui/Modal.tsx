@@ -82,7 +82,7 @@ export function Modal({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "border-border bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border p-6 outline-none",
+          "border-border bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-md border p-6 outline-none",
           className,
         )}
       >

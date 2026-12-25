@@ -129,8 +129,8 @@ function LicenceCard(): JSX.Element {
       </p>
       {data && !resubmit ? (
         <p className="text-sm">
-          {data.legal_name} · {data.license_number_masked} · {data.issuing_region},{" "}
-          {data.issuing_country} · expires {localDate(data.expiry_date)}
+          {data.legal_name}, {data.license_number_masked}, {data.issuing_region},{" "}
+          {data.issuing_country}, expires {localDate(data.expiry_date)}
         </p>
       ) : null}
       {resubmit ? (

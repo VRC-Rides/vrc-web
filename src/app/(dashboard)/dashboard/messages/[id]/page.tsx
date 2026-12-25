@@ -105,19 +105,19 @@ export default function ConversationPage(): JSX.Element {
           ) : null}
           <Notice>Never pay or share card details outside VRC Rides for a rental.</Notice>
           <div
-            className="border-border bg-muted/50 p-fl-s space-y-fl-xs flex-1 overflow-y-auto rounded-xl border"
+            className="border-border bg-muted/50 p-fl-s space-y-fl-xs flex-1 overflow-y-auto rounded-md border"
             aria-live="polite"
           >
             {msgs.data?.map((m) => (
               <div
                 key={m.id}
                 className={cn(
-                  "w-fit max-w-[min(85%,36rem)] rounded-xl px-4 py-2.5 text-base",
+                  "w-fit max-w-[min(85%,36rem)] rounded-md px-4 py-2.5 text-base",
                   m.is_mine ? "bg-primary ml-auto text-white" : "bg-surface border-border border",
                 )}
               >
                 <p className="whitespace-pre-line">{m.body}</p>
-                <p className={cn("mt-1 text-xs", m.is_mine ? "text-white/80" : "text-textMuted")}>
+                <p className={cn("mt-1 text-sm", m.is_mine ? "text-white/80" : "text-textMuted")}>
                   {localDate(m.created_at, undefined, true)}
                 </p>
               </div>

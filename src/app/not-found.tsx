@@ -16,8 +16,7 @@ export default function NotFound(): JSX.Element {
     <PublicLayout>
       <Container className="py-section">
         <div className="mx-auto max-w-xl text-center">
-          <p className="text-textMuted t-card">Error 404</p>
-          <h1 className="t-h1 mt-2 text-balance">We can&apos;t find that page</h1>
+          <h1 className="t-h1 text-balance">We can&apos;t find that page</h1>
           <p className="text-textMuted t-lead mt-3">
             The link may be old, or the car may no longer be listed. Start again from the home page
             or search for a classic.

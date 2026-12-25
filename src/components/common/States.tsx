@@ -34,7 +34,7 @@ export function ListSkeleton({ rows = 3 }: { rows?: number }): JSX.Element {
       {Array.from({ length: rows }, (_, i) => (
         <div
           key={i}
-          className="border-border bg-surface p-fl-s flex items-center gap-4 rounded-xl border"
+          className="border-border bg-surface p-fl-s flex items-center gap-4 rounded-md border"
         >
           <Skeleton className="hidden h-16 w-24 shrink-0 sm:block" />
           <div className="flex-1 space-y-2">
@@ -71,7 +71,7 @@ export function ErrorBox({
   onRetry?: () => void;
 }): JSX.Element {
   return (
-    <div role="alert" className="border-danger/30 bg-danger/5 text-text p-fl-m rounded-xl border">
+    <div role="alert" className="border-danger/30 bg-danger/5 text-text p-fl-m rounded-md border">
       <p className="text-danger t-card">Something went wrong</p>
       <p className="text-textMuted mt-1">{message}</p>
       {onRetry ? (
@@ -143,7 +143,7 @@ export function Notice({
     success: "border-success/30 bg-success/5",
     warning: "border-warning/30 bg-warning/5",
   }[tone];
-  return <div className={cn("p-fl-s rounded-xl border", cls)}>{children}</div>;
+  return <div className={cn("p-fl-s rounded-md border", cls)}>{children}</div>;
 }
 
 export function PageTitle({

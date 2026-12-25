@@ -50,7 +50,7 @@ function NewListing(): JSX.Element {
   return (
     <div className="space-y-fl-s max-w-3xl">
       <PageTitle title="Sell a car" subtitle="Saved as a draft. Add photos, then publish." />
-      <Card className="space-y-fl-m shadow-panel rounded-2xl">
+      <Card className="space-y-fl-m rounded-md">
         {myCars?.length ? (
           <Select
             label="Is this one of your listed rental cars? (optional)"

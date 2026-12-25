@@ -97,11 +97,11 @@ export default function BookingPage(): JSX.Element {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-textMuted text-sm">
-                  {isOwner ? `Booking of your car · renter ${b.renter_name}` : "Your trip"}
+                  {isOwner ? `Booking of your car, renter ${b.renter_name}` : "Your trip"}
                 </p>
                 <h1 className="t-h2">{b.vehicle_name}</h1>
                 <p className="text-textMuted">
-                  {localDate(b.start_at, b.timezone, true)} →{" "}
+                  {localDate(b.start_at, b.timezone, true)} to{" "}
                   {localDate(b.end_at, b.timezone, true)}
                 </p>
               </div>
@@ -140,7 +140,7 @@ export default function BookingPage(): JSX.Element {
             ) : null}
             {b.status === "cancelled" ? (
               <Notice tone="warning">
-                Cancelled by {b.cancelled_by || "—"}.{" "}
+                Cancelled by {b.cancelled_by || "unknown"}.{" "}
                 {Number(b.refund_amount) ? `Refund: ${money(b.refund_amount, b.currency)}.` : ""}{" "}
                 {b.cancellation_reason}
               </Notice>

@@ -40,7 +40,7 @@ export default function MapCanvas({
     <div
       role="region"
       aria-label="Map of approximate car locations"
-      className="border-border overflow-hidden rounded-xl border"
+      className="border-border overflow-hidden rounded-md border"
       style={{ height }}
     >
       <MapContainer

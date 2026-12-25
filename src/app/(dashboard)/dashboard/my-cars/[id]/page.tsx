@@ -102,7 +102,7 @@ function CalendarTab({ car }: { car: OwnerVehicle }): JSX.Element {
         {data?.map((b) => (
           <li key={b.id} className="flex min-h-10 items-center justify-between gap-3">
             <span>
-              {localDate(b.start_date)} – {localDate(b.end_date)} {b.reason ? `· ${b.reason}` : ""}
+              {localDate(b.start_date)} – {localDate(b.end_date)} {b.reason ? `(${b.reason})` : ""}
             </span>
             <Button
               size="sm"
@@ -169,7 +169,7 @@ function AddonsTab({ car }: { car: OwnerVehicle }): JSX.Element {
         {data?.map((a) => (
           <li key={a.id} className="flex min-h-10 items-center justify-between gap-3">
             <span className={a.is_active ? "" : "text-textMuted line-through"}>
-              {a.name} · {money(a.base_price, car.currency)}
+              {a.name}, {money(a.base_price, car.currency)}
             </span>
             <Button
               size="sm"
@@ -218,7 +218,7 @@ function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
         {policies.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              {p.provider_name} · {p.policy_number} · {localDate(p.active_from)} –{" "}
+              {p.provider_name}, {p.policy_number}, {localDate(p.active_from)} –{" "}
               {localDate(p.active_to)} {p.vehicle === null ? "(all my cars)" : ""}
             </span>
             <span>

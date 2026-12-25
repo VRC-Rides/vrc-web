@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { PanelHero } from "@/components/layout/PanelHero";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { buttonClass } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
@@ -39,28 +39,24 @@ const CHECKS = [
 
 export default function AboutPage(): JSX.Element {
   return (
-    <PublicLayout>
-      <section className="bg-muted">
-        <Container className="section-y gap-fl-xl grid items-center md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <div className="measure">
-            <h1 className="t-h1">Cars worth keeping on the road</h1>
-            <p className="t-lead text-textMuted mt-fl-s">
-              VRC Rides is a marketplace for vintage, classic and retro cars in the United States
-              and Canada. Rent one for a weekend, buy one outright, or let your own earn its keep,
-              straight between the people who love these cars.
-            </p>
-          </div>
-          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
-            <Image
-              src="/images/photos/home-owners.webp"
-              alt="A black 1966 Ford Thunderbird"
-              fill
-              sizes="(min-width: 48rem) 50vw, 100vw"
-              className="object-cover"
-            />
-          </div>
-        </Container>
-      </section>
+    <PublicLayout clearBadge={false}>
+      <PanelHero
+        photo={{
+          src: "/images/photos/home-owners.webp",
+          alt: "A black 1966 Ford Thunderbird",
+          position: "50% 60%",
+        }}
+        ratio="2.2 / 1"
+        phoneRatio="2.2 / 1"
+        priority
+      >
+        <h1 className="t-h1 max-w-[16ch]">Cars worth keeping on the road</h1>
+        <p className="mt-[0.95em] max-w-[44ch]">
+          VRC Rides is a marketplace for vintage, classic and retro cars in the United States and
+          Canada. Rent one for a weekend, buy one outright, or let your own earn its keep, straight
+          between the people who love these cars.
+        </p>
+      </PanelHero>
 
       <Container className="section-y space-y-section">
         <section className="gap-fl-l grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -88,7 +84,7 @@ export default function AboutPage(): JSX.Element {
             <p className="measure">We group cars by the year they were built:</p>
             <dl className="mt-fl-m gap-fl-m grid sm:grid-cols-3">
               {ERAS.map(([name, years]) => (
-                <div key={name} className="border-border p-fl-m rounded-xl border">
+                <div key={name} className="border-border pt-fl-xs border-t">
                   <dt className="text-lg font-semibold">{name}</dt>
                   <dd className="text-textMuted mt-1">{years}</dd>
                 </div>
