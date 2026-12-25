@@ -132,7 +132,15 @@ export function SearchFilters({
         </>
       ) : null}
       <div className="cq">
-        <div className="bg-surface border-border shadow-card grid gap-1 rounded-2xl border p-1.5 @3xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] @3xl:items-stretch @3xl:gap-0">
+        <div
+          className={cn(
+            "bg-surface border-border shadow-card grid gap-1 rounded-2xl border p-1.5 @3xl:items-stretch @3xl:gap-0",
+            // Buying has no dates column, so the search field takes the whole row.
+            mode === "rent"
+              ? "@3xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]"
+              : "@3xl:grid-cols-[minmax(0,1fr)_auto]",
+          )}
+        >
           <div className="hover:bg-muted/70 focus-within:bg-muted/70 min-w-0 rounded-xl px-3.5 py-2">
             <label htmlFor="search-where" className={barLabel}>
               {mode === "rent" ? "Where" : "Search"}

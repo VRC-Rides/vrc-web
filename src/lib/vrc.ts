@@ -87,7 +87,10 @@ export interface Vehicle {
 }
 export interface ChecklistItem {
   code: string;
+  /** True when ticked, e.g. "Daily rate set". */
   label: string;
+  /** What to do (or why the car is held back) while not done. */
+  todo?: string;
   done: boolean;
 }
 export interface OwnerVehicle extends Vehicle {

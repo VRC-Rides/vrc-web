@@ -86,6 +86,16 @@
   --banner-h: 0px;
 }
 /* The test-environment banner sits above the header on non-production builds. */
+/*
+ * Large screens: up to 1500px wide the root size is the browser default (100%), so phones and
+ * laptops are unchanged. Beyond that it keeps growing smoothly (about 18px at 1920, 21px at 2560),
+ * and because every token is in rem, type, spacing, header, logo, controls, cards and page width
+ * all grow with it, in proportion. Browser zoom shrinks the vw part, so zooming still works, and
+ * a larger default font is always respected.
+ */
+html {
+  font-size: max(100%, calc(55% + 0.48vw));
+}
 :root:has(.env-banner) {
   --banner-h: 1.75rem;
 }

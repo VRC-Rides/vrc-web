@@ -19,7 +19,9 @@ export function ListingChecklist({ items }: { items: ChecklistItem[] }): JSX.Ele
           >
             {item.done ? "✓" : ""}
           </span>
-          <span className={item.done ? "text-textMuted line-through" : ""}>{item.label}</span>
+          <span className={item.done ? "text-textMuted" : ""}>
+            {item.done ? item.label : (item.todo ?? item.label)}
+          </span>
           <span className="sr-only">{item.done ? "done" : "to do"}</span>
           {!item.done && LINKS[item.code] ? (
             <Link href={LINKS[item.code]} className="link">

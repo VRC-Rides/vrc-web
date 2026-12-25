@@ -18,6 +18,13 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
   const [open, setOpen] = useState<number | null>(null);
   const [slide, setSlide] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
+  // Shape of the first photo, kept between 1.25:1 and 2.2:1 so the whole car shows without bars.
+  const [ratio, setRatio] = useState(1.5);
+  const measure = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth && img.naturalHeight) {
+      setRatio(Math.min(2.2, Math.max(1.25, img.naturalWidth / img.naturalHeight)));
+    }
+  }, []);
 
   const onScroll = useCallback(() => {
     const el = rail.current;
@@ -44,13 +51,15 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
               key={src}
               type="button"
               onClick={() => setOpen(i)}
-              className="aspect-[4/3] w-full shrink-0 snap-center"
+              className="w-full shrink-0 snap-center"
+              style={{ aspectRatio: ratio }}
               aria-label={`Open photo ${i + 1} of ${srcs.length}`}
             >
               <img
                 src={src}
                 alt={`${title}, photo ${i + 1}`}
                 loading={i === 0 ? "eager" : "lazy"}
+                onLoad={i === 0 ? (e) => measure(e.currentTarget) : undefined}
                 className="h-full w-full object-cover"
               />
             </button>
@@ -63,38 +72,43 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
         ) : null}
       </div>
 
-      {/* Desktop: editorial grid */}
+      {/* Desktop: the main photo keeps its own shape (within 1.25:1 to 2.2:1), so the whole car shows;
+          up to four more photos fill the column beside it at the same height. */}
       <div
-        className={cn(
-          "hidden gap-2 overflow-hidden rounded-2xl md:grid",
-          side.length >= 2 ? "aspect-[2/1] grid-cols-4 grid-rows-2" : "grid-cols-1",
-        )}
+        className="hidden gap-2 overflow-hidden rounded-2xl md:grid"
+        style={{
+          gridTemplateColumns: side.length ? "minmax(0,3fr) minmax(0,2fr)" : "minmax(0,1fr)",
+        }}
       >
         <button
           type="button"
           onClick={() => setOpen(0)}
-          className={cn(
-            "group relative overflow-hidden",
-            side.length >= 2 ? "col-span-2 row-span-2" : "aspect-[16/9]",
-            side.length === 2 && "col-span-3",
-          )}
+          className={cn("group relative w-full overflow-hidden", !side.length && "mx-auto")}
+          style={{
+            aspectRatio: ratio,
+            maxWidth: side.length ? undefined : `min(100%, calc(75svh * ${ratio}))`,
+          }}
           aria-label={`Open photo 1 of ${srcs.length}`}
         >
           <img
+            ref={measure}
+            onLoad={(e) => measure(e.currentTarget)}
             src={srcs[0]}
             alt={`${title}, photo 1`}
-            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
           />
         </button>
-        {side.length >= 2
-          ? side.map((src, i) => (
+        {side.length ? (
+          <div className="grid min-h-0 grid-cols-2 grid-rows-2 gap-2">
+            {side.map((src, i) => (
               <button
                 key={src}
                 type="button"
                 onClick={() => setOpen(i + 1)}
                 className={cn(
-                  "group relative overflow-hidden",
-                  side.length === 2 && "col-span-1 row-span-1",
+                  "group relative min-h-0 overflow-hidden",
+                  side.length === 1 && "col-span-2 row-span-2",
+                  side.length === 2 && "col-span-2",
                   side.length === 3 && i === 2 && "col-span-2",
                 )}
                 aria-label={`Open photo ${i + 2} of ${srcs.length}`}
@@ -103,16 +117,17 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
                   src={src}
                   alt={`${title}, photo ${i + 2}`}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
-                {i === side.length - 1 && srcs.length > 1 ? (
+                {i === side.length - 1 ? (
                   <span className="bg-surface/95 text-text absolute right-3 bottom-3 rounded-lg px-3 py-1.5 text-xs font-semibold shadow">
                     View all {srcs.length} photos
                   </span>
                 ) : null}
               </button>
-            ))
-          : null}
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {open !== null ? (

@@ -28,6 +28,7 @@ const COLUMNS = [
       { label: "Contact", href: ROUTES.CONTACT },
       { label: "Privacy", href: ROUTES.PRIVACY },
       { label: "Terms", href: ROUTES.TERMS },
+      { label: "Photo credits", href: "/photo-credits" },
     ],
   },
 ] as const;

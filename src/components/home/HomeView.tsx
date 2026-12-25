@@ -13,8 +13,8 @@ import { rows, type Paged, type SaleListing, type Vehicle } from "@/lib/vrc";
 /** The hero photograph: a wide, shallow frame with the whole car in view. */
 export const HERO_PHOTO = {
   src: "/images/photos/hero-car.webp",
-  alt: "A cream 1977 Lincoln Continental Mark V with a dark blue roof, parked on a quiet street",
-  position: "50% 60%",
+  alt: "A cream mid-1960s Chevrolet Chevy II Nova SS hardtop parked on a desert road, mountains behind",
+  position: "50% 50%",
 };
 
 function SectionHead({

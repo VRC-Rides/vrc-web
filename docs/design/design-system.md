@@ -14,6 +14,10 @@ Source of truth: `src/app/globals.css` (tokens and a few classes) and `tailwind.
    tokens. No sizes set per device; no `text-[…]` one-offs; no fixed widths such as
    `max-w-7xl` or `w-[380px]`. Layouts adapt to the space they sit in with auto-fit grids
    (`.grid-cards`) and container queries (`@container`, `.cq`).
+   **Big screens keep growing:** the root size is the browser default up to 1500px wide, then
+   `font-size: max(100%, calc(55% + 0.48vw))` (about 18px at 1920, 21px at 2560). Because every
+   token is in `rem`, type, spacing, header, logo, controls, cards and page width all grow with it,
+   in proportion. Never set sizes in `px` or override them per screen.
 2. **Readable at any zoom.** Body text is never below the browser default (16px); small labels
    are only slightly smaller (14-15px); nothing is below 13px. Everything works at 200% zoom.
 3. **True, not decorative.** No invented reviews, ratings, counts, partner logos, press quotes
@@ -62,7 +66,7 @@ not spaced-out capitals; use few labels above headings.
 ## Space and layout
 
 - `Container` (`.page-wrap`): fluid gutters (`--gutter`, 16 → 56px) and a maximum width that
-  keeps growing on big monitors (`--page-max`, up to 1856px). Long text stays at
+  keeps growing on big monitors (`--page-max`, about 2080px of content on a 2560px window). Long text stays at
   `max-w-measure` (68ch).
 - Spacing utilities: `p-fl-s`, `gap-fl-m`, `mt-fl-l`, `py-section`… (tokens `--space-*`).
 - `Section` / `.section-y`: vertical rhythm between page sections.
@@ -94,7 +98,9 @@ Corners: controls 10px (`rounded-md`), cards 14px (`rounded-xl`), panels and pho
 The home hero uses a wide, shallow crop with the whole car in view, next to the words, never
 under them. Demo listing photos must match the listed year and model, show one car per listing,
 have a licence that allows commercial use, and hide readable plates and faces. Sources are in
-`PHOTO_CREDITS.md`.
+`PHOTO_CREDITS.md` and on the public Photo credits page (`/photo-credits`). Listing galleries
+keep the main photo's own shape (1.25:1 to 2.2:1) so the whole car shows, with no bars or
+stretching.
 
 ## Motion and access
 

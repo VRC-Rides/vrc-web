@@ -36,12 +36,20 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
   const listing = await serverGet<SaleListing>(`/api/sale-listings/${id}/`, 30);
   if (!listing) notFound();
   const facts: [string, string | number | null][] = [
+    ["Year", listing.year],
+    ["Make", listing.make],
+    ["Model", [listing.model, listing.trim].filter(Boolean).join(" ")],
     ["Era", ERA_LABEL[listing.era] ?? listing.era],
     [
       "Mileage",
       listing.mileage ? `${listing.mileage.toLocaleString()} ${listing.distance_unit}` : null,
     ],
-    ["Transmission", listing.transmission],
+    [
+      "Transmission",
+      listing.transmission
+        ? listing.transmission.charAt(0).toUpperCase() + listing.transmission.slice(1)
+        : null,
+    ],
     ["Title", TITLE_LABEL[listing.title_status] ?? listing.title_status],
     ["VIN", listing.vin_masked || null],
     ["Location", [listing.city, listing.state, listing.country].filter(Boolean).join(", ")],
@@ -94,7 +102,7 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
             {pairs(facts).map(([k, v]) => (
               <div key={k}>
                 <dt className="text-textMuted text-sm">{k}</dt>
-                <dd className="mt-1 text-lg font-medium capitalize">{v}</dd>
+                <dd className="mt-1 text-lg font-medium">{v}</dd>
               </div>
             ))}
           </dl>

@@ -36,7 +36,9 @@ export function HeroSearchForm({ className }: { className?: string }): JSX.Eleme
       aria-label={mode === "rent" ? "Find a car to rent" : "Find a car to buy"}
       className={cn("@container w-full", className)}
     >
-      <div className="bg-surface border-border shadow-panel grid gap-2 rounded-2xl border p-2 @3xl:grid-cols-[auto_minmax(0,1.3fr)_minmax(0,1fr)_auto] @3xl:items-stretch @3xl:gap-0">
+      <div
+        className={`bg-surface border-border shadow-panel grid gap-2 rounded-2xl border p-2 @3xl:items-stretch @3xl:gap-0 ${mode === "rent" ? "@3xl:grid-cols-[auto_minmax(0,1.3fr)_minmax(0,1fr)_auto]" : "@3xl:grid-cols-[auto_minmax(0,1fr)_auto]"}`}
+      >
         {/* Rent / Buy */}
         <div
           role="radiogroup"

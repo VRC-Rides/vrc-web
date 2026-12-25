@@ -95,7 +95,7 @@ export default function DashboardHome(): JSX.Element {
                 —{" "}
                 {c.checklist
                   .filter((i) => !i.done)
-                  .map((i) => i.label)
+                  .map((i) => i.todo ?? i.label)
                   .join("; ")}
               </li>
             ))}
