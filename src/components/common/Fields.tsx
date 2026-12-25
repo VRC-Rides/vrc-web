@@ -77,7 +77,7 @@ export function FileInput({
         accept={accept}
         multiple={multiple}
         required={required}
-        className="file:bg-muted text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-2"
+        className="file:bg-muted block w-full max-w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-2"
       />
       <p className={hintClass}>
         {hint ?? "JPG, PNG, WebP, HEIC or PDF, up to 10 MB. Stored privately."}
