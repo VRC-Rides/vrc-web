@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -20,7 +20,6 @@ export function LoginForm({
 }: {
   onSwitchToSignup?: () => void;
 } = {}): JSX.Element {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { login, loading } = useAuth();
 
@@ -39,7 +38,8 @@ export function LoginForm({
     try {
       const user = await login(email, password);
       const redirectPath = safeNextPath ?? getRouteForRole(user.role);
-      router.replace(redirectPath);
+      // A full page load: the router may hold a sign-in redirect it prefetched while signed out.
+      window.location.replace(redirectPath);
     } catch {
       setError("Invalid email or password. Please try again.");
     }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { Select } from "@/components/common/Fields";
 import { Button } from "@/components/ui/Button";
@@ -15,7 +15,6 @@ import { useAuth } from "@/providers/AuthProvider";
 
 /** One account for everything: rent a car, list your cars, sell and buy. */
 export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void }): JSX.Element {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { register: doRegister, loading } = useAuth();
   const [form, setForm] = useState({
@@ -45,7 +44,8 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
     }
     try {
       const user = await doRegister({ ...form, accept_terms: true });
-      router.push(safeNext ?? (user.role === "admin" ? ROUTES.ADMIN : ROUTES.DASHBOARD));
+      // A full page load: the router may hold a sign-in redirect it prefetched while signed out.
+      window.location.assign(safeNext ?? (user.role === "admin" ? ROUTES.ADMIN : ROUTES.DASHBOARD));
     } catch (err) {
       setError(errorMessage(err, "Could not create your account."));
     }
