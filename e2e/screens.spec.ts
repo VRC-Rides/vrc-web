@@ -7,7 +7,12 @@ const PUBLIC = [
   ["home", "/"],
   ["rent", "/vehicles"],
   ["buy", "/buy"],
+  ["sell-your-car", "/sell-your-car"],
+  ["rent-out-your-car", "/list-your-car"],
   ["help", "/help"],
+  ["about", "/about"],
+  ["contact", "/contact"],
+  ["photo-credits", "/photo-credits"],
   ["signup", "/signup"],
   ["login", "/login"],
   ["forgot-password", "/forgot-password"],
@@ -81,4 +86,33 @@ test("admin screens", async ({ page }, info) => {
     await open(page, path);
     await shoot(page, `admin-${path.split("/")[2] ?? "overview"}`, info.project.name);
   }
+});
+
+const MENU = ["Rent a classic", "Buy a classic", "Sell your car", "Rent out your car", "Help"];
+
+test("the menu has the same five links in the header, the phone menu and the footer", async ({
+  page,
+}, info) => {
+  await open(page, "/");
+  const names = async (scope: import("@playwright/test").Locator) =>
+    (await scope.getByRole("link").allInnerTexts()).map((t) => t.trim());
+  if (info.project.name === "phone") {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const menu = page.getByRole("navigation", { name: "Main menu" });
+    expect((await names(menu)).slice(0, 5)).toEqual(MENU);
+  } else {
+    expect(await names(page.getByRole("navigation", { name: "Main" }))).toEqual(MENU);
+  }
+  const footer = await names(page.getByRole("contentinfo"));
+  for (const label of MENU) expect(footer).toContain(label);
+});
+
+test("Sell your car goes through login and back to the new sale listing form", async ({ page }) => {
+  await open(page, "/sell-your-car");
+  await page.getByRole("link", { name: "List your car for sale" }).click();
+  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard%2Fselling%2Fnew/);
+  await page.getByLabel("Email").fill("owner@example.com");
+  await page.getByLabel("Password").fill("Demo@1977");
+  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/selling\/new/);
 });
