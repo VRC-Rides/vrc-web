@@ -17,26 +17,26 @@ export default function MessagesPage(): JSX.Element {
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) =>
           rows(d).length ? (
-            <ul className="space-y-2">
+            <ul className="space-y-fl-xs">
               {rows(d).map((c) => (
                 <li key={c.id}>
-                  <Link href={`${ROUTES.MESSAGES}/${c.id}`}>
-                    <Card className="hover:border-primary/40 flex items-center justify-between gap-3 p-4">
+                  <Link href={`${ROUTES.MESSAGES}/${c.id}`} className="group block rounded-xl">
+                    <Card className="group-hover:border-text/40 flex items-center justify-between gap-3 transition-colors">
                       <div className="min-w-0">
-                        <p className="font-medium">
+                        <p className="t-card">
                           {c.other_party?.first_name ?? "Member"} ·{" "}
-                          <span className="text-textMuted">{c.subject.title}</span>
+                          <span className="text-textMuted font-normal">{c.subject.title}</span>
                         </p>
-                        <p className="text-textMuted truncate text-sm">
+                        <p className="text-textMuted truncate">
                           {c.last_message || "No messages yet"}
                         </p>
                       </div>
-                      <div className="text-right text-xs">
+                      <div className="space-y-1 text-right text-sm">
                         {c.last_message_at ? (
                           <p className="text-textMuted">{localDate(c.last_message_at)}</p>
                         ) : null}
                         {c.unread_count ? (
-                          <span className="bg-primary rounded-full px-2 py-0.5 text-white">
+                          <span className="bg-primary inline-block min-w-6 rounded-full px-2 py-0.5 text-center font-semibold text-white">
                             {c.unread_count}
                           </span>
                         ) : null}
@@ -47,7 +47,10 @@ export default function MessagesPage(): JSX.Element {
               ))}
             </ul>
           ) : (
-            <Empty message="No messages yet. Start one from a booking or a car for sale." />
+            <Empty
+              message="No messages yet. Start one from a booking or a car for sale."
+              action={{ label: "Find a car", href: ROUTES.VEHICLES }}
+            />
           )
         }
       </Async>

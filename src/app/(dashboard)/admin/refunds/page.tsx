@@ -70,7 +70,7 @@ function ResolveRefund({
   };
 
   return (
-    <div className="mt-3 space-y-3">
+    <div className="space-y-fl-s mt-3">
       <div className="flex flex-wrap items-end gap-2">
         <label className="sr-only" htmlFor={noteId}>
           Note for the audit log
@@ -109,7 +109,7 @@ function ResolveRefund({
 export default function RefundsPage(): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => admin.failedRefunds());
   return (
-    <div className="space-y-4">
+    <div className="space-y-fl-s">
       <PageTitle
         title="Failed refunds"
         subtitle="Refunds that Stripe did not complete. Retry the refund, or link it to a refund that already exists in Stripe."
@@ -124,7 +124,7 @@ export default function RefundsPage(): JSX.Element {
               {rows(d).map((x) => (
                 <Card key={x.id} className="p-4 text-sm">
                   <p className="font-medium">
-                    <Link className="text-primary underline" href={bookingHref(x.booking_id)}>
+                    <Link className="link" href={bookingHref(x.booking_id)}>
                       Booking #{x.booking_id}
                     </Link>{" "}
                     · {money(x.amount, x.currency || "USD")}

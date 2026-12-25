@@ -26,7 +26,7 @@ export default function ReportsPage(): JSX.Element {
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) =>
           rows(d).length ? (
-            <div className="space-y-3">
+            <div className="space-y-fl-s">
               {rows(d).map((r) => (
                 <Card key={r.id} className="space-y-2 p-4 text-sm">
                   <p className="font-medium">
@@ -35,7 +35,7 @@ export default function ReportsPage(): JSX.Element {
                   </p>
                   {TARGET[r.kind] ? (
                     <a
-                      className="text-primary underline"
+                      className="link"
                       href={TARGET[r.kind](r.object_id)}
                       target="_blank"
                       rel="noreferrer"

@@ -13,14 +13,14 @@ const GROUPS = [
 export function BrowseByCity(): JSX.Element {
   return (
     <Section>
-      <Container className="space-y-6">
+      <Container className="space-y-fl-m">
         <div className="space-y-2">
           <H2>Browse by city</H2>
           <Muted>Collector cars available near you.</Muted>
         </div>
         {GROUPS.map((group) => (
           <div key={group.title} className="space-y-2">
-            <H3 className="text-textMuted text-lg">{group.title}</H3>
+            <H3 className="text-textMuted">{group.title}</H3>
             <div className="flex flex-wrap gap-2">
               {group.cities.map((city) => (
                 <Link

@@ -15,11 +15,11 @@ export function PriceLines({
   currency: string;
 }): JSX.Element {
   return (
-    <dl className="space-y-1.5 text-sm">
+    <dl className="price space-y-2">
       {lines.map((line) => (
         <div
           key={line.label}
-          className={`flex justify-between gap-4 ${line.strong ? "border-border border-t pt-2 text-base font-semibold" : ""} ${line.muted ? "text-textMuted" : ""}`}
+          className={`flex justify-between gap-4 ${line.strong ? "border-border border-t pt-3 text-lg font-semibold" : ""} ${line.muted ? "text-textMuted" : ""}`}
         >
           <dt>{line.label}</dt>
           <dd>{money(line.amount, currency)}</dd>

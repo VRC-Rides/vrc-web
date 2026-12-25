@@ -5,23 +5,18 @@ import { useState } from "react";
 
 import { AdminDecision } from "@/components/features/AdminDecision";
 import { Async, PageTitle } from "@/components/common/States";
+import { Tabs } from "@/components/ui/Tabs";
 import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
 import { bookingHref } from "@/lib/constants";
 import { localDate } from "@/lib/format";
 import { admin, privateFileUrl, rows } from "@/lib/vrc";
-import { cn } from "@/lib/utils";
 
 const TABS = ["Owners", "Licences", "Owner policies", "Renter insurance"] as const;
 
 function DocLink({ href, label }: { href: string; label: string }): JSX.Element {
   return (
-    <a
-      className="text-primary underline"
-      href={privateFileUrl(href)}
-      target="_blank"
-      rel="noreferrer"
-    >
+    <a className="link" href={privateFileUrl(href)} target="_blank" rel="noreferrer">
       {label}
     </a>
   );
@@ -32,7 +27,7 @@ function Owners(): JSX.Element {
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
       {(d) => (
-        <div className="space-y-3">
+        <div className="space-y-fl-s">
           {rows(d).length === 0 ? <p className="text-textMuted text-sm">Nothing waiting.</p> : null}
           {rows(d).map((v) => (
             <Card key={v.id} className="space-y-2 p-4">
@@ -81,7 +76,7 @@ function Licences(): JSX.Element {
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
       {(d) => (
-        <div className="space-y-3">
+        <div className="space-y-fl-s">
           {rows(d).length === 0 ? <p className="text-textMuted text-sm">Nothing waiting.</p> : null}
           {rows(d).map((l) => (
             <Card key={l.id} className="space-y-2 p-4">
@@ -119,7 +114,7 @@ function Policies(): JSX.Element {
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
       {(d) => (
-        <div className="space-y-3">
+        <div className="space-y-fl-s">
           {rows(d).length === 0 ? <p className="text-textMuted text-sm">Nothing waiting.</p> : null}
           {rows(d).map((p) => (
             <Card key={p.id} className="space-y-2 p-4">
@@ -157,12 +152,12 @@ function RenterInsurance(): JSX.Element {
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
       {(d) => (
-        <div className="space-y-3">
+        <div className="space-y-fl-s">
           {rows(d).length === 0 ? <p className="text-textMuted text-sm">Nothing waiting.</p> : null}
           {rows(d).map((x) => (
             <Card key={x.id} className="space-y-2 p-4">
               <p className="font-medium">
-                <Link className="text-primary underline" href={bookingHref(x.booking)}>
+                <Link className="link" href={bookingHref(x.booking)}>
                   Booking #{x.booking}
                 </Link>{" "}
                 · {x.provider_name} {x.policy_number}
@@ -190,27 +185,17 @@ function RenterInsurance(): JSX.Element {
 export default function ApprovalsPage(): JSX.Element {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Owners");
   return (
-    <div className="space-y-4">
+    <div className="space-y-fl-s">
       <PageTitle
         title="Approvals"
         subtitle="Open each document before deciding. A rejection reason is sent to the member."
       />
-      <div role="tablist" className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={cn(
-              "rounded-md px-3 py-1.5 text-sm",
-              tab === t ? "bg-primary text-white" : "bg-muted",
-            )}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        label="Approval queues"
+        value={tab}
+        onChange={setTab}
+        options={TABS.map((t) => ({ value: t, label: t }))}
+      />
       {tab === "Owners" ? <Owners /> : null}
       {tab === "Licences" ? <Licences /> : null}
       {tab === "Owner policies" ? <Policies /> : null}

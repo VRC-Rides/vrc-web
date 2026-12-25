@@ -72,7 +72,7 @@ export default function AdminBookingsPage(): JSX.Element {
   const list = useLoad(() => admin.bookings(status || undefined), [status]);
   const refunds = useLoad(() => admin.refunds());
   return (
-    <div className="space-y-6">
+    <div className="space-y-fl-m">
       <PageTitle
         title="Bookings & refunds"
         subtitle="Refunds reverse the owner's transfer proportionally if it was already paid out."
@@ -102,7 +102,7 @@ export default function AdminBookingsPage(): JSX.Element {
             {rows(d).map((b) => (
               <Card key={b.id} className="space-y-2 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link className="text-primary font-medium underline" href={bookingHref(b.id)}>
+                  <Link className="link" href={bookingHref(b.id)}>
                     #{b.id} {b.vehicle_name}
                   </Link>
                   <StatusBadge status={b.status} />
@@ -123,7 +123,7 @@ export default function AdminBookingsPage(): JSX.Element {
         )}
       </Async>
       <section className="space-y-2">
-        <h2 className="font-semibold">Recent refunds</h2>
+        <h2 className="t-card">Recent refunds</h2>
         <Async
           loading={refunds.loading}
           error={refunds.error}

@@ -69,7 +69,7 @@ export default function DisputesPage(): JSX.Element {
               {rows(d).map((x) => (
                 <Card key={x.id} className="p-4 text-sm">
                   <p className="font-medium">
-                    <Link className="text-primary underline" href={bookingHref(x.booking_id)}>
+                    <Link className="link" href={bookingHref(x.booking_id)}>
                       Booking #{x.booking_id}
                     </Link>{" "}
                     · {money(x.amount, x.currency || "USD")} · {x.status.replaceAll("_", " ")}

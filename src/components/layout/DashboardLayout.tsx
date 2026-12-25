@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { VerifyEmailBanner } from "@/components/features/EmailVerification";
+import { buttonClass } from "@/components/ui/Button";
 import { Loading } from "@/components/common/States";
 import { DashboardHeaderActions } from "@/components/layout/DashboardHeaderActions";
 import { BrandLockup } from "@/components/layout/Brand";
@@ -48,10 +49,8 @@ function NavGroup({
   pathname: string;
 }): JSX.Element {
   return (
-    <div className="mb-6">
-      <p className="text-textMuted mb-2 px-3 text-xs font-semibold tracking-wide uppercase">
-        {title}
-      </p>
+    <div className="mb-fl-m">
+      <p className="text-textMuted mb-2 px-3 text-sm font-semibold">{title}</p>
       <ul className="space-y-1">
         {items.map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
@@ -61,15 +60,17 @@ function NavGroup({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "block rounded-md px-3 py-2 text-sm transition-colors",
-                  active ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted",
+                  "flex min-h-11 items-center rounded-md px-3 text-base transition-colors",
+                  active
+                    ? "bg-surface text-primary shadow-card font-semibold"
+                    : "text-text hover:bg-surface/70",
                 )}
               >
                 {item.label}
                 {item.badge ? (
                   <span
                     data-testid="nav-badge"
-                    className="bg-danger ml-2 rounded-full px-2 py-0.5 text-xs text-white"
+                    className="bg-danger ml-2 rounded-full px-2 py-0.5 text-sm text-white"
                     aria-label={`${item.badge} unresolved`}
                   >
                     {item.badge}
@@ -89,6 +90,7 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
   const pathname = usePathname();
   const router = useRouter();
   const [unresolvedRefunds, setUnresolvedRefunds] = useState(0);
+  const [navOpen, setNavOpen] = useState(false);
   const isAdmin = Boolean(user?.is_admin);
 
   useEffect(() => {
@@ -117,15 +119,31 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
   }
 
   return (
-    <div className="bg-bg text-text grid min-h-screen grid-cols-1 md:grid-cols-[240px_1fr]">
+    <div className="bg-bg text-text min-h-screen md:grid md:grid-cols-[minmax(13rem,17rem)_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
         Skip to content
       </a>
-      <aside className="border-border bg-surface border-b p-4 md:border-r md:border-b-0">
-        <Link href={ROUTES.HOME} className="mb-6 block px-2" aria-label={`${APP_NAME} home`}>
-          <BrandLockup />
-        </Link>
-        <nav aria-label="Dashboard">
+      <aside className="border-border bg-muted border-b md:sticky md:top-0 md:h-screen md:overflow-y-auto md:border-r md:border-b-0">
+        <div className="p-fl-s md:p-fl-m flex items-center justify-between gap-3 md:block">
+          <Link href={ROUTES.HOME} className="md:mb-fl-m block" aria-label={`${APP_NAME} home`}>
+            <BrandLockup className="text-lg" />
+          </Link>
+          <button
+            type="button"
+            className={buttonClass("secondary", "sm", "md:hidden")}
+            aria-expanded={navOpen}
+            aria-controls="dashboard-nav"
+            onClick={() => setNavOpen((v) => !v)}
+          >
+            {navOpen ? "Close menu" : "Menu"}
+          </button>
+        </div>
+        <nav
+          id="dashboard-nav"
+          onClick={() => setNavOpen(false)}
+          aria-label="Dashboard"
+          className={cn("px-fl-s pb-fl-m md:px-fl-m md:block", navOpen ? "block" : "hidden")}
+        >
           <NavGroup title="My account" items={MEMBER_NAV} pathname={pathname} />
           {user.is_admin ? (
             <NavGroup
@@ -138,12 +156,12 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
           ) : null}
         </nav>
       </aside>
-      <div className="flex min-h-screen flex-col">
-        <header className="border-border bg-surface/50 flex h-16 items-center justify-end border-b px-4">
+      <div className="flex min-h-screen min-w-0 flex-col">
+        <header className="border-border bg-bg px-gutter flex min-h-16 items-center justify-end border-b">
           <DashboardHeaderActions />
         </header>
         <VerifyEmailBanner />
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-6">
+        <main id="main" className="px-gutter py-fl-l max-w-page mx-auto w-full flex-1">
           {children}
         </main>
       </div>

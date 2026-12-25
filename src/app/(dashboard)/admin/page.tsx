@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Loading, PageTitle } from "@/components/common/States";
+import { ListSkeleton, PageTitle } from "@/components/common/States";
 import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
 import { admin, rows } from "@/lib/vrc";
@@ -31,7 +31,7 @@ export default function AdminHome(): JSX.Element {
       },
     };
   });
-  if (loading || !data) return <Loading />;
+  if (loading || !data) return <ListSkeleton rows={4} />;
   const tiles = [
     { label: "Waiting for approval", value: data.approvals, href: "/admin/approvals" },
     { label: "Open damage claims", value: data.claims, href: "/admin/claims" },
@@ -42,12 +42,12 @@ export default function AdminHome(): JSX.Element {
   return (
     <div>
       <PageTitle title="Admin" subtitle="Approvals, money and safety." />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
         {tiles.map((t) => (
-          <Link key={t.label} href={t.href}>
-            <Card className="p-4">
+          <Link key={t.label} href={t.href} className="group block rounded-xl">
+            <Card className="group-hover:border-text/40 h-full transition-colors">
               <p className="text-textMuted text-sm">{t.label}</p>
-              <p className="text-3xl font-semibold">{t.value}</p>
+              <p className="price t-h2 mt-1">{t.value}</p>
             </Card>
           </Link>
         ))}

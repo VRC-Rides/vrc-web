@@ -104,7 +104,7 @@ function PayoutCard({
   );
 
   return (
-    <Card className="space-y-3" data-testid={`payout-status-${status}`}>
+    <Card className="space-y-fl-s" data-testid={`payout-status-${status}`}>
       {status === "ready" ? (
         <>
           <Notice tone="success">Payouts are set up ({country}).</Notice>
@@ -161,7 +161,7 @@ export default function PayoutsPage(): JSX.Element {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-fl-m">
       <PageTitle
         title="Payouts"
         subtitle="Get paid for rentals through Stripe. Payouts are sent 24 hours after each trip is completed."
@@ -174,7 +174,7 @@ export default function PayoutsPage(): JSX.Element {
       >
         {(d) =>
           rows(d).length ? (
-            <div className="space-y-3">
+            <div className="space-y-fl-s">
               {rows(d).map((s) => (
                 <PayoutCard key={s.id} initial={s} autoAction={autoAction} />
               ))}
@@ -187,8 +187,8 @@ export default function PayoutsPage(): JSX.Element {
           )
         }
       </Async>
-      <section className="space-y-3">
-        <h2 className="font-semibold">Payments</h2>
+      <section className="space-y-fl-s">
+        <h2 className="t-card">Payments</h2>
         <Async loading={list.loading} error={list.error} data={list.data} onRetry={list.reload}>
           {(d) =>
             rows(d).length ? (
@@ -208,7 +208,7 @@ export default function PayoutsPage(): JSX.Element {
                     {rows(d).map((p) => (
                       <tr key={p.id} className="border-border border-t">
                         <td className="py-2">
-                          <Link className="text-primary underline" href={bookingHref(p.booking)}>
+                          <Link className="link" href={bookingHref(p.booking)}>
                             #{p.booking}
                           </Link>
                         </td>

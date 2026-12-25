@@ -16,10 +16,10 @@ export default function BuyingPage(): JSX.Element {
   const searches = useLoad(() => saved.searches());
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-fl-l">
       <PageTitle title="Buying" subtitle="Your offers, saved cars and saved searches." />
-      <section className="space-y-3">
-        <h2 className="font-semibold">My offers</h2>
+      <section className="space-y-fl-s">
+        <h2 className="t-h3">My offers</h2>
         <Async
           loading={offers.loading}
           error={offers.error}
@@ -28,7 +28,7 @@ export default function BuyingPage(): JSX.Element {
         >
           {(d) =>
             rows(d).length ? (
-              <div className="space-y-3">
+              <div className="space-y-fl-s">
                 {rows(d).map((o) => (
                   <OfferItem key={o.id} offer={o} onChange={offers.reload} showListing />
                 ))}
@@ -42,16 +42,19 @@ export default function BuyingPage(): JSX.Element {
           }
         </Async>
       </section>
-      <section className="space-y-3">
-        <h2 className="font-semibold">Saved cars</h2>
+      <section className="space-y-fl-s">
+        <h2 className="t-h3">Saved cars</h2>
         <Async loading={favs.loading} error={favs.error} data={favs.data} onRetry={favs.reload}>
           {(d) =>
             rows(d).length ? (
               <ul className="space-y-2">
                 {rows(d).map((f) => (
-                  <li key={f.id} className="flex items-center justify-between text-sm">
+                  <li
+                    key={f.id}
+                    className="border-border flex min-h-12 items-center justify-between gap-3 border-b"
+                  >
                     <Link
-                      className="text-primary underline"
+                      className="link"
                       href={f.vehicle ? `/vehicles/${f.vehicle}` : `/buy/${f.sale_listing}`}
                     >
                       {f.vehicle ? `Rental car #${f.vehicle}` : `Car for sale #${f.sale_listing}`}
@@ -70,13 +73,16 @@ export default function BuyingPage(): JSX.Element {
                 ))}
               </ul>
             ) : (
-              <p className="text-textMuted text-sm">Tap ♡ Save on any car to keep it here.</p>
+              <Empty
+                message="Save a car you like and it will wait for you here."
+                action={{ label: "Browse cars to rent", href: ROUTES.VEHICLES }}
+              />
             )
           }
         </Async>
       </section>
-      <section className="space-y-3">
-        <h2 className="font-semibold">Saved searches</h2>
+      <section className="space-y-fl-s">
+        <h2 className="t-h3">Saved searches</h2>
         <Async
           loading={searches.loading}
           error={searches.error}
@@ -89,7 +95,7 @@ export default function BuyingPage(): JSX.Element {
                 {rows(d).map((s) => (
                   <Card key={s.id} className="flex items-center justify-between p-3 text-sm">
                     <Link
-                      className="text-primary underline"
+                      className="link"
                       href={`${s.kind === "rent" ? "/vehicles" : "/buy"}?${new URLSearchParams(s.params)}`}
                     >
                       {s.kind === "rent" ? "Rent" : "Buy"}: {s.name}
@@ -113,9 +119,7 @@ export default function BuyingPage(): JSX.Element {
                 ))}
               </div>
             ) : (
-              <p className="text-textMuted text-sm">
-                Save a search from the Rent or Buy pages to get an email when new cars match.
-              </p>
+              <Empty message="Save a search on the Rent or Buy pages and we will email you when new cars match." />
             )
           }
         </Async>

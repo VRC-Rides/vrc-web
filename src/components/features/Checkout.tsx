@@ -8,7 +8,7 @@ import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
 import { StripePaymentForm } from "@/components/features/StripePaymentForm";
 import { Async, ErrorBox, Loading, Notice, StatusBadge } from "@/components/common/States";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { bookingHref, ROUTES } from "@/lib/constants";
 import { localDate, money, POLICY_TEXT } from "@/lib/format";
@@ -101,12 +101,10 @@ export function Checkout(): JSX.Element {
   return (
     <Async loading={loading} error={!booking ? error : null} data={booking} onRetry={load}>
       {(b) => (
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-          <div className="space-y-4">
+        <div className="gap-fl-l grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
+          <div className="space-y-fl-s">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-semibold">
-                {b.status === "confirmed" ? "You're booked" : "Checkout"}
-              </h1>
+              <h1 className="t-h2">{b.status === "confirmed" ? "You're booked" : "Checkout"}</h1>
               <StatusBadge status={b.status} />
             </div>
             <p>
@@ -116,7 +114,7 @@ export function Checkout(): JSX.Element {
             {b.status === "confirmed" ? (
               <Notice tone="success">
                 Payment received. The pickup address and owner contact are on your booking page.{" "}
-                <Link className="underline" href={bookingHref(b.id)}>
+                <Link className="link" href={bookingHref(b.id)}>
                   Go to booking
                 </Link>
               </Notice>
@@ -135,9 +133,9 @@ export function Checkout(): JSX.Element {
                   </Notice>
                 ) : null}
                 {req && req.blockers.length ? (
-                  <Card className="space-y-3">
-                    <h2 className="font-semibold">Before you pay</h2>
-                    <ul className="list-disc space-y-1 pl-5 text-sm">
+                  <Card className="space-y-fl-s">
+                    <h2 className="t-card">Before you pay</h2>
+                    <ul className="list-disc space-y-1 pl-5">
                       {req.blockers.map((x) => (
                         <li key={x}>{x}</li>
                       ))}
@@ -145,8 +143,9 @@ export function Checkout(): JSX.Element {
                     {req.licence_required && req.licence_status !== "approved" ? (
                       <Link
                         href={`${ROUTES.IDENTITY}?next=${encodeURIComponent(`/booking/payment?bookingId=${b.id}`)}`}
+                        className={buttonClass("secondary", "md")}
                       >
-                        <Button variant="secondary">Add or check my driving licence</Button>
+                        Add or check my driving licence
                       </Link>
                     ) : null}
                     {req.insurance_required && !req.insurance_ok && !inReview ? (
@@ -176,8 +175,8 @@ export function Checkout(): JSX.Element {
             )}
             {error && booking ? <ErrorBox message={error} /> : null}
           </div>
-          <Card className="space-y-3">
-            <h2 className="font-semibold">Price</h2>
+          <Card className="space-y-fl-s shadow-panel h-fit rounded-2xl lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
+            <h2 className="t-h3">Price</h2>
             <PriceLines
               currency={b.currency}
               lines={[
@@ -191,12 +190,12 @@ export function Checkout(): JSX.Element {
               ]}
             />
             {Number(b.deposit_amount) ? (
-              <p className="text-textMuted text-xs">
+              <p className="text-textMuted text-sm">
                 A refundable deposit hold of {money(b.deposit_amount, b.currency)} is placed on your
                 card 24 hours before pickup and released after a clean return.
               </p>
             ) : null}
-            <p className="text-textMuted text-xs">{POLICY_TEXT[b.cancellation_policy]}</p>
+            <p className="text-textMuted text-sm">{POLICY_TEXT[b.cancellation_policy]}</p>
           </Card>
         </div>
       )}

@@ -55,7 +55,7 @@ interface SectionProps {
 
 export function CarBasics({ car, set }: SectionProps): JSX.Element {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
       <Input
         label="Year"
         type="number"
@@ -132,7 +132,7 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
         helperText="Private: never shown publicly."
         required
       />
-      <div className="sm:col-span-3">
+      <div className="col-span-full">
         <TextArea
           label="Description"
           placeholder="History, restoration, what makes it special…"
@@ -148,7 +148,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
   const regions = useRegions();
   const country = (car.country ?? "US") as Country;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
       <Select
         label="Country"
         value={country}
@@ -189,7 +189,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
         onChange={(e) => set({ postal_code: e.target.value })}
         helperText="Private."
       />
-      <div className="sm:col-span-2">
+      <div className="col-span-full">
         <Input
           label="Pickup address"
           value={car.address_line ?? ""}
@@ -197,7 +197,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
           helperText="Private: shared only with a confirmed renter."
         />
       </div>
-      <div className="sm:col-span-2">
+      <div className="col-span-full">
         <TextArea
           label="Pickup instructions (optional)"
           value={car.pickup_instructions ?? ""}
@@ -211,7 +211,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
 export function CarPricing({ car, set }: SectionProps): JSX.Element {
   const currency = car.country === "CA" ? "CAD" : "USD";
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
       <Input
         label={`Daily rate (${currency})`}
         type="number"
@@ -291,7 +291,7 @@ export function CarPricing({ car, set }: SectionProps): JSX.Element {
           set({ daily_distance_limit: e.target.value ? Number(e.target.value) : null })
         }
       />
-      <p className="text-textMuted text-sm sm:col-span-2">
+      <p className="text-textMuted col-span-full text-sm">
         VRC Rides keeps a 15% commission from each rental; you receive the rest 24 hours after the
         trip.
       </p>

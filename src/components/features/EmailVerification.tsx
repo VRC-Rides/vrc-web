@@ -134,7 +134,7 @@ export function EmailGate(): JSX.Element {
 
   return (
     <Modal open={open} title="Verify your email to continue" onClose={() => setOpen(false)}>
-      <div className="space-y-4" data-testid="email-gate">
+      <div className="space-y-fl-s" data-testid="email-gate">
         <p className="text-sm">
           Booking, listing a car, making offers and sending messages need a verified email address.
           Open the link in the email we sent you, or ask for a new one.

@@ -77,7 +77,7 @@ export function StripePaymentForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-fl-s">
       <div ref={containerRef} />
       <Button type="submit" className="w-full" disabled={!stripe || !elements || submitting}>
         {submitting ? "Confirming…" : "Pay now"}

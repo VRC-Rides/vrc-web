@@ -43,8 +43,8 @@ export function PhotoManager({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="space-y-fl-s">
+      <div className="gap-fl-xs grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))]">
         {photos.map((p, i) => (
           <figure key={p.id} className="relative">
             <img
@@ -55,7 +55,7 @@ export function PhotoManager({
             <Button
               size="sm"
               variant="secondary"
-              className="absolute top-1 right-1"
+              className="absolute top-1.5 right-1.5 !min-h-9 !px-2.5"
               aria-label={`Remove photo ${i + 1}`}
               onClick={async () => {
                 await remove(p.id);
@@ -67,7 +67,7 @@ export function PhotoManager({
           </figure>
         ))}
       </div>
-      <label className="border-border hover:bg-muted flex cursor-pointer items-center justify-center rounded-md border border-dashed p-6 text-sm">
+      <label className="border-border hover:bg-muted focus-within:ring-primary/30 text-textMuted hover:text-text p-fl-m flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-center focus-within:ring-4">
         <input
           type="file"
           className="sr-only"
@@ -75,7 +75,10 @@ export function PhotoManager({
           multiple
           onChange={(e) => onFiles(e.target.files)}
         />
-        {busy ? "Uploading…" : "Add photos (JPG, PNG or WebP, up to 5 MB each)"}
+        <span className="text-text font-semibold">{busy ? "Uploading…" : "Add photos"}</span>
+        <span className="text-sm">
+          JPG, PNG or WebP, up to 5 MB each. Start with the best side of the car.
+        </span>
       </label>
       <FormError message={error} />
     </div>

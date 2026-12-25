@@ -25,8 +25,8 @@ function OwnerRequest({ booking, onDone }: { booking: Booking; onDone: () => voi
   const [reason, setReason] = useState("");
   const { busy, error, run } = useAction();
   return (
-    <Card className="space-y-3">
-      <h2 className="font-semibold">New request</h2>
+    <Card className="space-y-fl-s">
+      <h2 className="t-card">New request</h2>
       {booking.renter_message ? (
         <p className="text-sm italic">&ldquo;{booking.renter_message}&rdquo;</p>
       ) : null}
@@ -93,14 +93,14 @@ export default function BookingPage(): JSX.Element {
           (role === "admin" && b.status === "in_progress");
         const tripStarted = ["confirmed", "in_progress", "completed"].includes(b.status);
         return (
-          <div className="space-y-5">
+          <div className="space-y-fl-m">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-textMuted text-sm">
                   {isOwner ? `Booking of your car · renter ${b.renter_name}` : "Your trip"}
                 </p>
-                <h1 className="text-2xl font-semibold">{b.vehicle_name}</h1>
-                <p className="text-sm">
+                <h1 className="t-h2">{b.vehicle_name}</h1>
+                <p className="text-textMuted">
                   {localDate(b.start_at, b.timezone, true)} →{" "}
                   {localDate(b.end_at, b.timezone, true)}
                 </p>
@@ -133,7 +133,7 @@ export default function BookingPage(): JSX.Element {
             {b.can_pay ? (
               <Notice tone="warning">
                 Pay by {localDate(b.expires_at, b.timezone, true)} to confirm.{" "}
-                <Link className="underline" href={`${ROUTES.BOOKING_PAYMENT}?bookingId=${b.id}`}>
+                <Link className="link" href={`${ROUTES.BOOKING_PAYMENT}?bookingId=${b.id}`}>
                   Go to checkout
                 </Link>
               </Notice>
@@ -146,9 +146,9 @@ export default function BookingPage(): JSX.Element {
               </Notice>
             ) : null}
 
-            <div className="grid gap-5 lg:grid-cols-2">
-              <Card className="space-y-3">
-                <h2 className="font-semibold">{isOwner ? "Earnings" : "Price"}</h2>
+            <div className="gap-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
+              <Card className="space-y-fl-s">
+                <h2 className="t-card">{isOwner ? "Earnings" : "Price"}</h2>
                 <PriceLines
                   currency={b.currency}
                   lines={[
@@ -180,14 +180,14 @@ export default function BookingPage(): JSX.Element {
                   ]}
                 />
                 {isOwner ? (
-                  <p className="text-textMuted text-xs">
+                  <p className="text-textMuted text-sm">
                     Paid out 24 hours after the trip is completed.
                   </p>
                 ) : null}
-                <p className="text-textMuted text-xs">{POLICY_TEXT[b.cancellation_policy]}</p>
+                <p className="text-textMuted text-sm">{POLICY_TEXT[b.cancellation_policy]}</p>
               </Card>
               <Card className="space-y-2">
-                <h2 className="font-semibold">Pickup</h2>
+                <h2 className="t-card">Pickup</h2>
                 {b.pickup ? (
                   <>
                     <p>
@@ -205,7 +205,7 @@ export default function BookingPage(): JSX.Element {
                     The exact address appears here once the booking is confirmed. Area: {b.city}.
                   </p>
                 )}
-                <p className="text-textMuted text-xs">Times are local to the car ({b.timezone}).</p>
+                <p className="text-textMuted text-sm">Times are local to the car ({b.timezone}).</p>
               </Card>
             </div>
 

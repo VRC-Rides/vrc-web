@@ -33,7 +33,7 @@ export function InsuranceProofForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-fl-s">
       <p className="text-sm">
         This car&apos;s owner has no verified policy on file for your dates, so add proof of your
         own insurance that covers driving this car. An admin may review it.

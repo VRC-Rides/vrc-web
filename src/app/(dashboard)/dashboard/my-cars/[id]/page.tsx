@@ -15,14 +15,16 @@ import { ListingChecklist } from "@/components/features/ListingChecklist";
 import { PhotoManager } from "@/components/features/PhotoManager";
 import { FileInput, FormError } from "@/components/common/Fields";
 import { Async, Notice, PageTitle, StatusBadge } from "@/components/common/States";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { labelClass } from "@/components/ui/control";
+import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { Input } from "@/components/ui/Input";
+import { Tabs } from "@/components/ui/Tabs";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
 import { localDate, money } from "@/lib/format";
 import { cars, insurance, rows, type OwnerVehicle } from "@/lib/vrc";
-import { cn } from "@/lib/utils";
 
 const TABS = ["Listing", "Details", "Photos", "Calendar", "Add-ons", "Insurance"] as const;
 
@@ -35,7 +37,7 @@ function DetailsTab({ car, onSaved }: { car: OwnerVehicle; onSaved: () => void }
     setDraft((d) => ({ ...d, ...patch }));
   };
   return (
-    <div className="space-y-6">
+    <div className="space-y-fl-m">
       <CarBasics car={draft} set={set} />
       <CarLocation car={draft} set={set} />
       <CarPricing car={draft} set={set} />
@@ -62,25 +64,20 @@ function CalendarTab({ car }: { car: OwnerVehicle }): JSX.Element {
   const { busy, error, run } = useAction();
   const [form, setForm] = useState({ start_date: "", end_date: "", reason: "" });
   return (
-    <div className="space-y-4">
-      <p className="text-sm">
+    <div className="space-y-fl-s">
+      <p className="text-textMuted">
         Block dates when the car isn&apos;t available (personal use, shows, repairs). Renters only
         see that the dates are unavailable.
       </p>
-      <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
-        <Input
-          label="From"
-          type="date"
-          value={form.start_date}
-          onChange={(e) => setForm({ ...form, start_date: e.target.value })}
-        />
-        <Input
-          label="To (inclusive)"
-          type="date"
-          min={form.start_date}
-          value={form.end_date}
-          onChange={(e) => setForm({ ...form, end_date: e.target.value })}
-        />
+      <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] items-end">
+        <div className="space-y-1.5">
+          <span className={labelClass}>Dates (inclusive)</span>
+          <DateRangePicker
+            start={form.start_date}
+            end={form.end_date}
+            onChange={(s, e) => setForm({ ...form, start_date: s, end_date: e })}
+          />
+        </div>
         <Input
           label="Note (private)"
           value={form.reason}
@@ -103,7 +100,7 @@ function CalendarTab({ car }: { car: OwnerVehicle }): JSX.Element {
       <FormError message={error} />
       <ul className="space-y-2">
         {data?.map((b) => (
-          <li key={b.id} className="flex items-center justify-between text-sm">
+          <li key={b.id} className="flex min-h-10 items-center justify-between gap-3">
             <span>
               {localDate(b.start_date)} – {localDate(b.end_date)} {b.reason ? `· ${b.reason}` : ""}
             </span>
@@ -131,11 +128,11 @@ function AddonsTab({ car }: { car: OwnerVehicle }): JSX.Element {
   const { busy, error, run } = useAction();
   const [form, setForm] = useState({ name: "", base_price: "", description: "" });
   return (
-    <div className="space-y-4">
-      <p className="text-sm">
+    <div className="space-y-fl-s">
+      <p className="text-textMuted">
         Optional extras renters can add, like wedding decoration or a photo shoot hour.
       </p>
-      <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
+      <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] items-end">
         <Input
           label="Name"
           value={form.name}
@@ -170,7 +167,7 @@ function AddonsTab({ car }: { car: OwnerVehicle }): JSX.Element {
       <FormError message={error} />
       <ul className="space-y-2">
         {data?.map((a) => (
-          <li key={a.id} className="flex items-center justify-between text-sm">
+          <li key={a.id} className="flex min-h-10 items-center justify-between gap-3">
             <span className={a.is_active ? "" : "text-textMuted line-through"}>
               {a.name} · {money(a.base_price, car.currency)}
             </span>
@@ -196,6 +193,8 @@ function AddonsTab({ car }: { car: OwnerVehicle }): JSX.Element {
 function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
   const { data, reload } = useLoad(() => insurance.policies(), [car.id]);
   const { busy, error, run } = useAction();
+  const [validFrom, setValidFrom] = useState("");
+  const [validTo, setValidTo] = useState("");
   const policies = rows(data).filter((p) => p.vehicle === car.id || p.vehicle === null);
   async function submit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
@@ -204,18 +203,20 @@ function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
     fd.set("vehicle", String(car.id));
     if (await run(() => insurance.addPolicy(fd))) {
       form.reset();
+      setValidFrom("");
+      setValidTo("");
       await reload();
     }
   }
   return (
-    <div className="space-y-4">
-      <p className="text-sm">
+    <div className="space-y-fl-s">
+      <p className="text-textMuted">
         Every booking needs insurance. Upload a policy that covers renting out this car; once an
         admin verifies it, renters don&apos;t need their own proof for dates it covers.
       </p>
       <ul className="space-y-2">
         {policies.map((p) => (
-          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
             <span>
               {p.provider_name} · {p.policy_number} · {localDate(p.active_from)} –{" "}
               {localDate(p.active_to)} {p.vehicle === null ? "(all my cars)" : ""}
@@ -229,7 +230,10 @@ function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
           </li>
         ))}
       </ul>
-      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+      <form
+        onSubmit={submit}
+        className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]"
+      >
         <Input label="Insurer" name="provider_name" required />
         <Input label="Policy number" name="policy_number" required />
         <Input
@@ -240,14 +244,27 @@ function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
           required
         />
         <div />
-        <Input label="Valid from" name="active_from" type="date" required />
-        <Input label="Valid to" name="active_to" type="date" required />
-        <div className="sm:col-span-2">
+        <div className="space-y-1.5">
+          <span className={labelClass}>Valid from and to</span>
+          <DateRangePicker
+            start={validFrom}
+            end={validTo}
+            onChange={(s, e) => {
+              setValidFrom(s);
+              setValidTo(e);
+            }}
+          />
+          <input type="hidden" name="active_from" value={validFrom} />
+          <input type="hidden" name="active_to" value={validTo} />
+        </div>
+        <div className="col-span-full">
           <FileInput label="Policy document" name="document" required />
         </div>
-        <FormError message={error} />
-        <div className="sm:col-span-2">
-          <Button type="submit" loading={busy}>
+        <div className="col-span-full">
+          <FormError message={error} />
+        </div>
+        <div className="col-span-full">
+          <Button type="submit" loading={busy} disabled={!validFrom || !validTo}>
             Upload policy
           </Button>
         </div>
@@ -268,7 +285,7 @@ export default function CarPage(): JSX.Element {
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
       {(car) => (
-        <div className="space-y-5">
+        <div className="space-y-fl-m">
           <PageTitle
             title={car.name}
             subtitle={
@@ -276,38 +293,27 @@ export default function CarPage(): JSX.Element {
             }
             actions={
               <div className="flex gap-2">
-                <Link href={`/vehicles/${car.id}`}>
-                  <Button variant="secondary" size="sm">
-                    View public page
-                  </Button>
+                <Link href={`/vehicles/${car.id}`} className={buttonClass("secondary", "sm")}>
+                  View public page
                 </Link>
-                <Link href={`${ROUTES.SELLING_NEW}?vehicle=${car.id}`}>
-                  <Button variant="secondary" size="sm">
-                    Sell this car
-                  </Button>
+                <Link
+                  href={`${ROUTES.SELLING_NEW}?vehicle=${car.id}`}
+                  className={buttonClass("secondary", "sm")}
+                >
+                  Sell this car
                 </Link>
               </div>
             }
           />
-          <div role="tablist" className="flex flex-wrap gap-2">
-            {TABS.map((t) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-sm",
-                  tab === t ? "bg-primary text-white" : "bg-muted",
-                )}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            label="Car settings"
+            value={tab}
+            onChange={setTab}
+            options={TABS.map((t) => ({ value: t, label: t }))}
+          />
           <Card>
             {tab === "Listing" ? (
-              <div className="space-y-4">
+              <div className="space-y-fl-s">
                 <ListingChecklist items={car.checklist} />
                 <FormError message={toggle.error} />
                 <Button

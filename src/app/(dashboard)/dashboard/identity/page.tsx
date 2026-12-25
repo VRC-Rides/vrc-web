@@ -44,9 +44,9 @@ function OwnerVerificationCard(): JSX.Element {
   }
 
   return (
-    <Card className="space-y-4">
+    <Card className="space-y-fl-s">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Owner verification</h2>
+        <h2 className="t-card">Owner verification</h2>
         {data ? <StatusBadge status={data.status} /> : null}
       </div>
       <p className="text-textMuted text-sm">
@@ -65,7 +65,10 @@ function OwnerVerificationCard(): JSX.Element {
         </Notice>
       ) : null}
       {!data || resubmit ? (
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <form
+          onSubmit={submit}
+          className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]"
+        >
           {!resubmit ? (
             <>
               <Input label="Legal name" name="legal_name" required />
@@ -90,7 +93,7 @@ function OwnerVerificationCard(): JSX.Element {
             required={!resubmit}
           />
           <FormError message={error} />
-          <div className="sm:col-span-2">
+          <div className="col-span-full">
             <Button type="submit" loading={busy}>
               {resubmit ? "Resubmit" : "Submit for review"}
             </Button>
@@ -115,9 +118,9 @@ function LicenceCard(): JSX.Element {
   }
 
   return (
-    <Card className="space-y-4">
+    <Card className="space-y-fl-s">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Driving licence</h2>
+        <h2 className="t-card">Driving licence</h2>
         {data ? <StatusBadge status={data.status} /> : null}
       </div>
       <p className="text-textMuted text-sm">
@@ -136,7 +139,10 @@ function LicenceCard(): JSX.Element {
         </Notice>
       ) : null}
       {!data || resubmit ? (
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <form
+          onSubmit={submit}
+          className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]"
+        >
           <Input label="Name on licence" name="legal_name" required />
           <Input label="Licence number" name="license_number" required />
           <Select label="Issuing country" name="issuing_country" defaultValue="US">
@@ -163,7 +169,7 @@ function LicenceCard(): JSX.Element {
             accept="image/jpeg,image/png,image/webp,image/heic"
           />
           <FormError message={error} />
-          <div className="sm:col-span-2">
+          <div className="col-span-full">
             <Button type="submit" loading={busy}>
               {resubmit ? "Resubmit" : "Submit licence"}
             </Button>
@@ -178,13 +184,13 @@ function IdentityContent(): JSX.Element {
   const next = useSearchParams().get("next");
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-fl-m max-w-3xl">
       <PageTitle
         title="Identity"
         subtitle="Documents are stored privately and seen only by you and VRC Rides admins."
       />
       {safeNext ? (
-        <Link className="text-primary text-sm underline" href={safeNext}>
+        <Link className="link text-sm" href={safeNext}>
           ← Back to checkout
         </Link>
       ) : null}

@@ -14,7 +14,7 @@ import {
 import { ListingChecklist } from "@/components/features/ListingChecklist";
 import { PhotoManager } from "@/components/features/PhotoManager";
 import { FormError } from "@/components/common/Fields";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ROUTES } from "@/lib/constants";
 import { cars, errorMessage, type OwnerVehicle } from "@/lib/vrc";
@@ -69,29 +69,26 @@ export default function NewCarPage(): JSX.Element {
 
   return (
     <div className="max-w-3xl">
-      <p className="eyebrow">List your car</p>
-      <h1 className="font-display mt-2 text-[2.2rem] leading-tight tracking-[-0.02em] sm:text-[2.6rem]">
-        {STEP_TITLES[step]}
-      </h1>
+      <h1 className="t-h1">{STEP_TITLES[step]}</h1>
       <p className="text-textMuted mt-2">
-        Step {step + 1} of {STEPS.length}. About five minutes in all; you can change everything
-        later.
+        Listing your car · Step {step + 1} of {STEPS.length}. About five minutes in all; you can
+        change everything later.
       </p>
-      <ol className="mt-6 mb-8 grid grid-cols-5 gap-2" aria-label="Steps">
+      <ol className="mt-fl-m mb-fl-l grid grid-cols-5 gap-2" aria-label="Steps">
         {STEPS.map((label, i) => (
           <li key={label} aria-current={i === step ? "step" : undefined} className="min-w-0">
             <span
-              className={`block h-1.5 rounded-full ${i < step ? "bg-primary" : i === step ? "bg-accent" : "bg-text/10"}`}
+              className={`block h-1.5 rounded-full ${i <= step ? "bg-primary" : "bg-text/10"}`}
             />
             <span
-              className={`mt-2 hidden truncate text-xs font-semibold sm:block ${i === step ? "text-text" : "text-textMuted"}`}
+              className={`mt-2 hidden truncate text-sm font-semibold sm:block ${i === step ? "text-text" : "text-textMuted"}`}
             >
               {label}
             </span>
           </li>
         ))}
       </ol>
-      <Card className="space-y-6 p-6 sm:p-8">
+      <Card className="space-y-fl-m p-fl-m shadow-panel rounded-2xl">
         {step === 0 ? <CarBasics car={car} set={set} /> : null}
         {step === 1 ? <CarLocation car={car} set={set} /> : null}
         {step === 2 ? <CarPricing car={car} set={set} /> : null}
@@ -104,29 +101,29 @@ export default function NewCarPage(): JSX.Element {
           />
         ) : null}
         {step === 4 && saved ? (
-          <div className="space-y-4">
+          <div className="space-y-fl-s">
             <p>
               <strong>{saved.name}</strong> is saved. It goes live as soon as every item below is
               done:
             </p>
             <ListingChecklist items={saved.checklist} />
-            <p className="text-textMuted text-sm">
+            <p className="text-textMuted">
               Bookings also need insurance: add your policy on the car&apos;s page, or renters
               upload their own proof.
             </p>
-            <div className="flex gap-2">
-              <Link href={`${ROUTES.MY_CARS}/${saved.id}`}>
-                <Button>Go to car page</Button>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`${ROUTES.MY_CARS}/${saved.id}`} className={buttonClass("primary", "md")}>
+                Go to car page
               </Link>
-              <Link href={ROUTES.MY_CARS}>
-                <Button variant="secondary">My cars</Button>
+              <Link href={ROUTES.MY_CARS} className={buttonClass("secondary", "md")}>
+                My cars
               </Link>
             </div>
           </div>
         ) : null}
         <FormError message={error} />
         {step < 4 ? (
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-3">
             <Button variant="ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>
               Back
             </Button>

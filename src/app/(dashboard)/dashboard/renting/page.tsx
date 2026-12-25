@@ -7,7 +7,7 @@ import { Async, Empty, PageTitle } from "@/components/common/States";
 import { useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
 import { bookings, rows } from "@/lib/vrc";
-import { cn } from "@/lib/utils";
+import { Tabs } from "@/components/ui/Tabs";
 
 export default function RentingPage(): JSX.Element {
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
@@ -18,29 +18,27 @@ export default function RentingPage(): JSX.Element {
   return (
     <div>
       <PageTitle title="Renting" subtitle="Cars you have booked." />
-      <div role="tablist" className="mb-4 flex gap-2">
-        {(["upcoming", "past"] as const).map((w) => (
-          <button
-            key={w}
-            role="tab"
-            aria-selected={when === w}
-            onClick={() => setWhen(w)}
-            className={cn(
-              "rounded-md px-3 py-1.5 text-sm capitalize",
-              when === w ? "bg-primary text-white" : "bg-muted",
-            )}
-          >
-            {w}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        className="mb-fl-m"
+        label="Trips"
+        value={when}
+        onChange={setWhen}
+        options={[
+          { value: "upcoming", label: "Upcoming" },
+          { value: "past", label: "Past" },
+        ]}
+      />
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) =>
           rows(d).length ? (
             <BookingList items={rows(d)} side="renter" />
           ) : (
             <Empty
-              message={when === "upcoming" ? "No upcoming trips." : "No past trips yet."}
+              message={
+                when === "upcoming"
+                  ? "No upcoming trips. Find a classic and pick your dates."
+                  : "Your finished trips will show up here."
+              }
               action={{ label: "Find a car", href: ROUTES.VEHICLES }}
             />
           )

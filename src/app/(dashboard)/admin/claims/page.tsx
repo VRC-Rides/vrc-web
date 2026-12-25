@@ -56,7 +56,7 @@ function Decide({ id, onDone }: { id: number; onDone: () => void }): JSX.Element
           Reject
         </Button>
       </div>
-      <p className="text-textMuted text-xs">
+      <p className="text-textMuted text-sm">
         Deciding releases the payout hold. Capturing more than the authorized deposit is refused.
       </p>
       <FormError message={error} />
@@ -75,11 +75,11 @@ export default function ClaimsPage(): JSX.Element {
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) =>
           rows(d).length ? (
-            <div className="space-y-3">
+            <div className="space-y-fl-s">
               {rows(d).map((c) => (
                 <Card key={c.id} className="space-y-2 p-4">
                   <p className="font-medium">
-                    <Link className="text-primary underline" href={bookingHref(c.booking)}>
+                    <Link className="link" href={bookingHref(c.booking)}>
                       Booking #{c.booking}
                     </Link>{" "}
                     · asks {money(c.amount_requested, c.currency)}
@@ -89,7 +89,7 @@ export default function ClaimsPage(): JSX.Element {
                     {c.photo_ids.map((pid, i) => (
                       <a
                         key={pid}
-                        className="text-primary underline"
+                        className="link"
                         href={privateFileUrl(`/api/trip-photos/claim/${pid}/`)}
                         target="_blank"
                         rel="noreferrer"
@@ -97,7 +97,7 @@ export default function ClaimsPage(): JSX.Element {
                         Photo {i + 1}
                       </a>
                     ))}
-                    <Link className="text-primary underline" href={bookingHref(c.booking)}>
+                    <Link className="link" href={bookingHref(c.booking)}>
                       Check-in/out records
                     </Link>
                   </p>

@@ -27,12 +27,33 @@ export function Skeleton({ className }: { className?: string }): JSX.Element {
   return <div className={cn("skeleton rounded-md", className)} aria-hidden />;
 }
 
+/** Rows of placeholders while a list or detail page loads. */
+export function ListSkeleton({ rows = 3 }: { rows?: number }): JSX.Element {
+  return (
+    <div role="status" aria-label="Loading" className="space-y-fl-s">
+      {Array.from({ length: rows }, (_, i) => (
+        <div
+          key={i}
+          className="border-border bg-surface p-fl-s flex items-center gap-4 rounded-xl border"
+        >
+          <Skeleton className="hidden h-16 w-24 shrink-0 sm:block" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-4 w-1/3" />
+          </div>
+          <Skeleton className="h-6 w-20 rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A grid of card-shaped placeholders while a list of cars loads. */
 export function CardGridSkeleton({ count = 6 }: { count?: number }): JSX.Element {
   return (
     <div role="status" aria-label="Loading cars" className="grid-cards">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="space-y-3">
+        <div key={i} className="space-y-fl-s">
           <Skeleton className="aspect-[4/3] w-full rounded-xl" />
           <Skeleton className="h-5 w-3/4" />
           <Skeleton className="h-4 w-1/2" />
@@ -51,7 +72,7 @@ export function ErrorBox({
 }): JSX.Element {
   return (
     <div role="alert" className="border-danger/30 bg-danger/5 text-text p-fl-m rounded-xl border">
-      <p className="text-danger font-semibold">Something went wrong</p>
+      <p className="text-danger t-card">Something went wrong</p>
       <p className="text-textMuted mt-1">{message}</p>
       {onRetry ? (
         <Button size="sm" variant="secondary" className="mt-3" onClick={onRetry}>
@@ -86,9 +107,9 @@ export function Async<T>({
   onRetry?: () => void;
   children: (data: T) => ReactNode;
 }): JSX.Element {
-  if (loading && data === null) return <Loading />;
+  if (loading && data === null) return <ListSkeleton />;
   if (error) return <ErrorBox message={error} onRetry={onRetry} />;
-  if (data === null) return <Loading />;
+  if (data === null) return <ListSkeleton />;
   return <>{children(data)}</>;
 }
 
@@ -122,7 +143,7 @@ export function Notice({
     success: "border-success/30 bg-success/5",
     warning: "border-warning/30 bg-warning/5",
   }[tone];
-  return <div className={cn("rounded-xl border p-4", cls)}>{children}</div>;
+  return <div className={cn("p-fl-s rounded-xl border", cls)}>{children}</div>;
 }
 
 export function PageTitle({

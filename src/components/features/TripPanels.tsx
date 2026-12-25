@@ -23,8 +23,8 @@ export function CancelPanel({
   const { busy, error, run } = useAction();
   const as = booking.viewer_role === "admin" ? "admin" : undefined;
   return (
-    <Card className="space-y-3">
-      <h2 className="font-semibold">Cancel booking</h2>
+    <Card className="space-y-fl-s">
+      <h2 className="t-card">Cancel booking</h2>
       {!preview ? (
         <Button
           variant="secondary"
@@ -109,14 +109,14 @@ export function ChecksPanel({
   }
 
   return (
-    <Card className="space-y-4">
-      <h2 className="font-semibold">Check-in &amp; check-out</h2>
+    <Card className="space-y-fl-s">
+      <h2 className="t-card">Check-in &amp; check-out</h2>
       <p className="text-textMuted text-sm">
         Both of you record the odometer, fuel and photos at pickup and return. It protects you both
         if there is a question later.
       </p>
       {checks?.length ? (
-        <ul className="space-y-2 text-sm">
+        <ul className="space-y-2">
           {checks.map((c) => (
             <li key={c.id} className="border-border rounded-md border p-3">
               <p className="font-medium capitalize">
@@ -131,7 +131,7 @@ export function ChecksPanel({
                 {c.photo_ids.map((pid, i) => (
                   <a
                     key={pid}
-                    className="text-primary underline"
+                    className="link"
                     href={privateFileUrl(`/api/trip-photos/check/${pid}/`)}
                     target="_blank"
                     rel="noreferrer"
@@ -145,9 +145,9 @@ export function ChecksPanel({
         </ul>
       ) : null}
       {nextKind ? (
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={submit} className="space-y-fl-s">
           <input type="hidden" name="kind" value={nextKind} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
             <Input label="Odometer reading" name="odometer" type="number" min={0} required />
             <Select label="Fuel level" name="fuel_level" defaultValue="100">
               {[100, 75, 50, 25, 10].map((f) => (
@@ -190,13 +190,13 @@ export function DamageClaimPanel({ booking }: { booking: Booking }): JSX.Element
       </Notice>
     );
   return (
-    <Card className="space-y-3">
-      <h2 className="font-semibold">Report damage</h2>
+    <Card className="space-y-fl-s">
+      <h2 className="t-card">Report damage</h2>
       <p className="text-textMuted text-sm">
         Open a claim within 48 hours of the return. An admin reviews it and may capture part of the
         deposit.
       </p>
-      <form onSubmit={submit} className="space-y-3">
+      <form onSubmit={submit} className="space-y-fl-s">
         <TextArea label="What happened" name="description" required maxLength={4000} />
         <Input
           label={`Amount claimed (${booking.currency})`}
@@ -229,8 +229,8 @@ export function ReviewPanel({ booking }: { booking: Booking }): JSX.Element {
   const myDirection = booking.viewer_role === "owner" ? "owner_to_renter" : "renter_to_owner";
   const mine = data?.find((r) => r.direction === myDirection);
   return (
-    <Card className="space-y-3">
-      <h2 className="font-semibold">Reviews</h2>
+    <Card className="space-y-fl-s">
+      <h2 className="t-card">Reviews</h2>
       {data?.map((r) => (
         <p key={r.id} className="text-sm">
           {"★".repeat(r.rating)}{" "}
@@ -241,7 +241,7 @@ export function ReviewPanel({ booking }: { booking: Booking }): JSX.Element {
         </p>
       ))}
       {!mine && booking.viewer_role !== "admin" ? (
-        <div className="space-y-3">
+        <div className="space-y-fl-s">
           <fieldset>
             <legend className="text-sm font-medium">Your rating</legend>
             <div className="flex gap-1">
