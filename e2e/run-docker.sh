@@ -35,7 +35,7 @@ docker run -d --name "$API" --network "$NETWORK" \
 mkdir -p "$SCREENS_DIR"
 docker run --rm --network "container:$API" --ipc=host \
   -v "$WEB_DIR:/src:ro" -v "$SCREENS_DIR:/screens" \
-  -e NEXT_TELEMETRY_DISABLED=1 -e HUSKY=0 -e CI=1 \
+  -e NEXT_TELEMETRY_DISABLED=1 -e HUSKY=0 -e CI=1 -e PW_ARGS="${PW_ARGS:-}" \
   -e NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 -e NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_e2e_fake \
   "$PW_IMAGE" bash -c '
     set -e
@@ -44,6 +44,6 @@ docker run --rm --network "container:$API" --ipc=host \
     npm run build >/tmp/build.log 2>&1 || npm run build >/tmp/build.log 2>&1 || { tail -40 /tmp/build.log; exit 1; }  # retry: Google Fonts fetch can time out
     (npx next start -p 3000 >/tmp/web.log 2>&1 &)
     for i in $(seq 1 60); do curl -sf http://localhost:8000/health/live/ >/dev/null && curl -sf http://localhost:3000/ >/dev/null && break; sleep 2; done
-    status=0; npx playwright test || status=$?
+    status=0; npx playwright test $PW_ARGS || status=$?
     cp -r e2e-screens/. /screens/ 2>/dev/null || true
     exit $status'

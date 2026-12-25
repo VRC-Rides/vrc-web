@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { AreaMap, toArea } from "@/components/features/AreaMap";
+import { AreaMap } from "@/components/features/AreaMap";
+import { toArea } from "@/lib/map";
 import { CarCard } from "@/components/features/Cards";
 import { MAPBOX_TOKEN } from "@/lib/env";
 import { cn } from "@/lib/utils";

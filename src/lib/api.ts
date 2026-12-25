@@ -1,5 +1,5 @@
 import type { ApiError, ApiResponse, HttpMethod } from "@/types/api";
-import { API_BASE_URL, ROUTES, isProtectedPath } from "@/lib/constants";
+import { API_BASE_URL, ROUTES, STAGING_HEADERS, isProtectedPath } from "@/lib/constants";
 
 /** Paths where a 401 must not trigger refresh (avoid loops / wrong semantics). */
 const AUTH_PATHS_NO_REFRESH = new Set([
@@ -44,6 +44,7 @@ async function tryRefreshAccessToken(): Promise<boolean> {
     const r = await fetch(`${API_BASE_URL}/api/auth/refresh/`, {
       method: "POST",
       credentials: "include",
+      headers: STAGING_HEADERS,
     });
     if (r.ok) {
       sessionExpiredHandled = false;
@@ -69,7 +70,10 @@ async function csrfHeaders(method: string, force = false): Promise<Record<string
   if (SAFE_METHODS.has(method.toUpperCase())) return {};
   if (!csrfToken || force) {
     try {
-      const r = await fetch(`${API_BASE_URL}/api/auth/csrf/`, { credentials: "include" });
+      const r = await fetch(`${API_BASE_URL}/api/auth/csrf/`, {
+        credentials: "include",
+        headers: STAGING_HEADERS,
+      });
       csrfToken = r.ok ? (((await r.json()) as { csrfToken?: string }).csrfToken ?? null) : null;
     } catch {
       csrfToken = null;
@@ -101,6 +105,7 @@ async function request<T>(
     method,
     credentials: "include",
     headers: {
+      ...STAGING_HEADERS,
       "Content-Type": "application/json",
       ...(await csrfHeaders(method, csrfRetried)),
       ...headers,
@@ -163,7 +168,10 @@ export function apiPost<T, B = unknown>(
  * Throws the same normalized error as other calls.
  */
 export async function apiGetBlob(path: string): Promise<{ blob: Blob; filename: string | null }> {
-  const response = await fetch(`${API_BASE_URL}${path}`, { credentials: "include" });
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    credentials: "include",
+    headers: STAGING_HEADERS,
+  });
   if (!response.ok) {
     let payload: { detail?: string } | null = null;
     try {
@@ -197,6 +205,7 @@ export async function apiPostFormData<T>(
     method: "POST",
     credentials: "include",
     headers: {
+      ...STAGING_HEADERS,
       ...(await csrfHeaders("POST", csrfRetried)),
       ...(headers as Record<string, string>),
     },

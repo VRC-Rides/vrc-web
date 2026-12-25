@@ -227,12 +227,13 @@ function DeleteAccount(): JSX.Element {
     e.preventDefault();
     const ok = await run(() => account.deleteAccount(password, typed));
     if (ok) {
+      // Leave first, so the dashboard guard does not send us to the login page.
+      router.replace(ROUTES.HOME);
       try {
         await logout();
       } catch {
         // The server already cleared the session; local state is reset either way.
       }
-      router.replace(ROUTES.HOME);
     }
   }
 

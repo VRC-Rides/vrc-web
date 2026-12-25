@@ -2,7 +2,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { AreaMap, toArea } from "@/components/features/AreaMap";
+import { AreaMap } from "@/components/features/AreaMap";
+import { toArea } from "@/lib/map";
 import { BookingWidget } from "@/components/features/BookingWidget";
 import { photoUrl } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";

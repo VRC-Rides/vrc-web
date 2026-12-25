@@ -8,14 +8,7 @@ import { Circle, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
 import { useEffect } from "react";
 
 import { MAPBOX_TOKEN } from "@/lib/env";
-
-export interface MapArea {
-  id: number;
-  lat: number;
-  lng: number;
-  label: string;
-  href?: string;
-}
+import type { MapArea } from "@/lib/map";
 
 /** About 1 km: the same accuracy the API gives, so a circle is honest (never a pin at an address). */
 const AREA_RADIUS_M = 1000;

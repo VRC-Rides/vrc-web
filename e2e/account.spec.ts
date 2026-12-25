@@ -71,7 +71,7 @@ test("change password signs out other devices, then sign in with the new one", a
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(page.getByTestId("password-changed")).toContainText("Other devices were signed out");
 
-  await page.getByRole("button", { name: "Log out" }).first().click();
+  await page.context().clearCookies();
   await loginWith(page, email, FRESH_PASSWORD);
   await expect(page.getByText("Invalid email or password")).toBeVisible();
   await loginWith(page, email, next);

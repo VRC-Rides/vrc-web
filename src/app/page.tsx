@@ -39,7 +39,7 @@ export default async function HomePage(): Promise<JSX.Element> {
         intro={
           <div className="max-w-2xl space-y-5">
             <p className="text-primary text-xs font-semibold tracking-[0.2em] uppercase">
-              Vintage � Classic � Retro � USA &amp; Canada
+              Vintage · Classic · Retro · USA &amp; Canada
             </p>
             <H1 className="text-balance">Rent, buy and sell collector cars</H1>
             <Lead className="text-textMuted max-w-xl text-balance">

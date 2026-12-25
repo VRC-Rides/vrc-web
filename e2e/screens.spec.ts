@@ -29,7 +29,7 @@ const MEMBER = [
 
 async function shoot(page: import("@playwright/test").Page, name: string, project: string) {
   await expect(page.locator("main").first()).toBeVisible();
-  await expect(page.getByText(/something went wrong/i)).toHaveCount(0);
+  await expect(page.getByText(/something went wrong/i), `${name} shows an error`).toHaveCount(0);
   // No sideways scrolling at phone width.
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

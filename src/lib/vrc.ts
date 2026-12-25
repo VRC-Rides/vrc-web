@@ -707,7 +707,7 @@ export const account = {
 
 /** Private files come from authenticated endpoints; open them in a new tab (cookies are sent). */
 export function privateFileUrl(path: string): string {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
   return `${base}${path}`;
 }
 

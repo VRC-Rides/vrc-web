@@ -30,7 +30,7 @@ export const ROUTES = {
 export const bookingHref = (id: number | string): string => `/dashboard/bookings/${id}`;
 
 export const AUTH_COOKIE_NAME = "access";
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
 
 /** Stripe publishable key for Stripe.js (safe to expose). The API also returns it with each payment. */
 export const STRIPE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
@@ -43,3 +43,12 @@ export function isProtectedPath(pathname: string): boolean {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
+
+/**
+ * Staging only: when NEXT_PUBLIC_STAGING_KEY is set, every API request carries it as
+ * X-Staging-Key (the staging API refuses requests without it). Unset = no header.
+ */
+export const STAGING_KEY = process.env.NEXT_PUBLIC_STAGING_KEY ?? "";
+export const STAGING_HEADERS: Record<string, string> = STAGING_KEY
+  ? { "X-Staging-Key": STAGING_KEY }
+  : {};
