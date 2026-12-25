@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { Select, TextArea } from "@/components/common/Fields";
 import { PriceLines } from "@/components/features/PriceLines";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { bookingHref, ROUTES } from "@/lib/constants";
 import { addDays, money, POLICY_TEXT } from "@/lib/format";
@@ -74,17 +73,21 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
   }
 
   return (
-    <Card className="space-y-4 lg:sticky lg:top-24">
-      <p>
-        <span className="text-2xl font-semibold">{money(car.daily_rate, car.currency)}</span>
-        <span className="text-textMuted"> / day</span>
-        {car.weekend_rate ? (
-          <span className="text-textMuted block text-sm">
-            Sat &amp; Sun: {money(car.weekend_rate, car.currency)} / day
+    <div className="bg-surface border-border shadow-lift space-y-5 rounded-2xl border p-6 lg:sticky lg:top-28">
+      <div>
+        <p>
+          <span className="font-display text-[2.1rem] leading-none">
+            {money(car.daily_rate, car.currency)}
           </span>
+          <span className="text-textMuted"> / day</span>
+        </p>
+        {car.weekend_rate ? (
+          <p className="text-textMuted mt-1 text-sm">
+            Saturdays and Sundays {money(car.weekend_rate, car.currency)} / day
+          </p>
         ) : null}
-      </p>
-      <div className="grid grid-cols-2 gap-2">
+      </div>
+      <div className="grid grid-cols-2 gap-3">
         <Input
           label="Pickup"
           type="date"
@@ -198,6 +201,6 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
           This car is also for sale
         </Link>
       ) : null}
-    </Card>
+    </div>
   );
 }

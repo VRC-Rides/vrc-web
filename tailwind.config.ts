@@ -24,6 +24,7 @@ const config: Config = {
         danger: "hsl(var(--danger))",
         headerBg: "hsl(var(--header-bg))",
         footerBg: "hsl(var(--footer-bg))",
+        ink: "hsl(var(--ink-deep))",
       },
       borderRadius: {
         md: "0.5rem",
@@ -31,7 +32,8 @@ const config: Config = {
         xl: "1rem",
       },
       boxShadow: {
-        card: "0 4px 16px -4px hsl(var(--text) / 0.12), 0 2px 6px -2px hsl(var(--text) / 0.08)",
+        card: "0 1px 2px hsl(var(--text) / 0.06), 0 8px 24px -12px hsl(var(--text) / 0.18)",
+        lift: "0 2px 4px hsl(var(--text) / 0.06), 0 18px 40px -18px hsl(var(--text) / 0.35)",
       },
     },
   },

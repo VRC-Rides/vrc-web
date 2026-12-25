@@ -1,9 +1,0 @@
-<svg width="1200" height="750" viewBox="0 0 1200 750" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1200" height="750" fill="#E9EFF5"/>
-  <rect x="60" y="60" width="1080" height="630" rx="24" fill="#B8D0E5"/>
-  <circle cx="360" cy="560" r="64" fill="#2C4157"/>
-  <circle cx="840" cy="560" r="64" fill="#2C4157"/>
-  <rect x="240" y="340" width="720" height="160" rx="34" fill="#3F6A8F"/>
-  <rect x="430" y="260" width="340" height="90" rx="18" fill="#5A86AC"/>
-  <text x="600" y="150" text-anchor="middle" fill="#2C4157" font-size="52" font-family="Arial, sans-serif" font-weight="700">Retro Ride</text>
-</svg>

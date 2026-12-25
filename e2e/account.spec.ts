@@ -153,21 +153,24 @@ test("distance search shows how far each car is", async ({ page }) => {
   await expect(page.getByText(/km away/).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /1977 Chevrolet Corvette/ }).first()).toBeVisible();
   // A far-away point finds nothing and says so.
-  await open(page, "/vehicles?lat=25.7617&lng=-80.1918&radius_km=10");
+  await open(page, "/vehicles?lat=61.2181&lng=-149.9003&radius_km=10"); // Anchorage: no demo cars
   await expect(page.getByText(/No cars match/)).toBeVisible();
 });
 
-test("near a city works from the filter form, and there is no map without a key", async ({
+test("near a city works from the search bar and drawer, and there is no map without a key", async ({
   page,
 }) => {
   await open(page, "/vehicles");
-  await page.getByLabel("Near (city)").fill("Boise");
+  await page.getByLabel("Where").fill("Boise");
+  await page.getByRole("button", { name: /^Filters/ }).click();
   await page.getByLabel("Distance").selectOption("50");
-  await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page).toHaveURL(/near=Boise/);
+  await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
+  await page.getByRole("button", { name: "Show cars" }).click();
+  await expect(page).toHaveURL(/where=Boise/);
+  await expect(page).toHaveURL(/radius_km=50/);
+  await expect(page.getByRole("heading", { name: /near Boise/ })).toBeVisible();
   await expect(page.getByText(/km away/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Map", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
 });
 
 test("this build is a test environment: banner, noindex, closed robots.txt", async ({

@@ -1,9 +1,8 @@
-/* eslint-disable @next/next/no-img-element -- photos come from the API's media host */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { photoUrl } from "@/components/features/Cards";
+import { Gallery } from "@/components/features/Gallery";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { OfferWidget } from "@/components/features/OfferWidget";
 import { StatusBadge } from "@/components/common/States";
@@ -69,21 +68,7 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
               </div>
               <FavoriteButton listing={listing.id} />
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {(listing.images.length
-                ? listing.images
-                : [{ id: 0, url: photoUrl([], listing.era), position: 0 }]
-              )
-                .slice(0, 6)
-                .map((img, i) => (
-                  <img
-                    key={img.id}
-                    src={img.url}
-                    alt={`${listing.title} photo ${i + 1}`}
-                    className={`border-border w-full rounded-lg border object-cover ${i === 0 ? "aspect-[16/10] sm:col-span-2" : "aspect-[4/3]"}`}
-                  />
-                ))}
-            </div>
+            <Gallery images={listing.images} title={listing.title} />
             <Card>
               <H2 className="mb-3 text-xl">Details</H2>
               <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">

@@ -1,110 +1,100 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
-:root {
-  /* Light: warm editorial paper + ink text + coral CTA (less “green on green”) */
-  --bg: 40 18% 97%;
-  --surface: 0 0% 100%;
-  --muted: 38 20% 93%;
-  --border: 32 14% 86%;
-  --text: 222 28% 14%;
-  --textMuted: 220 12% 38%;
-  --primary: 12 82% 42%; /* white text on this is 5:1 (AA) */
-  --primaryHover: 12 82% 35%;
-  --accent: 38 92% 48%;
-  --success: 152 42% 34%;
-  --warning: 38 92% 48%;
-  --danger: 0 72% 46%;
-  --header-bg: 222 32% 14%;
-  --footer-bg: 222 35% 10%;
-  --hero-highlight: 32 42% 92%;
+/*
+ * VRC Rides design tokens. Taken from the badge: oxblood, cream ribbon and gold leaf,
+ * printed on warm paper. Light is the default everywhere; public pages always stay light.
+ */
+:root,
+.theme-light {
+  --bg: 40 33% 96%; /* warm paper */
+  --surface: 40 50% 99%; /* card stock */
+  --muted: 38 30% 91%;
+  --border: 34 22% 84%;
+  --text: 20 18% 11%; /* ink */
+  --textMuted: 24 9% 36%;
+  --primary: 357 62% 31%; /* oxblood, white text 8.9:1 */
+  --primaryHover: 357 64% 25%;
+  --accent: 40 56% 52%; /* gold leaf: rules, stars, small marks only */
+  --success: 150 38% 30%;
+  --warning: 34 80% 38%;
+  --danger: 0 66% 42%;
+  --header-bg: 40 33% 96%;
+  --footer-bg: 357 38% 12%;
+  --ink-deep: 357 40% 10%;
+  color-scheme: light;
 }
 
-/* Header/footer: light text on deep navy */
-.header-bg {
-  background-color: hsl(var(--header-bg));
-  color: rgba(255, 255, 255, 0.96);
+.dark {
+  --bg: 20 12% 8%;
+  --surface: 20 10% 11%;
+  --muted: 20 8% 16%;
+  --border: 20 8% 22%;
+  --text: 40 30% 94%;
+  --textMuted: 36 10% 68%;
+  --primary: 357 55% 50%;
+  --primaryHover: 357 58% 56%;
+  --accent: 40 60% 60%;
+  --success: 150 36% 46%;
+  --warning: 38 85% 58%;
+  --danger: 0 70% 60%;
+  --header-bg: 20 12% 8%;
+  --footer-bg: 357 30% 7%;
+  --ink-deep: 357 30% 6%;
+  color-scheme: dark;
 }
-.header-bg a,
-.header-bg button {
-  color: inherit;
-}
-.header-bg a:hover,
-.header-bg button:hover {
-  color: #fff;
+
+/* Public pages: force the light palette even if someone chose dark in their dashboard. */
+.theme-light {
+  background: hsl(var(--bg));
+  color: hsl(var(--text));
 }
 
 .footer-bg {
   background-color: hsl(var(--footer-bg));
-  color: rgba(255, 255, 255, 0.96);
+  color: hsl(40 40% 92%);
 }
-.footer-bg a,
-.footer-bg h3 {
+.footer-bg a {
   color: inherit;
 }
 .footer-bg .footer-muted {
-  color: rgba(255, 255, 255, 0.82);
+  color: hsl(38 22% 74%);
 }
 .footer-bg a:hover {
   color: #fff;
 }
 
-/* Hero: soft warm gradient + optional texture feel */
-.hero-backdrop {
-  position: relative;
-  isolation: isolate;
-  background: linear-gradient(
-    165deg,
-    hsl(var(--hero-highlight)) 0%,
-    hsl(var(--surface)) 42%,
-    hsl(12 28% 96%) 100%
-  );
+/* Small uppercase label above headings, magazine style. */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: hsl(var(--primary));
 }
 
-.hero-backdrop::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.5;
-  background-image:
-    radial-gradient(ellipse 120% 80% at 100% 0%, hsl(var(--primary) / 0.12), transparent 55%),
-    radial-gradient(ellipse 90% 70% at 0% 100%, hsl(var(--accent) / 0.1), transparent 50%);
-  pointer-events: none;
+/* Thin gold rule used as a section ornament. */
+.gold-rule {
+  display: block;
+  height: 2px;
+  width: 3.5rem;
+  background: linear-gradient(90deg, hsl(var(--accent)), hsl(var(--accent) / 0.25));
 }
 
-.dark {
-  --bg: 222 24% 7%;
-  --surface: 222 22% 11%;
-  --muted: 222 18% 16%;
-  --border: 222 14% 22%;
-  --text: 40 15% 96%;
-  --textMuted: 220 10% 68%;
-  --primary: 12 78% 46%;
-  --primaryHover: 12 78% 52%;
-  --accent: 40 95% 62%;
-  --success: 152 40% 45%;
-  --warning: 40 95% 62%;
-  --danger: 0 70% 58%;
-  --header-bg: 222 32% 6%;
-  --footer-bg: 222 38% 4%;
-  --hero-highlight: 222 22% 12%;
+/* Readable text over photographs. */
+.photo-scrim {
+  background:
+    linear-gradient(180deg, hsl(var(--ink-deep) / 0) 30%, hsl(var(--ink-deep) / 0.78) 100%),
+    linear-gradient(90deg, hsl(var(--ink-deep) / 0.55) 0%, hsl(var(--ink-deep) / 0) 60%);
 }
 
-.dark .hero-backdrop {
-  background: linear-gradient(
-    165deg,
-    hsl(var(--hero-highlight)) 0%,
-    hsl(var(--surface)) 45%,
-    hsl(222 26% 9%) 100%
-  );
+/* Horizontal scroll rows (phone galleries, card rails) without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
 }
-
-.dark .hero-backdrop::before {
-  opacity: 0.65;
-  background-image:
-    radial-gradient(ellipse 120% 80% at 100% 0%, hsl(var(--primary) / 0.18), transparent 55%),
-    radial-gradient(ellipse 90% 70% at 0% 100%, hsl(var(--accent) / 0.12), transparent 50%);
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Visible keyboard focus for links and anything without its own ring. */
@@ -131,9 +121,10 @@ body {
 body {
   background: hsl(var(--bg));
   color: hsl(var(--text));
+  font-feature-settings: "ss01", "cv11";
 }
 
 ::selection {
-  background: hsl(var(--primary) / 0.22);
+  background: hsl(var(--primary) / 0.18);
   color: hsl(var(--text));
 }

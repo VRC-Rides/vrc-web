@@ -54,9 +54,9 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
           </p>
         </div>
       ) : (
-        <div className="grid content-start gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {cars.map((car) => (
-            <CarCard key={car.id} car={car} />
+        <div className="grid content-start gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {cars.map((car, i) => (
+            <CarCard key={car.id} car={car} eager={i < 4} />
           ))}
         </div>
       )}

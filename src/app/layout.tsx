@@ -18,6 +18,7 @@ const fraunces = Fraunces({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-display",
+  axes: ["opsz", "SOFT"],
 });
 
 export const metadata: Metadata = {

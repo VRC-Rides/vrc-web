@@ -1,9 +1,8 @@
-/* eslint-disable @next/next/no-img-element -- photos come from the API's media host */
 "use client";
 
 import Link from "next/link";
 
-import { photoUrl } from "@/components/features/Cards";
+import { CarPhoto, photoUrl } from "@/components/features/Cards";
 import { Async, Empty, Notice, PageTitle, StatusBadge } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -34,12 +33,13 @@ export default function SellingPage(): JSX.Element {
           items.length ? (
             <div className="grid gap-4 md:grid-cols-2">
               {items.map((l) => (
-                <Link key={l.id} href={`${ROUTES.SELLING}/${l.id}`}>
+                <Link key={l.id} href={`${ROUTES.SELLING}/${l.id}`} className="block min-w-0">
                   <Card className="hover:border-primary/40 flex gap-4 p-4">
-                    <img
-                      src={photoUrl(l.images, l.era)}
+                    <CarPhoto
+                      src={photoUrl(l.images)}
                       alt=""
-                      className="h-20 w-28 rounded-md object-cover"
+                      sizes="h-20 w-28 shrink-0"
+                      className="rounded-md text-xs"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{l.title}</p>

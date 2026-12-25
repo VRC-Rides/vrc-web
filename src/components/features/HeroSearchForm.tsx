@@ -3,42 +3,36 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { Select } from "@/components/common/Fields";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/utils";
 
-/** Rent / Buy switch with the search fields for each mode. */
-export function HeroSearchForm(): JSX.Element {
+const label = "text-textMuted block text-[0.68rem] font-bold tracking-[0.18em] uppercase";
+const control =
+  "text-text placeholder:text-textMuted/70 mt-1 w-full bg-transparent text-[0.98rem] outline-none";
+
+/** One box for where, plus dates for renting. Rent or buy. */
+export function HeroSearchForm({ className }: { className?: string }): JSX.Element {
   const router = useRouter();
   const [mode, setMode] = useState<"rent" | "buy">("rent");
-  const [city, setCity] = useState("");
-  const [era, setEra] = useState("");
+  const [where, setWhere] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const [make, setMake] = useState("");
+  const today = new Date().toISOString().slice(0, 10);
 
   function onSubmit(e: FormEvent): void {
     e.preventDefault();
     const sp = new URLSearchParams();
-    if (city.trim()) sp.set(mode === "rent" ? "city" : "q", city.trim());
-    if (era) sp.set("era", era);
+    if (where.trim()) sp.set(mode === "rent" ? "where" : "q", where.trim());
     if (mode === "rent" && start && end) {
       sp.set("start_date", start);
       sp.set("end_date", end);
     }
-    if (mode === "buy" && make.trim()) sp.set("make", make.trim());
-    router.push(`${mode === "rent" ? "/vehicles" : "/buy"}${sp.toString() ? `?${sp}` : ""}`);
+    const qs = sp.toString();
+    router.push(`${mode === "rent" ? "/vehicles" : "/buy"}${qs ? `?${qs}` : ""}`);
   }
 
   return (
-    <Card className="mx-auto max-w-3xl p-5 lg:mx-0">
-      <div
-        role="tablist"
-        aria-label="Rent or buy"
-        className="bg-muted mb-4 inline-flex rounded-lg p-1"
-      >
+    <div className={cn("w-full", className)}>
+      <div role="tablist" aria-label="Rent or buy" className="mb-3 flex gap-1">
         {(["rent", "buy"] as const).map((m) => (
           <button
             key={m}
@@ -47,55 +41,75 @@ export function HeroSearchForm(): JSX.Element {
             aria-selected={mode === m}
             onClick={() => setMode(m)}
             className={cn(
-              "rounded-md px-5 py-2 text-sm font-medium capitalize transition-colors",
-              mode === m ? "bg-surface shadow-sm" : "text-textMuted",
+              "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
+              mode === m ? "bg-surface text-text shadow-sm" : "text-white/85 hover:text-white",
             )}
           >
-            {m}
+            {m === "rent" ? "Rent" : "Buy"}
           </button>
         ))}
       </div>
-      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
-        <Input
-          label={mode === "rent" ? "City" : "Search"}
-          placeholder={mode === "rent" ? "Boise, Toronto…" : "Mustang, Bel Air…"}
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-        />
-        <Select label="Era" value={era} onChange={(e) => setEra(e.target.value)}>
-          <option value="">Any era</option>
-          <option value="vintage">Vintage (before 1946)</option>
-          <option value="classic">Classic (1946–1979)</option>
-          <option value="retro">Retro (1980–2000)</option>
-        </Select>
+      <form
+        onSubmit={onSubmit}
+        className="bg-surface shadow-lift grid overflow-hidden rounded-2xl sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:items-stretch"
+        aria-label={mode === "rent" ? "Find a car to rent" : "Find a car to buy"}
+      >
+        <div
+          className={cn("border-border px-5 py-3.5 sm:border-r", mode === "buy" && "sm:col-span-3")}
+        >
+          <label htmlFor="hero-where" className={label}>
+            {mode === "rent" ? "Where" : "Make, model or place"}
+          </label>
+          <input
+            id="hero-where"
+            className={control}
+            placeholder={mode === "rent" ? "City, e.g. Vancouver or Austin" : "Mustang, Toronto…"}
+            value={where}
+            onChange={(e) => setWhere(e.target.value)}
+            autoComplete="off"
+          />
+        </div>
         {mode === "rent" ? (
           <>
-            <Input
-              label="Pickup"
-              type="date"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-            />
-            <Input
-              label="Return"
-              type="date"
-              value={end}
-              min={start}
-              onChange={(e) => setEnd(e.target.value)}
-            />
+            <div className="border-border grid grid-cols-2 border-t sm:contents">
+              <div className="border-border border-r px-5 py-3.5">
+                <label htmlFor="hero-from" className={label}>
+                  From
+                </label>
+                <input
+                  id="hero-from"
+                  type="date"
+                  min={today}
+                  className={control}
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                />
+              </div>
+              <div className="border-border px-5 py-3.5 sm:border-r">
+                <label htmlFor="hero-until" className={label}>
+                  Until
+                </label>
+                <input
+                  id="hero-until"
+                  type="date"
+                  min={start || today}
+                  className={control}
+                  value={end}
+                  onChange={(e) => setEnd(e.target.value)}
+                />
+              </div>
+            </div>
           </>
-        ) : (
-          <Input
-            label="Make"
-            placeholder="Ford, Chevrolet…"
-            value={make}
-            onChange={(e) => setMake(e.target.value)}
-          />
-        )}
-        <Button type="submit" size="lg" className="sm:col-span-2 lg:col-span-4">
-          {mode === "rent" ? "Find a car to rent" : "Browse cars for sale"}
-        </Button>
+        ) : null}
+        <div className="p-2.5">
+          <button
+            type="submit"
+            className="bg-primary hover:bg-primaryHover h-full min-h-12 w-full rounded-xl px-7 text-[0.95rem] font-semibold text-white transition-colors"
+          >
+            Search
+          </button>
+        </div>
       </form>
-    </Card>
+    </div>
   );
 }

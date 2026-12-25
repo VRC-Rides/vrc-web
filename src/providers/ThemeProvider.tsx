@@ -22,13 +22,6 @@ const THEME_STORAGE_KEY = "vrcrides-theme";
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-function getSystemTheme(): ThemeMode {
-  if (typeof window === "undefined") {
-    return "light";
-  }
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
 function applyThemeToDocument(theme: ThemeMode): void {
   const root = document.documentElement;
   root.classList.remove("light", "dark");
@@ -50,9 +43,9 @@ export function ThemeProvider({ children }: { children: ReactNode }): JSX.Elemen
   }, [setTheme, theme]);
 
   useEffect(() => {
-    // Sync theme from localStorage/system AFTER mount to avoid hydration mismatch.
+    // Light by default; dark only when the person chose it (stored after mount to avoid hydration mismatch).
     const storedTheme = localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
-    const initial = storedTheme ?? getSystemTheme();
+    const initial: ThemeMode = storedTheme === "dark" ? "dark" : "light";
     applyThemeToDocument(initial);
     // Avoid setting React state synchronously inside an effect body (ESLint rule).
     // The update can happen on the next microtask after mount.
@@ -64,19 +57,6 @@ export function ThemeProvider({ children }: { children: ReactNode }): JSX.Elemen
   useEffect(() => {
     applyThemeToDocument(theme);
   }, [theme]);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const listener = (event: MediaQueryListEvent) => {
-      const hasStoredTheme = Boolean(localStorage.getItem(THEME_STORAGE_KEY));
-      if (!hasStoredTheme) {
-        setThemeState(event.matches ? "dark" : "light");
-        applyThemeToDocument(event.matches ? "dark" : "light");
-      }
-    };
-    mediaQuery.addEventListener("change", listener);
-    return () => mediaQuery.removeEventListener("change", listener);
-  }, []);
 
   const value = useMemo(
     () => ({

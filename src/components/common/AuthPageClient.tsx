@@ -36,10 +36,10 @@ export function AuthPageClient(): JSX.Element {
         <CardHeader>
           <div className="mb-5 flex justify-center">
             <Image
-              src="/images/brand/logo.png"
+              src="/images/brand/badge.png"
               alt="VRC Rides logo"
-              width={220}
-              height={220}
+              width={363}
+              height={320}
               className="h-auto w-44"
               priority
             />

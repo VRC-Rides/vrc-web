@@ -3,51 +3,35 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Container } from "@/components/ui/Container";
 import { APP_NAME, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 
-const PUBLIC_LINKS = [
-  { href: ROUTES.VEHICLES, label: "Rent" },
-  { href: ROUTES.BUY, label: "Buy" },
+const MAIN_LINKS = [
+  { href: ROUTES.VEHICLES, label: "Rent a classic" },
+  { href: ROUTES.BUY, label: "Cars for sale" },
+  { href: "/list-your-car", label: "List your car" },
   { href: ROUTES.HELP, label: "Help" },
-] as const;
-
-const ANON_LINKS = [
-  { href: ROUTES.LOGIN, label: "Log in" },
-  { href: ROUTES.SIGNUP, label: "Sign up" },
 ] as const;
 
 function dashboardHrefForRole(role: string | undefined): string {
   return role === "admin" ? ROUTES.ADMIN : ROUTES.DASHBOARD;
 }
 
-function NavLink({
-  href,
-  label,
-  isActive,
-  className,
-}: {
-  href: string;
-  label: string;
-  isActive: boolean;
-  className?: string;
-}): JSX.Element {
+/** The badge is the wordmark: shown large enough to read "VRC Rides". */
+export function BrandBadge({ className }: { className?: string }): JSX.Element {
   return (
-    <Link
-      href={href}
-      className={cn(
-        "flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white",
-        isActive && "text-accent font-semibold",
-        className,
-      )}
-    >
-      {label}
-    </Link>
+    <Image
+      src="/images/brand/badge.png"
+      alt={`${APP_NAME}: Vintage, Retro, Classic`}
+      width={363}
+      height={320}
+      priority
+      className={cn("h-14 w-auto sm:h-[4.25rem]", className)}
+    />
   );
 }
 
@@ -57,11 +41,15 @@ export function Navbar(): JSX.Element {
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
   const isActive = useCallback(
-    (href: string) => {
-      if (href === ROUTES.HOME) return pathname === "/";
-      return pathname === href || pathname.startsWith(href + "/");
-    },
+    (href: string) => pathname === href || pathname.startsWith(href + "/"),
     [pathname],
   );
 
@@ -71,126 +59,160 @@ export function Navbar(): JSX.Element {
     router.push(ROUTES.HOME);
   }, [logout, router]);
 
-  const authedLinks = user
-    ? [
-        ...PUBLIC_LINKS,
-        { href: ROUTES.MY_CARS_NEW, label: "List my car" },
-        {
-          href: dashboardHrefForRole(user.role),
-          label: user.role === "admin" ? "Admin" : "Dashboard",
-        },
-      ]
-    : [...PUBLIC_LINKS, ...ANON_LINKS];
+  const account = user
+    ? {
+        href: dashboardHrefForRole(user.role),
+        label: user.role === "admin" ? "Admin" : "My garage",
+      }
+    : null;
 
   return (
     <header
-      className="header-bg sticky top-0 z-40 border-b border-white/10 shadow-md shadow-black/10 backdrop-blur-sm"
+      className="bg-headerBg/95 border-text/10 supports-[backdrop-filter]:bg-headerBg/85 sticky top-0 z-40 border-b backdrop-blur-md"
       role="banner"
     >
-      <Container className="flex h-[4.25rem] items-center justify-between">
+      <Container className="flex h-[4.5rem] items-center justify-between gap-6 sm:h-[5.25rem]">
         <Link
           href={ROUTES.HOME}
-          className="hover:text-accent flex min-h-[44px] items-center gap-2.5 text-lg font-semibold tracking-tight text-white transition-colors"
+          className="-my-1 flex shrink-0 items-center"
+          aria-label={`${APP_NAME} home`}
         >
-          <Image
-            src="/images/brand/logo.png"
-            alt={`${APP_NAME} logo`}
-            width={36}
-            height={36}
-            className="h-9 w-9"
-            priority
-          />
-          <span className="hidden sm:inline">{APP_NAME}</span>
+          <BrandBadge />
         </Link>
 
-        {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {authedLinks.map(({ href, label }) => (
-            <NavLink key={href} href={href} label={label} isActive={isActive(href)} />
-          ))}
-          {user ? (
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              Log out
-            </button>
-          ) : null}
-          <div className="flex min-h-[44px] min-w-[44px] items-center">
-            <ThemeToggle variant="onDark" />
-          </div>
-        </nav>
-
-        {/* Mobile menu button */}
-        <div className="flex min-h-[44px] min-w-[44px] items-center md:hidden">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/10 hover:text-white"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-nav"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-          >
-            <span className="sr-only">{menuOpen ? "Close menu" : "Open menu"}</span>
-            <svg
-              className="h-6 w-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden
-            >
-              {menuOpen ? (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              ) : (
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
-              )}
-            </svg>
-          </button>
-        </div>
-      </Container>
-
-      {/* Mobile nav panel */}
-      <nav
-        id="mobile-nav"
-        className={cn("header-bg border-t border-white/10 md:hidden", !menuOpen && "hidden")}
-        aria-label="Main menu"
-      >
-        <Container className="flex flex-col py-2">
-          {authedLinks.map(({ href, label }) => (
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+          {MAIN_LINKS.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
-              onClick={() => setMenuOpen(false)}
               className={cn(
-                "flex min-h-[48px] items-center rounded-lg px-3 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white",
-                isActive(href) && "text-accent font-semibold",
+                "text-text/80 hover:text-text relative rounded-md px-3.5 py-2 text-[0.92rem] font-medium transition-colors",
+                isActive(href) &&
+                  "text-text after:bg-accent after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-0.5 after:rounded-full",
               )}
             >
               {label}
             </Link>
           ))}
-          {user ? (
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="flex min-h-[48px] items-center rounded-lg px-3 text-left text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+        </nav>
+
+        <div className="hidden items-center gap-2 lg:flex">
+          {account ? (
+            <>
+              <Link
+                href={account.href}
+                className="text-text/80 hover:text-text rounded-md px-3 py-2 text-[0.92rem] font-medium"
+              >
+                {account.label}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="border-text/25 hover:border-text/60 rounded-lg border px-4 py-2 text-[0.92rem] font-semibold"
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href={ROUTES.LOGIN}
+                className="text-text/80 hover:text-text rounded-md px-3 py-2 text-[0.92rem] font-medium"
+              >
+                Log in
+              </Link>
+              <Link
+                href={ROUTES.SIGNUP}
+                className="bg-primary hover:bg-primaryHover rounded-lg px-5 py-2.5 text-[0.92rem] font-semibold text-white shadow-sm"
+              >
+                Sign up
+              </Link>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          className="hover:bg-muted -mr-2 flex h-11 w-11 items-center justify-center rounded-lg lg:hidden"
+          aria-expanded={menuOpen}
+          aria-controls="mobile-nav"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+        >
+          <svg
+            className="h-6 w-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden
+          >
+            {menuOpen ? (
+              <path strokeLinecap="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />
+            ) : (
+              <path strokeLinecap="round" strokeWidth={1.8} d="M4 7h16M4 12h16M4 17h16" />
+            )}
+          </svg>
+        </button>
+      </Container>
+
+      <nav
+        id="mobile-nav"
+        className={cn(
+          "bg-bg border-text/10 fixed inset-x-0 top-[4.5rem] bottom-0 overflow-y-auto border-t sm:top-[5.25rem] lg:hidden",
+          !menuOpen && "hidden",
+        )}
+        aria-label="Main menu"
+      >
+        <Container className="flex flex-col py-4">
+          {MAIN_LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setMenuOpen(false)}
+              className={cn(
+                "font-display border-text/10 flex min-h-[3.5rem] items-center border-b text-2xl",
+                isActive(href) && "text-primary",
+              )}
             >
-              Log out
-            </button>
-          ) : null}
-          <div className="border-border flex min-h-[48px] items-center border-t pt-2">
-            <ThemeToggle variant="onDark" />
+              {label}
+            </Link>
+          ))}
+          <div className="mt-6 grid gap-3">
+            {account ? (
+              <>
+                <Link
+                  href={account.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="bg-primary rounded-lg py-3 text-center font-semibold text-white"
+                >
+                  {account.label}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="border-text/25 rounded-lg border py-3 font-semibold"
+                >
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href={ROUTES.SIGNUP}
+                  onClick={() => setMenuOpen(false)}
+                  className="bg-primary rounded-lg py-3 text-center font-semibold text-white"
+                >
+                  Sign up
+                </Link>
+                <Link
+                  href={ROUTES.LOGIN}
+                  onClick={() => setMenuOpen(false)}
+                  className="border-text/25 rounded-lg border py-3 text-center font-semibold"
+                >
+                  Log in
+                </Link>
+              </>
+            )}
           </div>
         </Container>
       </nav>

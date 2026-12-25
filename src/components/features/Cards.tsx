@@ -2,99 +2,128 @@
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/common/States";
-import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
 import { money } from "@/lib/format";
-import { getVehiclePlaceholderImage } from "@/lib/vehicle-media";
+import { cn } from "@/lib/utils";
 import type { SaleListing, Vehicle, VehicleImage } from "@/lib/vrc";
 
-export function photoUrl(
-  images: (VehicleImage | { url: string })[] | undefined,
-  era?: string,
-): string {
+type AnyImage = VehicleImage | { url: string };
+
+/** URL of a listing's first photo, or null when the owner has not added one yet. */
+export function photoUrl(images: AnyImage[] | undefined): string | null {
   const first = images?.[0] as (VehicleImage & { url?: string }) | undefined;
-  return first?.url ?? first?.image ?? getVehiclePlaceholderImage(era);
+  return first?.url ?? first?.image ?? null;
 }
 
-function Photo({ src, alt }: { src: string; alt: string }): JSX.Element {
+export function imageSrc(img: AnyImage): string {
+  const i = img as VehicleImage & { url?: string };
+  return i.url ?? i.image ?? "";
+}
+
+const ERA_NAME: Record<string, string> = { vintage: "Vintage", classic: "Classic", retro: "Retro" };
+
+/** A listing photo, or a quiet text panel when there is none (never a placeholder picture). */
+export function CarPhoto({
+  src,
+  alt,
+  className,
+  sizes = "aspect-[4/3]",
+  eager = false,
+}: {
+  src: string | null;
+  alt: string;
+  className?: string;
+  sizes?: string;
+  eager?: boolean;
+}): JSX.Element {
   return (
-    <div className="bg-muted border-border relative aspect-[16/10] overflow-hidden rounded-lg border">
-      <img src={src} alt={alt} className="h-full w-full object-cover" loading="lazy" />
+    <div className={cn("bg-muted relative overflow-hidden rounded-xl", sizes, className)}>
+      {src ? (
+        <img
+          src={src}
+          alt={alt}
+          loading={eager ? "eager" : "lazy"}
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        />
+      ) : (
+        <div className="text-textMuted flex h-full w-full items-center justify-center p-6 text-center text-sm">
+          Photos coming soon
+        </div>
+      )}
     </div>
   );
 }
 
-export function CarCard({ car }: { car: Vehicle }): JSX.Element {
-  const title = `${car.year} ${car.make} ${car.model}`;
+function Bolt(): JSX.Element {
+  return (
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor" aria-hidden>
+      <path d="M9.3 1 3 9h4.2L6.6 15 13 7H8.8z" />
+    </svg>
+  );
+}
+
+export function CarCard({ car, eager = false }: { car: Vehicle; eager?: boolean }): JSX.Element {
+  const name = `${car.make} ${car.model}`;
+  const title = `${car.year} ${name}`;
   return (
     <Link
       href={`/vehicles/${car.id}`}
-      className="block h-full"
-      aria-label={`${title}, ${car.city}`}
+      className="group block focus-visible:outline-offset-4"
+      aria-label={`${title}, ${car.city}, ${money(car.daily_rate, car.currency)} a day`}
     >
-      <Card className="hover:border-primary/40 flex h-full flex-col gap-3 p-4">
-        <Photo src={photoUrl(car.images, car.era)} alt={title} />
-        <div>
-          <h3 className="line-clamp-1 text-lg font-semibold">{title}</h3>
-          <p className="text-textMuted text-sm">
-            {car.city}, {car.state}
-            {typeof car.distance_km === "number" ? ` · ${car.distance_km} km away` : ""}
-          </p>
-        </div>
-        <p className="text-sm">
-          <span className="font-semibold">{money(car.daily_rate, car.currency)}</span> / day
-          {car.weekend_rate ? (
-            <span className="text-textMuted">
-              {" "}
-              · weekends {money(car.weekend_rate, car.currency)}
+      <CarPhoto src={photoUrl(car.images)} alt={title} eager={eager} />
+      <div className="mt-3.5 space-y-1">
+        <p className="text-textMuted flex items-center gap-2 text-[0.72rem] font-semibold tracking-[0.16em] uppercase">
+          <span>
+            {car.year} · {ERA_NAME[car.era] ?? car.era}
+          </span>
+          {car.instant_book ? (
+            <span className="text-primary inline-flex items-center gap-1 tracking-normal normal-case">
+              <Bolt /> Instant book
             </span>
           ) : null}
         </p>
-        <div className="mt-auto flex flex-wrap gap-2">
-          <Badge className="capitalize">{car.era}</Badge>
-          {car.instant_book ? (
-            <Badge variant="success">Instant book</Badge>
-          ) : (
-            <Badge>Request to book</Badge>
-          )}
-          {car.for_sale_listing_id ? <Badge variant="warning">Also for sale</Badge> : null}
-          {car.owner?.rating ? (
-            <Badge>
-              ★ {car.owner.rating.toFixed(1)} ({car.owner.review_count})
-            </Badge>
+        <h3 className="font-display text-text group-hover:text-primary text-[1.35rem] leading-snug transition-colors">
+          {name}
+          {car.trim ? <span className="text-textMuted"> {car.trim}</span> : null}
+        </h3>
+        <p className="text-textMuted text-sm">
+          {car.city}, {car.state}
+          {typeof car.distance_km === "number" ? ` · ${Math.round(car.distance_km)} km away` : ""}
+        </p>
+        <p className="pt-1 text-[0.95rem]">
+          <span className="font-semibold">{money(car.daily_rate, car.currency)}</span>
+          <span className="text-textMuted"> / day</span>
+          {car.for_sale_listing_id ? (
+            <span className="text-textMuted"> · also for sale</span>
           ) : null}
-        </div>
-      </Card>
+        </p>
+      </div>
     </Link>
   );
 }
 
 export function ListingCard({ listing }: { listing: SaleListing }): JSX.Element {
+  const place = [listing.city, listing.state].filter(Boolean).join(", ");
   return (
-    <Link href={`/buy/${listing.id}`} className="block h-full" aria-label={listing.title}>
-      <Card className="hover:border-primary/40 flex h-full flex-col gap-3 p-4">
-        <Photo src={photoUrl(listing.images, listing.era)} alt={listing.title} />
-        <div>
-          <h3 className="line-clamp-1 text-lg font-semibold">{listing.title}</h3>
-          <p className="text-textMuted text-sm">
-            {[listing.city, listing.state].filter(Boolean).join(", ")}
-            {listing.mileage
-              ? ` · ${listing.mileage.toLocaleString()} ${listing.distance_unit}`
-              : ""}
-          </p>
-        </div>
-        <p className="text-lg font-semibold">
-          {money(listing.asking_price, listing.currency)}
-          {listing.negotiable ? (
-            <span className="text-textMuted text-sm font-normal"> · open to offers</span>
-          ) : null}
+    <Link href={`/buy/${listing.id}`} className="group block" aria-label={listing.title}>
+      <CarPhoto src={photoUrl(listing.images)} alt={listing.title} />
+      <div className="mt-3.5 space-y-1">
+        <p className="text-textMuted text-[0.72rem] font-semibold tracking-[0.16em] uppercase">
+          For sale · {ERA_NAME[listing.era] ?? listing.era}
         </p>
-        <div className="mt-auto flex flex-wrap gap-2">
-          <Badge className="capitalize">{listing.era}</Badge>
+        <h3 className="font-display text-text group-hover:text-primary text-[1.35rem] leading-snug transition-colors">
+          {listing.title}
+        </h3>
+        <p className="text-textMuted text-sm">
+          {place}
+          {listing.mileage ? ` · ${listing.mileage.toLocaleString()} ${listing.distance_unit}` : ""}
+        </p>
+        <p className="flex flex-wrap items-center gap-2 pt-1 text-[0.95rem]">
+          <span className="font-semibold">{money(listing.asking_price, listing.currency)}</span>
+          {listing.negotiable ? <span className="text-textMuted">· open to offers</span> : null}
           {listing.status !== "active" ? <StatusBadge status={listing.status} /> : null}
-          {listing.seller.verified ? <Badge variant="success">Verified seller</Badge> : null}
-        </div>
-      </Card>
+        </p>
+      </div>
     </Link>
   );
 }
