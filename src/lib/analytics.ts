@@ -2,7 +2,7 @@
  * Lightweight, provider-agnostic analytics wrapper.
  *
  * Defaults to PostHog (privacy-friendly, generous free tier) but only loads
- * when NEXT_PUBLIC_POSTHOG_KEY is set — otherwise every call is a no-op, so
+ * when NEXT_PUBLIC_POSTHOG_KEY is set, otherwise every call is a no-op, so
  * local dev and tests stay silent. Loaded dynamically so the project
  * type-checks before the dependency is installed.
  *
