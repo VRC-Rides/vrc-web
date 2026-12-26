@@ -58,9 +58,8 @@ export function HeroSearchForm({ className }: { className?: string }): JSX.Eleme
         <StripField>
           <DateRangePicker
             id="hero-dates"
-            variant="bare"
-            label="Dates"
-            placeholder="Add dates"
+            variant="split"
+            fieldClassName="flex h-full min-w-0 items-center px-2 text-left outline-none"
             start={start}
             end={end}
             onChange={(s, e) => {

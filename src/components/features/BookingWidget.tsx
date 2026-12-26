@@ -93,8 +93,8 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
       <div className="border-border border-b py-[calc(0.9*var(--u))]">
         <DateRangePicker
           id="book-dates"
-          variant="bare"
-          label="Pickup and return"
+          variant="split"
+          fieldClassName="border-border hover:border-text/40 focus-visible:border-text bg-surface min-w-0 rounded-md border px-3 py-2 text-left"
           start={start}
           end={end}
           min={today}
@@ -102,7 +102,7 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
             setStart(s);
             setEnd(e);
           }}
-          isUnavailable={(iso) => busy.some((b) => iso >= b.start_date && iso <= b.end_date)}
+          booked={(iso) => busy.some((b) => iso >= b.start_date && iso <= b.end_date)}
         />
         <p className="text-textMuted mt-1 text-sm">
           At 10:00 local time ({car.timezone.replace("_", " ")}). Minimum {car.min_days} day

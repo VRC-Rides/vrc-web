@@ -200,9 +200,8 @@ export function SearchFilters({
           <StripField>
             <DateRangePicker
               id="search-dates"
-              variant="bare"
-              label="Dates"
-              placeholder="Add dates"
+              variant="split"
+              fieldClassName="flex h-full min-w-0 items-center px-2 text-left outline-none"
               start={start}
               end={end}
               onChange={(s2, e2) => {
