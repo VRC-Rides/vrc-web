@@ -199,7 +199,8 @@ test("a booked day shows the key and can't be picked", async ({ page, playwright
     const dialog = page.getByRole("dialog");
     // The page caches busy days for 30 seconds: reload until the new block shows.
     for (let i = 0; i < 12; i++) {
-      await page.goto("/vehicles/2", { waitUntil: "load" });
+      // Wait until the page has finished streaming in, so the date field is in its place.
+      await open(page, "/vehicles/2");
       await page.locator("#book-dates-start").click();
       const probe = await goToDay(page, dialog, from);
       if ((await probe.getAttribute("data-state")) === "booked") break;
