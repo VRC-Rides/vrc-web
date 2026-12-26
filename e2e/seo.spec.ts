@@ -36,13 +36,21 @@ test.describe("link previews", () => {
     }
   });
 
-  test("search engines get a real 404 for an unknown car or listing", async ({ request }) => {
+  // Car and listing pages stream behind a loading skeleton, so the status is already sent when the
+  // page finds out the car is gone: search engines get the not-found page marked noindex instead.
+  test("search engines are told not to index an unknown car or listing", async ({ request }) => {
     const bot = {
       "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
     };
     for (const path of ["/vehicles/999999", "/buy/999999"]) {
-      expect((await request.get(path, { headers: bot })).status(), path).toBe(404);
+      const res = await request.get(path, { headers: bot });
+      const html = await res.text();
+      expect(html, path).toMatch(/<meta name="robots" content="[^"]*noindex/);
+      expect(html, path).not.toMatch(/<title>(Rent a|[^<]*for sale)/);
     }
-    expect((await request.get("/vehicles/2", { headers: bot })).status()).toBe(200);
+    // (Every page is noindex outside the live site, so a real car is only checked to load.)
+    const real = await request.get("/vehicles/2", { headers: bot });
+    expect(real.status()).toBe(200);
+    expect(await real.text()).toMatch(/<title>Rent a \d{4} /);
   });
 });

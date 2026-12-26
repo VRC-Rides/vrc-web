@@ -319,7 +319,10 @@ test("the Booked key shows only when a shown day is booked", async ({ page }, in
     end_date: string;
     kind: string;
   }[];
-  const booked = cal.filter((c) => c.kind === "booked").map((c) => c.start_date.slice(0, 7));
+  // The page treats every calendar entry as taken, ends included, and only days from today on count.
+  const today = new Date().toISOString().slice(0, 10);
+  const isBooked = (iso: string) =>
+    iso >= today && cal.some((c) => iso >= c.start_date && iso <= c.end_date);
   await page.goto("/vehicles/2", { waitUntil: "networkidle" });
   await page.locator("#book-dates-start").click();
   const dialog = page.getByRole("dialog", { name: /pickup and return|dates/i });
@@ -328,12 +331,11 @@ test("the Booked key shows only when a shown day is booked", async ({ page }, in
   const shown = async (): Promise<string[]> =>
     await dialog
       .locator("[data-date]")
-      .evaluateAll((els) => els.map((e) => e.getAttribute("data-date")!.slice(0, 7)));
+      .evaluateAll((els) => els.map((e) => e.getAttribute("data-date")!));
   let sawKey = false;
   let sawNoKey = false;
   for (let i = 0; i < 8; i++) {
-    const months = new Set(await shown());
-    const expected = [...months].some((m) => booked.includes(m));
+    const expected = (await shown()).some(isBooked);
     await expect(key).toHaveCount(expected ? 1 : 0);
     if (expected) sawKey = true;
     else sawNoKey = true;
