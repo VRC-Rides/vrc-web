@@ -1,0 +1,270 @@
+import Link from "next/link";
+
+import { CarResults } from "@/components/features/CarResults";
+import { ListingCard } from "@/components/features/Cards";
+import { SaveSearchButton } from "@/components/features/SaveSearchButton";
+import { PublicLayout } from "@/components/layout/PublicLayout";
+import { FilterBar } from "@/components/search/FilterBar";
+import { SearchPanel, SearchSummaryBox, type ModeOptions } from "@/components/search/SearchPanel";
+import { buttonClass } from "@/components/ui/Button";
+import {
+  apiParams,
+  filterLabel,
+  hrefWith,
+  hrefWithout,
+  radiusIn,
+  unitWord,
+  type Mode,
+  type Params,
+  type SearchSummary,
+  type Unit,
+} from "@/lib/search";
+import { serverGet, toQuery } from "@/lib/server-api";
+import type { SaleListing, Vehicle } from "@/lib/vrc";
+
+type Row = Vehicle | SaleListing;
+
+const BASE: Record<Mode, string> = { rent: "/vehicles", buy: "/buy" };
+
+/** Keys that mean the same thing for renting and buying, carried over to the other kind. */
+const SHARED = ["q", "make", "where", "year_min", "year_max", "era", "transmission"];
+
+function flatten(raw: Record<string, string | string[] | undefined>): Params {
+  return Object.fromEntries(
+    Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]),
+  ) as Params;
+}
+
+function plural(n: number): string {
+  return `${n} ${n === 1 ? "car" : "cars"}`;
+}
+
+/** The results page for renting (/vehicles) and buying (/buy). */
+export async function ResultsView({
+  mode,
+  searchParams,
+}: {
+  mode: Mode;
+  searchParams: Record<string, string | string[] | undefined>;
+}): Promise<JSX.Element> {
+  const params = flatten(searchParams);
+  const api = apiParams(params);
+  const other: Mode = mode === "rent" ? "buy" : "rent";
+  const [rows, summary, otherSummary] = await Promise.all([
+    serverGet<Row[]>(
+      `${mode === "rent" ? "/api/vehicles/" : "/api/sale-listings/"}${toQuery(api)}`,
+      30,
+    ),
+    serverGet<SearchSummary<Row>>(`/api/search/${toQuery({ ...api, mode })}`, 30),
+    serverGet<SearchSummary>(`/api/search/?mode=${other}`, 120),
+  ]);
+  const cars = rows ?? [];
+  const failed = summary === null && rows === null;
+  const place = summary?.place && !summary.place.unknown ? summary.place : null;
+  const unit: Unit = summary?.unit ?? "mi";
+  const base = BASE[mode];
+  const from = hrefWith(base, {}, params);
+  const options: ModeOptions = {
+    [mode]: { cities: summary?.cities ?? [], makes: summary?.makes ?? [] },
+    [other]: { cities: otherSummary?.cities ?? [], makes: otherSummary?.makes ?? [] },
+  } as ModeOptions;
+  const radius = radiusIn(unit, api.radius_km);
+
+  const what = mode === "rent" ? "to rent" : "for sale";
+  const heading = failed
+    ? "Search is unavailable right now"
+    : place
+      ? `${plural(cars.length)} ${what} near ${place.city}`
+      : `${plural(cars.length)} ${what}`;
+  const sub = place
+    ? `Within ${radius} ${unitWord(unit, radius)} of ${place.city}`
+    : mode === "rent"
+      ? "United States and Canada"
+      : "Sold by their owners. You and the seller complete the sale yourselves.";
+
+  return (
+    <PublicLayout clearBadge={false}>
+      <div className="px-gutter pt-[max(0.9rem,1.2vw)]">
+        <div className="hidden min-[56rem]:block">
+          <SearchPanel initialMode={mode} options={options} params={params} />
+        </div>
+        <div className="min-[56rem]:hidden">
+          <SearchSummaryBox mode={mode} options={options} params={params} />
+        </div>
+        <div className="mt-[0.7em]">
+          <FilterBar
+            mode={mode}
+            params={params}
+            base={base}
+            summary={{
+              makes: summary?.makes ?? [],
+              unit: summary?.unit ?? null,
+              total: summary?.total ?? cars.length,
+              place: summary?.place ?? null,
+            }}
+          />
+        </div>
+        <div className="mt-[0.8em] mb-[max(0.8rem,1vw)] flex flex-wrap items-baseline justify-between gap-x-4">
+          <h1 className="t-h2">{heading}</h1>
+          <p className="text-textMuted">{sub}</p>
+        </div>
+      </div>
+
+      <div className="px-gutter pb-[max(2.5rem,3.6vw)]">
+        {cars.length ? (
+          <>
+            {mode === "rent" ? (
+              <CarResults cars={cars as Vehicle[]} place={place} unit={unit} from={from} />
+            ) : (
+              <div className="grid-cards">
+                {(cars as SaleListing[]).map((listing, i) => (
+                  <ListingCard
+                    key={listing.id}
+                    listing={listing}
+                    eager={i < 3}
+                    place={place}
+                    unit={unit}
+                    from={from}
+                  />
+                ))}
+              </div>
+            )}
+            <div className="mt-fl-l">
+              <SaveSearchButton kind={mode} params={params} />
+            </div>
+          </>
+        ) : failed ? (
+          <div className="bg-muted px-fl-m py-fl-l">
+            <p className="t-card">We couldn&apos;t load cars just now.</p>
+            <Link href={from} className={buttonClass("primary", "md", "mt-fl-s")}>
+              Try again
+            </Link>
+          </div>
+        ) : (
+          <NoMatch
+            mode={mode}
+            params={params}
+            summary={summary}
+            unit={unit}
+            radius={radius}
+            from={from}
+          />
+        )}
+      </div>
+    </PublicLayout>
+  );
+}
+
+/** Never a dead end: the nearest cars, the same car in the other kind of listing, or the filter to drop. */
+function NoMatch({
+  mode,
+  params,
+  summary,
+  unit,
+  radius,
+  from,
+}: {
+  mode: Mode;
+  params: Params;
+  summary: SearchSummary<Row> | null;
+  unit: Unit;
+  radius: number;
+  from: string;
+}): JSX.Element {
+  const base = BASE[mode];
+  const help = summary?.help;
+  const place = summary?.place ?? null;
+  const currency = place?.country === "CA" ? "CAD" : "USD";
+  const thing = summary?.terms.length ? summary.terms.join(" ") : params.make || params.q || "";
+  const what = mode === "rent" ? "to rent" : "for sale";
+  const lines: JSX.Element[] = [];
+
+  if (place?.unknown) {
+    lines.push(
+      <p key="unknown" className="t-card">
+        We couldn&apos;t find &ldquo;{place.city}&rdquo;. Try a nearby city, or search everywhere.
+      </p>,
+    );
+  } else if (help?.nearest.length && place) {
+    lines.push(
+      <p key="near" className="t-card">
+        No cars {what} within {radius} {unitWord(unit, radius)} of {place.city}. The nearest are
+        below.
+      </p>,
+    );
+  } else {
+    lines.push(
+      <p key="none" className="t-card">
+        No {thing ? `${thing} ` : "cars "}
+        {what}
+        {place ? ` near ${place.city}` : ""} with these filters.
+      </p>,
+    );
+  }
+
+  const otherMode = help?.other_mode;
+  const shared: Params = {};
+  for (const k of SHARED) shared[k] = params[k];
+  const drops = (help?.drop ?? [])
+    .filter((d) => d.filter !== "where" || !help?.nearest.length)
+    .slice(0, 2);
+
+  return (
+    <div className="space-y-fl-l">
+      <div className="bg-muted px-fl-m py-fl-m space-y-[0.7em]">
+        {lines}
+        {otherMode ? (
+          <p>
+            {mode === "buy"
+              ? `No ${thing || "match"} for sale, but `
+              : `No ${thing || "match"} to rent, but `}
+            {otherMode.count} {otherMode.mode === "rent" ? "for rent" : "for sale"}.{" "}
+            <Link href={hrefWith(BASE[otherMode.mode], {}, shared)} className="link font-semibold">
+              See {otherMode.count === 1 ? "it" : "them"}{" "}
+              {otherMode.mode === "rent" ? "for rent" : "for sale"}
+            </Link>
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-[0.5em]">
+          {drops.map((d) => {
+            const label =
+              d.filter === "where"
+                ? "Search everywhere"
+                : d.filter === "dates"
+                  ? "Remove the dates"
+                  : `Remove ${filterLabel(d.filter, params, unit, currency) ?? "this filter"}`;
+            return (
+              <Link
+                key={d.filter}
+                href={hrefWithout(
+                  base,
+                  params,
+                  d.keys.concat(d.filter === "where" ? ["where"] : []),
+                )}
+                className={buttonClass("secondary", "md")}
+              >
+                {label}, see {plural(d.count)}
+              </Link>
+            );
+          })}
+          {!drops.length && !otherMode && !help?.nearest.length ? (
+            <Link href={base} className={buttonClass("primary", "md")}>
+              See all cars {what}
+            </Link>
+          ) : null}
+        </div>
+      </div>
+      {help?.nearest.length && place ? (
+        mode === "rent" ? (
+          <CarResults cars={help.nearest as Vehicle[]} place={place} unit={unit} from={from} />
+        ) : (
+          <div className="grid-cards">
+            {(help.nearest as SaleListing[]).map((l) => (
+              <ListingCard key={l.id} listing={l} place={place} unit={unit} from={from} />
+            ))}
+          </div>
+        )
+      ) : null}
+    </div>
+  );
+}

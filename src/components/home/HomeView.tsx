@@ -1,11 +1,14 @@
 import Link from "next/link";
 
 import { CarCard, ListingCard, photoUrl } from "@/components/features/Cards";
-import { HeroSearchForm } from "@/components/features/HeroSearchForm";
+import Image from "next/image";
+
+import { SearchPanel, type ModeOptions } from "@/components/search/SearchPanel";
 import { PanelHero, SectionHead } from "@/components/layout/PanelHero";
 import { buttonClass } from "@/components/ui/Button";
 import { ROUTES } from "@/lib/constants";
 import { serverGet } from "@/lib/server-api";
+import type { SearchSummary } from "@/lib/search";
 import { rows, type Paged, type SaleListing, type Vehicle } from "@/lib/vrc";
 
 /** The hero photograph: one whole car, nothing else in the frame. */
@@ -34,10 +37,16 @@ function seeAll(n: number): string {
  * three of each kind.
  */
 export async function HomeView(): Promise<JSX.Element> {
-  const [carData, saleData] = await Promise.all([
+  const [carData, saleData, rentOptions, buyOptions] = await Promise.all([
     serverGet<Paged<Vehicle>>("/api/vehicles/?sort=newest", 120),
     serverGet<Paged<SaleListing>>("/api/sale-listings/?status=active", 120),
+    serverGet<SearchSummary>("/api/search/?mode=rent", 120),
+    serverGet<SearchSummary>("/api/search/?mode=buy", 120),
   ]);
+  const options: ModeOptions = {
+    rent: { cities: rentOptions?.cities ?? [], makes: rentOptions?.makes ?? [] },
+    buy: { cities: buyOptions?.cities ?? [], makes: buyOptions?.makes ?? [] },
+  };
   const allCars = rows(carData);
   const allListings = rows(saleData);
   const cars = allCars.filter((c) => photoUrl(c.images)).slice(0, 3);
@@ -47,17 +56,29 @@ export async function HomeView(): Promise<JSX.Element> {
 
   return (
     <>
-      <PanelHero photo={HERO_PHOTO} priority>
-        <h1 className="t-hero">Drive the cars they don&rsquo;t make anymore.</h1>
-        <p className="mt-[0.95em] max-w-[40ch] text-[length:calc(var(--step-0)*1.1)] text-balance">
-          Rent a classic for the weekend, buy one from its owner, or sell yours to someone who will
-          love it.
-        </p>
-      </PanelHero>
+      <section className="home-hero">
+        <div className="home-hero-copy">
+          <h1 className="t-hero max-w-none">Drive the cars they don&rsquo;t make anymore.</h1>
+          <p className="mt-[0.35em] max-w-[60ch] text-[length:calc(var(--step-0)*1.1)]">
+            Rent a classic for the weekend, buy one from its owner, or sell yours.
+          </p>
+        </div>
+        <div className="home-hero-photo">
+          <Image
+            src={HERO_PHOTO.src}
+            alt={HERO_PHOTO.alt}
+            fill
+            priority
+            sizes="40vw"
+            className="object-cover"
+            style={{ objectPosition: HERO_PHOTO.position }}
+          />
+        </div>
+      </section>
 
-      <HeroSearchForm />
+      <SearchPanel initialMode="rent" options={options} className="home-search px-gutter" />
 
-      <section className="px-gutter pt-[max(2.2rem,3.1vw)] pb-[max(2.5rem,3.6vw)]">
+      <section className="px-gutter pt-[calc(1.3*var(--u))] pb-[max(2.5rem,3.6vw)]">
         <SectionHead
           title="Cars to rent"
           link={cars.length ? { href: ROUTES.VEHICLES, label: seeAll(carCount) } : undefined}

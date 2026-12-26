@@ -1,45 +1,40 @@
 import { Skeleton } from "@/components/common/States";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 
-/** Loading screen in the shape of a car or sale page: title, gallery, details and the price box. */
+/**
+ * Loading screen in the shape of a car or sale page: the photo with its thumbnails at the left
+ * (on a computer), the name, facts and the price box at the right.
+ */
 export function DetailSkeleton({ label }: { label: string }): JSX.Element {
   return (
     <PublicLayout>
-      <div role="status" aria-label={label}>
-        <div className="px-gutter space-y-3 pb-[max(1.1rem,1.5vw)]">
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-[max(2rem,1.4rem+1.75vw)] w-[min(calc(32*var(--u)),80%)]" />
-          <Skeleton className="h-4 w-48" />
-        </div>
-        <div className="grid gap-[max(0.3rem,0.4vw)] md:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
-          <Skeleton className="aspect-[3/2] w-full rounded-none" />
-          <div className="hidden grid-rows-2 gap-[inherit] md:grid">
-            <Skeleton className="h-full w-full rounded-none" />
-            <Skeleton className="h-full w-full rounded-none" />
-          </div>
-        </div>
-        <div className="px-gutter grid items-start gap-[max(2rem,5vw)] pt-[max(1.8rem,2.6vw)] pb-[max(2.5rem,3.6vw)] lg:grid-cols-[minmax(0,1fr)_minmax(calc(20*var(--u)),28%)]">
-          <div className="space-y-8">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(8em,1fr))] gap-x-6 gap-y-5">
+      <div role="status" aria-label={label} className="px-gutter pb-[max(1.5rem,2vw)]">
+        <Skeleton className="mb-[calc(0.5*var(--u))] h-4 w-32" />
+        <div className="grid items-start gap-[max(1.1rem,2.4vw)] min-[56rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <div className="-mx-gutter min-[56rem]:mx-0">
+            <Skeleton className="listing-stage rounded-none min-[56rem]:rounded-md" />
+            <div className="mt-[0.5em] hidden gap-[0.5em] min-[56rem]:flex">
               {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="space-y-2">
-                  <Skeleton className="h-4 w-16" />
-                  <Skeleton className="h-6 w-24" />
+                <Skeleton key={i} className="listing-thumb flex-1" />
+              ))}
+            </div>
+          </div>
+          <div className="space-y-[calc(0.8*var(--u))]">
+            <Skeleton className="h-[max(2rem,1.4rem+1.2vw)] w-[min(calc(24*var(--u)),90%)]" />
+            <Skeleton className="h-4 w-40" />
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5em,1fr))] gap-x-4 gap-y-3">
+              {Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="space-y-1.5">
+                  <Skeleton className="h-3.5 w-16" />
+                  <Skeleton className="h-5 w-20" />
                 </div>
               ))}
             </div>
-            <div className="space-y-3">
-              <Skeleton className="h-7 w-48" />
-              <Skeleton className="h-4 w-full max-w-[calc(40*var(--u))]" />
-              <Skeleton className="h-4 w-full max-w-[calc(36*var(--u))]" />
-              <Skeleton className="h-4 w-2/3 max-w-[calc(28*var(--u))]" />
+            <div className="border-border space-y-4 border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1rem,1.3vw)]">
+              <Skeleton className="h-8 w-32" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
             </div>
-          </div>
-          <div className="border-border space-y-4 border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1.2rem,1.6vw)]">
-            <Skeleton className="h-9 w-36" />
-            <Skeleton className="h-4 w-52" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
           </div>
         </div>
       </div>

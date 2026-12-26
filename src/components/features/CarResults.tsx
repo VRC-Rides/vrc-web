@@ -4,13 +4,18 @@ import { useState } from "react";
 
 import { AreaMap } from "@/components/features/AreaMap";
 import { toArea } from "@/lib/map";
-import { CarCard } from "@/components/features/Cards";
+import { CarCard, type PlaceContext } from "@/components/features/CarCards";
 import { MAPBOX_TOKEN } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import type { Vehicle } from "@/lib/vrc";
 
 /** Cars as a list; with a map key, also a map of approximate areas (list is the default and the fallback). */
-export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
+export function CarResults({
+  cars,
+  place,
+  unit,
+  from,
+}: { cars: Vehicle[] } & PlaceContext): JSX.Element {
   const [view, setView] = useState<"list" | "map">("list");
   const areas = cars
     .map((c) =>
@@ -58,7 +63,7 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
       ) : (
         <div className="grid-cards">
           {cars.map((car, i) => (
-            <CarCard key={car.id} car={car} eager={i < 4} />
+            <CarCard key={car.id} car={car} eager={i < 3} place={place} unit={unit} from={from} />
           ))}
         </div>
       )}

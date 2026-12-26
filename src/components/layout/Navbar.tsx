@@ -49,6 +49,8 @@ export function Navbar(): JSX.Element {
       }
     : null;
   const close = (): void => setMenuOpen(false);
+  // The badge hangs over the hero on the home page only; on every other page it fits in the bar.
+  const hang = pathname === "/";
 
   return (
     <header
@@ -58,13 +60,24 @@ export function Navbar(): JSX.Element {
       <Link
         href={ROUTES.HOME}
         aria-label={`${APP_NAME} home`}
-        className="left-gutter absolute top-2 z-10 block [filter:drop-shadow(0_calc(0.35*var(--u))_calc(0.5*var(--u))_#0005)]"
+        className={cn(
+          "z-10 block",
+          hang
+            ? "left-gutter absolute top-2 [filter:drop-shadow(0_calc(0.35*var(--u))_calc(0.5*var(--u))_#0005)]"
+            : "relative shrink-0",
+        )}
       >
-        <BrandBadge priority />
+        <BrandBadge
+          priority
+          className={hang ? undefined : "h-[calc(var(--header-h)-0.5rem)] w-auto"}
+        />
       </Link>
 
       <nav
-        className="ml-[max(9rem,6.4rem+7.6vw)] hidden gap-[max(1.2rem,2.1vw)] font-medium whitespace-nowrap min-[68rem]:flex"
+        className={cn(
+          hang ? "ml-[max(9rem,6.4rem+7.6vw)]" : "ml-[max(1.6rem,3vw)]",
+          "hidden gap-[max(1.2rem,2.1vw)] font-medium whitespace-nowrap min-[68rem]:flex",
+        )}
         aria-label="Main"
       >
         {MAIN_LINKS.map(({ href, label }) => (

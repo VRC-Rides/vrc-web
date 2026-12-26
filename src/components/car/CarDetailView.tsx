@@ -1,17 +1,18 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AreaMap } from "@/components/features/AreaMap";
 import { BookingWidget } from "@/components/features/BookingWidget";
-import { CarCard } from "@/components/features/Cards";
+import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
+import { CarCard, imageSrc } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
-import { Gallery } from "@/components/features/Gallery";
 import { JumpBar } from "@/components/features/JumpBar";
 import { MAPBOX_TOKEN } from "@/lib/env";
 import { localDate, money, placeName, POLICY_REFUND } from "@/lib/format";
 import { toArea } from "@/lib/map";
 import { serverGet } from "@/lib/server-api";
 import { rows, type BusyRange, type Paged, type Review, type Vehicle } from "@/lib/vrc";
+
+const cap = (v: string): string => (v ? v[0].toUpperCase() + v.slice(1) : v);
 
 function Section({ title, children }: { title: string; children: React.ReactNode }): JSX.Element {
   return (
@@ -25,7 +26,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 /**
  * The car page body for /vehicles/[id]. Calls notFound() when the car doesn't exist.
  */
-export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element> {
+export async function CarDetailView({
+  id,
+  from,
+}: {
+  id: string;
+  from?: string;
+}): Promise<JSX.Element> {
   const [car, busy, reviewData] = await Promise.all([
     serverGet<Vehicle>(`/api/vehicles/${id}/`, 30),
     serverGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`, 30),
@@ -91,51 +98,62 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
       : []),
     ["Refunds", POLICY_REFUND[car.cancellation_policy] ?? car.cancellation_policy],
   ];
+  const price = money(car.daily_rate, car.currency);
   return (
     <>
-      <div className="px-gutter flex items-end justify-between gap-4 pb-[max(1.1rem,1.5vw)]">
+      <ListingTop
+        from={from}
+        crumbs={[
+          { href: "/vehicles", label: "Rent a classic" },
+          { href: `/vehicles?where=${encodeURIComponent(car.city)}`, label: car.city },
+        ]}
+        srcs={car.images.map(imageSrc).filter(Boolean)}
+        title={title}
+        price={`${price} a day`}
+      >
         <div>
-          <nav aria-label="Breadcrumb" className="text-textMuted text-sm">
-            <Link href="/vehicles" className="hover:text-text">
-              Rent a classic
-            </Link>
-            {" / "}
-            <Link
-              href={`/vehicles?where=${encodeURIComponent(car.city)}`}
-              className="hover:text-text"
-            >
-              {car.city}
-            </Link>
-          </nav>
           <h1 className="t-h1">
             {car.year} {name}
             {car.trim ? <span className="text-textMuted"> {car.trim}</span> : null}
           </h1>
-          <p className="text-textMuted">{placeName(car.city, car.state)}</p>
+          <div className="mt-[0.35em] flex items-center justify-between gap-3">
+            <p className="text-textMuted">{placeName(car.city, car.state)}</p>
+            <FavoriteButton vehicle={car.id} />
+          </div>
         </div>
-        <FavoriteButton vehicle={car.id} />
-      </div>
+        <KeyFacts
+          facts={[
+            ["Transmission", car.transmission ? cap(car.transmission) : null],
+            ["Seats", car.seats || null],
+            ["Who drives", car.drive_mode === "chauffeur_only" ? "The owner" : "You"],
+            ["Mileage", car.mileage ? `${car.mileage.toLocaleString("en-US")} ${unit}` : null],
+            ["Booking", car.instant_book ? "Instant" : "Owner approves"],
+            ["Minimum", `${car.min_days} day${car.min_days === 1 ? "" : "s"}`],
+          ]}
+        />
+        {car.owner ? (
+          <p className="text-textMuted">
+            Owner <strong className="text-text">{car.owner.name}</strong>
+            {car.owner.approved ? ", identity verified" : ""}
+            {car.owner.rating ? `, rated ${car.owner.rating.toFixed(1)} of 5` : ""}
+          </p>
+        ) : null}
+        <aside id="book">
+          <BookingWidget car={car} busy={busy ?? []} />
+        </aside>
+      </ListingTop>
 
-      <Gallery images={car.images} title={title} />
-
-      <div className="px-gutter grid items-start gap-[max(2rem,5vw)] pt-[max(1.8rem,2.6vw)] pb-[max(2.5rem,3.6vw)] lg:grid-cols-[minmax(0,1fr)_minmax(calc(20*var(--u)),28%)]">
+      <div className="px-gutter max-w-[calc(52*var(--u)+2*var(--gutter))] pb-[max(2.5rem,3.6vw)]">
         <div>
-          <dl className="grid grid-cols-[repeat(auto-fit,minmax(8em,1fr))] gap-x-6 gap-y-5 pb-7">
-            {facts
-              .filter(([, v]) => v)
-              .map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-textMuted text-sm">{k}</dt>
-                  <dd className="mt-[0.1em] text-lg font-semibold">{v}</dd>
-                </div>
-              ))}
-          </dl>
-
           {car.description ? (
             <Section title="About this car">
               <p className="measure whitespace-pre-line">{car.description}</p>
             </Section>
           ) : null}
+
+          <Section title="Details">
+            <KeyFacts facts={facts} />
+          </Section>
 
           {car.owner ? (
             <Section title="The owner">
@@ -191,10 +209,6 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
             </Section>
           ) : null}
         </div>
-
-        <aside id="book" className="lg:sticky lg:top-6">
-          <BookingWidget car={car} busy={busy ?? []} />
-        </aside>
       </div>
 
       {similar.length ? (
@@ -202,17 +216,12 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
           <h2 className="t-h2 mb-[max(1.1rem,1.6vw)]">More cars to drive</h2>
           <div className="grid-cards">
             {similar.slice(0, 3).map((c) => (
-              <CarCard key={c.id} car={c} />
+              <CarCard key={c.id} car={c} from={from} />
             ))}
           </div>
         </section>
       ) : null}
-      <JumpBar
-        targetId="book"
-        price={money(car.daily_rate, car.currency)}
-        note="a day"
-        label="Choose dates"
-      />
+      <JumpBar targetId="book" price={price} note="a day" label="Choose dates" />
     </>
   );
 }

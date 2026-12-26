@@ -1,0 +1,171 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+import { PhotoCarousel, PhotoViewer } from "@/components/features/CarPhotos";
+import { FavoriteButton } from "@/components/features/FavoriteButton";
+import { BOOKING_STATUS, money, placeName } from "@/lib/format";
+import { distanceText, type Unit } from "@/lib/search";
+import type { SaleListing, Vehicle, VehicleImage } from "@/lib/vrc";
+
+type AnyImage = VehicleImage | { url: string };
+
+function srcsOf(images: AnyImage[] | undefined): string[] {
+  return (images ?? [])
+    .map((img) => {
+      const i = img as VehicleImage & { url?: string };
+      return i.url ?? i.image ?? "";
+    })
+    .filter(Boolean);
+}
+
+function cap(s: string): string {
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+/** Where the car is, relative to the search when there is one. */
+export interface PlaceContext {
+  place?: { city: string } | null;
+  unit?: Unit | null;
+  /** The results page, so the listing can link back to it. */
+  from?: string;
+}
+
+function withFrom(href: string, from?: string): string {
+  return from ? `${href}?from=${encodeURIComponent(from)}` : href;
+}
+
+/**
+ * One car card, the same everywhere cars are listed: all photos on the card (arrows, swipe,
+ * count), a full-screen viewer on click, the save heart, then name, price, place and two facts.
+ * Only the name and details are a link, so the arrows and heart never open the listing.
+ */
+function Card({
+  kind,
+  id,
+  title,
+  images,
+  price,
+  per,
+  where,
+  facts,
+  status,
+  href,
+  eager,
+}: {
+  kind: "vehicle" | "listing";
+  id: number;
+  title: string;
+  images: AnyImage[];
+  price: string;
+  per?: string;
+  where: string;
+  facts: string[];
+  status?: string | null;
+  href: string;
+  eager: boolean;
+}): JSX.Element {
+  const srcs = srcsOf(images);
+  const [viewer, setViewer] = useState<number | null>(null);
+  return (
+    <article className="min-w-0" data-testid="car-card">
+      <PhotoCarousel
+        srcs={srcs}
+        title={title}
+        eager={eager}
+        onOpen={setViewer}
+        overlay={
+          <FavoriteButton
+            variant="heart"
+            name={title}
+            {...(kind === "vehicle" ? { vehicle: id } : { listing: id })}
+          />
+        }
+      />
+      <Link href={href} className="group mt-[0.7em] block">
+        <div className="flex items-baseline justify-between gap-4">
+          <h3 className="t-card group-hover:text-primary min-w-0 transition-colors">{title}</h3>
+          <span className="price shrink-0 text-lg font-semibold whitespace-nowrap">
+            {price}
+            {per ? <span className="text-textMuted text-base font-normal"> {per}</span> : null}
+          </span>
+        </div>
+        <p className="text-textMuted mt-[0.15em]">
+          {[where, ...facts].filter(Boolean).join(" · ")}
+        </p>
+        {status ? <p className="text-primary font-semibold">{status}</p> : null}
+      </Link>
+      {viewer !== null ? (
+        <PhotoViewer
+          srcs={srcs}
+          start={viewer}
+          title={title}
+          price={per ? `${price} ${per}` : price}
+          href={href}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
+    </article>
+  );
+}
+
+export function CarCard({
+  car,
+  eager = false,
+  href,
+  place,
+  unit,
+  from,
+}: { car: Vehicle; eager?: boolean; href?: string } & PlaceContext): JSX.Element {
+  const title = `${car.year} ${car.make} ${car.model}`;
+  return (
+    <Card
+      kind="vehicle"
+      id={car.id}
+      title={title}
+      images={car.images}
+      price={money(car.daily_rate, car.currency)}
+      per="a day"
+      where={distanceText(car, place, unit) ?? placeName(car.city, car.state)}
+      facts={[cap(car.transmission), car.seats ? `${car.seats} seats` : ""]}
+      href={href ?? withFrom(`/vehicles/${car.id}`, from)}
+      eager={eager}
+    />
+  );
+}
+
+export function ListingCard({
+  listing,
+  eager = false,
+  place,
+  unit,
+  from,
+}: {
+  listing: SaleListing & { distance_km?: number | null };
+  eager?: boolean;
+} & PlaceContext): JSX.Element {
+  return (
+    <Card
+      kind="listing"
+      id={listing.id}
+      title={`${listing.year} ${listing.make} ${listing.model}`}
+      images={listing.images}
+      price={money(listing.asking_price, listing.currency)}
+      where={distanceText(listing, place, unit) ?? placeName(listing.city, listing.state)}
+      facts={[
+        cap(listing.transmission),
+        listing.mileage
+          ? `${listing.mileage.toLocaleString("en-US")} ${listing.distance_unit}`
+          : "",
+      ]}
+      status={
+        listing.status !== "active"
+          ? (BOOKING_STATUS[listing.status]?.label ?? listing.status)
+          : null
+      }
+      href={withFrom(`/buy/${listing.id}`, from)}
+      eager={eager}
+    />
+  );
+}

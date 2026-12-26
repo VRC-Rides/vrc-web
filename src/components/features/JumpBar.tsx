@@ -6,7 +6,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 /**
- * A slim bar at the bottom of the screen while the booking or offer box is off screen: the price
+ * On phones and small tablets, a slim bar at the bottom of the screen while the booking or offer box is off screen: the price
  * and one button that jumps to the box. It is the last thing in the page content and sticks to the
  * bottom edge, so it stops above the footer and takes its own space instead of hiding content.
  */
@@ -49,7 +49,10 @@ export function JumpBar({
     <div
       data-testid="jump-bar"
       aria-hidden={!show}
-      className={cn("border-border sticky bottom-0 z-30 border-t bg-white", show ? "" : "hidden")}
+      className={cn(
+        "border-border sticky bottom-0 z-30 border-t bg-white min-[56rem]:hidden",
+        show ? "" : "hidden",
+      )}
     >
       <div className="px-gutter flex items-center justify-between gap-4 py-[max(0.55rem,0.7vw)]">
         <p className="min-w-0">

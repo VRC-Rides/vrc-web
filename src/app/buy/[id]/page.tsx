@@ -2,16 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Gallery } from "@/components/features/Gallery";
+import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
+import { imageSrc } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { JumpBar } from "@/components/features/JumpBar";
 import { OfferWidget } from "@/components/features/OfferWidget";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { BOOKING_STATUS, ERA_LABEL, money, placeName } from "@/lib/format";
+import { BOOKING_STATUS, money, placeName } from "@/lib/format";
 import { serverGet } from "@/lib/server-api";
-import type { SaleListing } from "@/lib/vrc";
+import { serverGet as get } from "@/lib/server-api";
+import { ListingCard } from "@/components/features/Cards";
+import { rows, type Paged, type SaleListing } from "@/lib/vrc";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
 const TITLE_LABEL: Record<string, string> = {
   clean: "Clean",
@@ -29,15 +35,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${listing.title} for sale`, description: listing.description?.slice(0, 160) };
 }
 
-export default async function ListingPage({ params }: Props): Promise<JSX.Element> {
+export default async function ListingPage({ params, searchParams }: Props): Promise<JSX.Element> {
   const { id } = await params;
-  const listing = await serverGet<SaleListing>(`/api/sale-listings/${id}/`, 30);
+  const sp = (await searchParams) ?? {};
+  const from = typeof sp.from === "string" ? sp.from : undefined;
+  const [listing, othersData] = await Promise.all([
+    serverGet<SaleListing>(`/api/sale-listings/${id}/`, 30),
+    get<Paged<SaleListing>>("/api/sale-listings/", 120),
+  ]);
   if (!listing) notFound();
+  const similar = rows(othersData)
+    .filter((l) => l.id !== listing.id)
+    .sort((a, b) => Number(b.era === listing.era) - Number(a.era === listing.era))
+    .slice(0, 3);
+  const price = money(listing.asking_price, listing.currency);
   const facts: [string, string | number | null][] = [
     ["Year", listing.year],
     ["Make", listing.make],
     ["Model", [listing.model, listing.trim].filter(Boolean).join(" ")],
-    ["Era", ERA_LABEL[listing.era] ?? listing.era],
+    ["Era", listing.era ? listing.era[0].toUpperCase() + listing.era.slice(1) : null],
     [
       "Mileage",
       listing.mileage ? `${listing.mileage.toLocaleString()} ${listing.distance_unit}` : null,
@@ -63,54 +79,52 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
 
   return (
     <PublicLayout>
-      <div className="px-gutter flex items-end justify-between gap-4 pb-[max(1.1rem,1.5vw)]">
+      <ListingTop
+        from={from}
+        crumbs={[
+          { href: "/buy", label: "Buy a classic" },
+          ...(listing.city
+            ? [{ href: `/buy?where=${encodeURIComponent(listing.city)}`, label: listing.city }]
+            : []),
+        ]}
+        srcs={listing.images.map(imageSrc).filter(Boolean)}
+        title={listing.title}
+        price={price}
+      >
         <div>
-          <nav aria-label="Breadcrumb" className="text-textMuted text-sm">
-            <Link href="/buy" className="hover:text-text">
-              Buy a classic
-            </Link>
-            {listing.city ? (
-              <>
-                {" / "}
-                <Link
-                  href={`/buy?q=${encodeURIComponent(listing.city)}`}
-                  className="hover:text-text"
-                >
-                  {listing.city}
-                </Link>
-              </>
-            ) : null}
-          </nav>
           <h1 className="t-h1">
             {name}
             {listing.trim ? <span className="text-textMuted"> {listing.trim}</span> : null}
           </h1>
-          <p className="text-textMuted">
-            {placeName(listing.city, listing.state)}
-            {listing.status !== "active" ? (
-              <strong className="text-primary">
-                {" "}
-                {BOOKING_STATUS[listing.status]?.label ?? listing.status}
-              </strong>
-            ) : null}
-          </p>
+          <div className="mt-[0.35em] flex items-center justify-between gap-3">
+            <p className="text-textMuted">
+              {placeName(listing.city, listing.state)}
+              {listing.status !== "active" ? (
+                <strong className="text-primary">
+                  {" "}
+                  {BOOKING_STATUS[listing.status]?.label ?? listing.status}
+                </strong>
+              ) : null}
+            </p>
+            <FavoriteButton listing={listing.id} />
+          </div>
         </div>
-        <FavoriteButton listing={listing.id} />
-      </div>
+        <KeyFacts
+          facts={pairs(facts).filter(([k]) =>
+            ["Mileage", "Transmission", "Title", "Era"].includes(k),
+          )}
+        />
+        <p className="text-textMuted">
+          Seller <strong className="text-text">{listing.seller.first_name}</strong>
+          {seller ? `, ${seller}` : ""}
+        </p>
+        <aside id="offer">
+          <OfferWidget listing={listing} />
+        </aside>
+      </ListingTop>
 
-      <Gallery images={listing.images} title={listing.title} />
-
-      <div className="px-gutter grid items-start gap-[max(2rem,5vw)] pt-[max(1.8rem,2.6vw)] pb-[max(2.5rem,3.6vw)] lg:grid-cols-[minmax(0,1fr)_minmax(calc(20*var(--u)),28%)]">
+      <div className="px-gutter max-w-[calc(52*var(--u)+2*var(--gutter))] pb-[max(2.5rem,3.6vw)]">
         <div>
-          <dl className="grid grid-cols-[repeat(auto-fit,minmax(8em,1fr))] gap-x-6 gap-y-5 pb-7">
-            {pairs(facts).map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-textMuted text-sm">{k}</dt>
-                <dd className="mt-[0.1em] text-lg font-semibold">{v}</dd>
-              </div>
-            ))}
-          </dl>
-
           {[
             ["About this car", listing.description],
             ["Condition", listing.condition_report],
@@ -125,6 +139,10 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
             ))}
 
           <section className="border-border border-t py-[max(1.4rem,1.8vw)]">
+            <h2 className="t-h3 mb-[0.5em]">Details</h2>
+            <KeyFacts facts={pairs(facts)} />
+          </section>
+          <section className="border-border border-t py-[max(1.4rem,1.8vw)]">
             <h2 className="t-h3 mb-[0.5em]">The seller</h2>
             <p className="measure">
               <strong>{listing.seller.first_name}</strong>
@@ -137,15 +155,26 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
               </Link>
             ) : null}
           </section>
+          <section className="border-border border-t py-[max(1.4rem,1.8vw)]">
+            <h2 className="t-h3 mb-[0.5em]">How the sale works</h2>
+            <p className="measure">{listing.sale_note}</p>
+          </section>
         </div>
-        <aside id="offer" className="lg:sticky lg:top-6">
-          <OfferWidget listing={listing} />
-        </aside>
       </div>
+      {similar.length ? (
+        <section className="bg-muted px-gutter section-y">
+          <h2 className="t-h2 mb-[max(1.1rem,1.6vw)]">More cars for sale</h2>
+          <div className="grid-cards">
+            {similar.map((l) => (
+              <ListingCard key={l.id} listing={l} from={from} />
+            ))}
+          </div>
+        </section>
+      ) : null}
       {listing.is_seller || listing.status === "active" || listing.status === "under_offer" ? (
         <JumpBar
           targetId="offer"
-          price={money(listing.asking_price, listing.currency)}
+          price={price}
           label={
             listing.is_seller
               ? "Manage listing"

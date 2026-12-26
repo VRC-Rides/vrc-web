@@ -5,7 +5,10 @@ import { PublicLayout } from "@/components/layout/PublicLayout";
 import { serverGet } from "@/lib/server-api";
 import type { Vehicle } from "@/lib/vrc";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -18,11 +21,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function VehiclePage({ params }: Props): Promise<JSX.Element> {
+export default async function VehiclePage({ params, searchParams }: Props): Promise<JSX.Element> {
   const { id } = await params;
+  const { from } = await searchParams;
   return (
     <PublicLayout>
-      <CarDetailView id={id} />
+      <CarDetailView id={id} from={typeof from === "string" ? from : undefined} />
     </PublicLayout>
   );
 }

@@ -23,6 +23,8 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Two buttons first; the form for the one clicked opens in place.
+  const [open, setOpen] = useState<"offer" | "question" | null>(null);
 
   const loginHref = `${ROUTES.LOGIN}?next=/buy/${listing.id}`;
   if (listing.is_seller) {
@@ -67,21 +69,17 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   }
 
   return (
-    <Card className="border-border space-y-fl-s border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1.2rem,1.6vw)]">
-      <p>
+    <Card className="border-border space-y-[0.8em] border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1rem,1.3vw)]">
+      <p className="flex items-baseline justify-between gap-3">
         <span className="price font-serif text-[length:var(--step-3)] leading-[1.1] font-medium">
           {money(listing.asking_price, listing.currency)}
         </span>
-        <span className="text-textMuted mt-[0.2em] block">
+        <span className="text-textMuted">
           {listing.negotiable ? "Open to offers" : "Fixed price"}
         </span>
       </p>
-      {listing.status !== "active" ? (
-        <Notice tone="warning">
-          {listing.status === "under_offer"
-            ? "This car is under offer. New offers are paused."
-            : "This car is no longer available."}
-        </Notice>
+      {listing.status !== "active" && listing.status !== "under_offer" ? (
+        <Notice tone="warning">This car is no longer available.</Notice>
       ) : done ? (
         <Notice tone="success">
           {done}{" "}
@@ -89,7 +87,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
             See my offers
           </Link>
         </Notice>
-      ) : (
+      ) : open === "offer" ? (
         <>
           <Input
             label={`Your offer (${listing.currency})`}
@@ -98,6 +96,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
             value={amount}
             readOnly={!listing.negotiable}
             onChange={(e) => setAmount(e.target.value)}
+            autoFocus
           />
           <TextArea
             label="Message (optional)"
@@ -105,36 +104,68 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
             maxLength={2000}
             onChange={(e) => setMessage(e.target.value)}
           />
-          <Button className="w-full" disabled={!amount} loading={busy} onClick={offer}>
-            {listing.negotiable ? "Make an offer" : "Offer asking price"}
-          </Button>
+          <div className="flex gap-[0.5em]">
+            <Button
+              className="flex-1"
+              disabled={!(Number(amount) > 0)}
+              loading={busy}
+              onClick={offer}
+            >
+              {listing.negotiable
+                ? "Send offer"
+                : `Offer ${money(listing.asking_price, listing.currency)}`}
+            </Button>
+            <Button variant="secondary" onClick={() => setOpen(null)}>
+              Cancel
+            </Button>
+          </div>
         </>
-      )}
-      {listing.status === "active" || listing.status === "under_offer" ? (
-        <div className="border-border space-y-2 border-t pt-4">
+      ) : open === "question" ? (
+        <>
           <TextArea
             label="Ask the seller a question"
             value={question}
             maxLength={4000}
             onChange={(e) => setQuestion(e.target.value)}
+            autoFocus
           />
+          <div className="flex gap-[0.5em]">
+            <Button className="flex-1" disabled={!question.trim()} loading={busy} onClick={ask}>
+              Send question
+            </Button>
+            <Button variant="secondary" onClick={() => setOpen(null)}>
+              Cancel
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="grid gap-[0.5em]">
+          {listing.status === "active" ? (
+            <Button
+              className="w-full"
+              onClick={() => (user ? setOpen("offer") : router.push(loginHref))}
+            >
+              {listing.negotiable ? "Make an offer" : "Offer asking price"}
+            </Button>
+          ) : null}
           <Button
             variant="secondary"
             className="w-full"
-            disabled={!question.trim()}
-            loading={busy}
-            onClick={ask}
+            onClick={() => (user ? setOpen("question") : router.push(loginHref))}
           >
-            Send question
+            Ask a question
           </Button>
         </div>
+      )}
+      {listing.status === "under_offer" ? (
+        <p className="text-textMuted text-sm">This car is under offer. New offers are paused.</p>
       ) : null}
       {error ? (
         <p role="alert" className="text-danger text-sm">
           {error}
         </p>
       ) : null}
-      <p>{listing.sale_note}</p>
+      <p className="text-textMuted text-sm">{listing.sale_note}</p>
     </Card>
   );
 }
