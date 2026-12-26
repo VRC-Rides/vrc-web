@@ -233,3 +233,62 @@ test("a state shows its cars, with an In Idaho heading", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/in Idaho/);
   await expect(page.getByTestId("car-card").first()).toBeVisible();
 });
+
+test("typed searches show proper make and model names, and the field keeps what was typed", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "computer search box");
+  await page.setViewportSize({ width: 1536, height: 900 });
+  await page.goto("/buy?q=chevy%20impala", { waitUntil: "networkidle" });
+  await expect(page.getByText(/No Chevrolet Impala for sale/)).toBeVisible();
+  await expect(page.getByText(/chevy impala/i).first()).toBeVisible(); // the field itself
+  await expect(page.locator("main").getByText("No chevy impala")).toHaveCount(0);
+  await expect(page.locator("#search-q")).toHaveValue("chevy impala");
+
+  await page.goto("/vehicles?make=ferrari", { waitUntil: "networkidle" });
+  await expect(page.getByText(/No Ferrari/).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Remove Ferrari/ })).toBeVisible();
+});
+
+test("car cards: the place is on one line, the transmission and seats or mileage on the next", async ({
+  page,
+}) => {
+  await page.goto("/vehicles", { waitUntil: "networkidle" });
+  const card = page.getByTestId("car-card").first();
+  const where = card.getByTestId("card-where");
+  const facts = card.getByTestId("card-facts");
+  await expect(where).toHaveText(/^[A-Za-z .'-]+(, [A-Za-z .'-]+)?$/);
+  await expect(facts).toHaveText(/^(Manual|Automatic)(, \d+ seats)?$/);
+  const a = (await where.boundingBox())!;
+  const b = (await facts.boundingBox())!;
+  expect(b.y, "facts sit below the place").toBeGreaterThanOrEqual(a.y + a.height - 1);
+
+  await page.goto("/buy", { waitUntil: "networkidle" });
+  const sale = page.getByTestId("car-card").first();
+  await expect(sale.getByTestId("card-where")).not.toContainText(/Manual|Automatic/);
+  await expect(sale.getByTestId("card-facts")).toHaveText(
+    /^(Manual|Automatic)(, [\d,]+ (mi|km))?$/,
+  );
+});
+
+test("similar cars on a car page: the nearest first", async ({ page, request }) => {
+  const API =
+    process.env.E2E_API_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8010";
+  const res = await request.get(`${API}/api/vehicles/2/similar/`);
+  expect(res.ok()).toBeTruthy();
+  const similar = (await res.json()) as { id: number; distance_km?: number }[];
+  expect(similar.length).toBeGreaterThan(0);
+  const km = similar.map((c) => c.distance_km ?? Infinity);
+  const near = km.filter((d) => d <= 160);
+  expect(near, "cars within 160 km come first, nearest first").toEqual(
+    [...near].sort((a, b) => a - b),
+  );
+  expect(km.slice(0, near.length)).toEqual(near);
+  await page.goto("/vehicles/2", { waitUntil: "networkidle" });
+  const titles = await page
+    .getByRole("heading", { name: "More cars to drive" })
+    .locator("xpath=..")
+    .locator("h3")
+    .allTextContents();
+  expect(titles.length).toBeGreaterThan(0);
+});
