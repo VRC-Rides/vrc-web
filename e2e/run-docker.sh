@@ -19,7 +19,7 @@ SCREENS_DIR="${SCREENS_DIR:-${TMPDIR:-/tmp}/vrc-e2e-screens}"
 PW_IMAGE="mcr.microsoft.com/playwright:v1.66.1-noble"
 API=vrc-e2e-api
 
-cleanup() { docker rm -f "$API" >/dev/null 2>&1 || true; }
+cleanup() { docker logs "$API" > "$SCREENS_DIR/api.log" 2>&1 || true; docker rm -f "$API" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 docker exec "$DB_CONTAINER" sh -c "dropdb -U $DB_USER --if-exists vrc_e2e && createdb -U $DB_USER vrc_e2e"
@@ -27,7 +27,7 @@ DB_PASSWORD="$(docker exec "$DB_CONTAINER" printenv POSTGRES_PASSWORD)"  # test 
 
 docker run -d --name "$API" --network "$NETWORK" \
   -v "$BACKEND_DIR:/app:ro" -w /app -e MEDIA_ROOT=/tmp/media -e PRIVATE_MEDIA_ROOT=/tmp/private_media \
-  -e DEBUG=True -e E2E_FAKE_STRIPE=1 -e ALLOW_DEMO_SEED=yes -e DB_NAME=vrc_e2e -e DB_HOST="$DB_HOST" -e DB_PORT=5432 -e DB_USER="$DB_USER" -e DB_PASSWORD="$DB_PASSWORD" -e DB_CONN_MAX_AGE=0 -e THROTTLE_AUTH_REGISTER=30/min \
+  -e DEBUG=True -e E2E_FAKE_STRIPE=1 -e ALLOW_DEMO_SEED=yes -e DB_NAME=vrc_e2e -e DB_HOST="$DB_HOST" -e DB_PORT=5432 -e DB_USER="$DB_USER" -e DB_PASSWORD="$DB_PASSWORD" -e DB_CONN_MAX_AGE=0 -e THROTTLE_AUTH_REGISTER=30/min -e THROTTLE_ANON=100000/min \
   -e CORS_ALLOWED_ORIGINS=http://localhost:3000 -e CELERY_TASK_ALWAYS_EAGER=True \
   -e CELERY_BROKER_URL=memory:// -e CELERY_RESULT_BACKEND=cache+memory:// \
   vrc-test:latest sh -c "python manage.py migrate --noinput >/dev/null && python manage.py seed_demo_data && python manage.py e2e_server 0.0.0.0:8000" >/dev/null

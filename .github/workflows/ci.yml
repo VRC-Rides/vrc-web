@@ -120,6 +120,9 @@ jobs:
           DB_CONN_MAX_AGE: "0"
           # The account tests sign up several fresh accounts in a row (the limit itself is tested in the API).
           THROTTLE_AUTH_REGISTER: 30/min
+          # Every page this suite renders reaches the API from one address (no proxy passes a
+          # visitor address here); per-visitor limits are tested in the API and by load tests.
+          THROTTLE_ANON: 100000/min
           MEDIA_ROOT: /tmp/media
           PRIVATE_MEDIA_ROOT: /tmp/private_media
           CORS_ALLOWED_ORIGINS: http://localhost:3000
