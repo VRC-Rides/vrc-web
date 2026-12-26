@@ -102,14 +102,14 @@ export function BookingWidget({
 
   return (
     <div className="border-border border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1.2rem,1.6vw)]">
-      <p className="price">
+      <p className="price" data-keep-clear>
         <span className="font-serif text-[length:var(--step-3)] leading-[1.1] font-medium">
           {money(car.daily_rate, car.currency)}
         </span>
         <span className="text-textMuted"> a day</span>
       </p>
       {car.weekend_rate && car.weekend_rate !== car.daily_rate ? (
-        <p className="price text-textMuted mt-[0.2em]">
+        <p className="price text-textMuted mt-[0.2em]" data-keep-clear>
           {money(car.weekend_rate, car.currency)} on Saturdays and Sundays
         </p>
       ) : null}

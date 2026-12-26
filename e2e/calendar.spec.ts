@@ -83,28 +83,42 @@ for (const size of SIZES) {
       await expectInside(page, dialog, computer);
     });
 
-    test(`calendar opens above a field near the bottom: ${p.name} at ${size.width}x${size.height}`, async ({
+    test(`calendar never covers the menu, car name or price: ${p.name} at ${size.width}x${size.height}`, async ({
       page,
     }, info) => {
-      test.skip(!computer, "phone uses a bottom sheet");
+      test.skip(!computer, "phone uses a bottom sheet over a dimmed page");
       test.skip(info.project.name === "phone", "computer sizes only");
+      test.skip(p.name !== "car page", "the car page has the menu, name and price");
       await page.setViewportSize(size);
       await open(page, p.path);
       const btn = page.locator(p.field).first();
       await btn.scrollIntoViewIfNeeded();
-      // Push the field toward the bottom of the window when the page can scroll that far.
-      await page.evaluate((sel) => {
-        const r = document.querySelector(sel)!.getBoundingClientRect();
-        window.scrollBy(0, -(window.innerHeight - 30 - r.bottom));
-      }, p.field);
       await btn.click();
       const dialog = page.getByRole("dialog");
       await expect(dialog).toHaveCSS("visibility", "visible");
       await expectInside(page, dialog, true);
+      await page.waitForTimeout(150);
       const box = (await dialog.boundingBox())!;
-      const f = (await btn.boundingBox())!;
-      const roomBelow = size.height - (f.y + f.height);
-      if (roomBelow < box.height + 14) expect(box.y + box.height).toBeLessThanOrEqual(f.y);
+      const vp = page.viewportSize()!;
+      const covered: string[] = [];
+      for (const [what, sel] of [
+        ["menu", "header"],
+        ["car name", "h1"],
+        ["price", "#book .price"],
+      ] as const) {
+        const items = page.locator(sel);
+        for (let i = 0; i < (await items.count()); i++) {
+          const b = await items.nth(i).boundingBox();
+          if (!b || b.y + b.height <= 0 || b.y >= vp.height) continue; // scrolled out of view
+          const overlap =
+            b.x < box.x + box.width &&
+            b.x + b.width > box.x &&
+            b.y < box.y + box.height &&
+            b.y + b.height > box.y;
+          if (overlap) covered.push(what);
+        }
+      }
+      expect(covered, "covered by the calendar").toEqual([]);
     });
   }
 }
