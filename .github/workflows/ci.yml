@@ -118,6 +118,8 @@ jobs:
           # The test API is Django's dev server (a thread per request): close each database
           # connection when its request ends, or they pile up until Postgres refuses more.
           DB_CONN_MAX_AGE: "0"
+          # The account tests sign up several fresh accounts in a row (the limit itself is tested in the API).
+          THROTTLE_AUTH_REGISTER: 30/min
           MEDIA_ROOT: /tmp/media
           PRIVATE_MEDIA_ROOT: /tmp/private_media
           CORS_ALLOWED_ORIGINS: http://localhost:3000

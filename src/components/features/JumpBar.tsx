@@ -24,14 +24,15 @@ export function JumpBar({
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const box = document.getElementById(targetId);
-    if (!box) return;
-    // Checked on every scroll and resize (an observer missed the box arriving after a smooth
-    // jump on some pages). A box just below the screen edge counts as in view, so the bar does
-    // not sit over the photos on a laptop when the box is one short scroll away.
+    // Checked on every scroll and resize, finding the box each time: the car page can replace
+    // the box element after it loads, and a watcher on the old one never saw it again. A box
+    // just below the screen edge counts as in view, so the bar does not sit over the photos on
+    // a laptop when the box is one short scroll away.
     let frame = 0;
     const check = (): void => {
       frame = 0;
+      const box = document.getElementById(targetId);
+      if (!box || !box.isConnected) return setShow(false);
       const r = box.getBoundingClientRect();
       setShow(r.bottom < 0 || r.top > window.innerHeight * 1.25);
     };

@@ -108,7 +108,13 @@ test("notification settings toggles are saved", async ({ page }) => {
   await open(page, "/dashboard/settings");
   const messages = page.locator("#n-push_messages");
   await expect(messages).toBeChecked();
+  // Wait for the save itself before reloading, or the reload can cancel it.
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().includes("/api/account/notification-settings/") && r.request().method() === "PATCH",
+  );
   await messages.uncheck();
+  expect((await saved).ok()).toBe(true);
   await expect(messages).not.toBeChecked();
   await open(page, "/dashboard/settings");
   await expect(page.locator("#n-push_messages")).not.toBeChecked();

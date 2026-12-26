@@ -256,10 +256,14 @@ textarea {
       position: relative;
       height: 100%;
       aspect-ratio: 2.4 / 1;
-      /* On narrower computers and tablets the photo gives way, so the headline keeps room to
-         stay on two lines away from the logo; the photo crops at its sides. */
-      max-width: 34vw;
       overflow: hidden;
+    }
+  }
+  /* On narrower computers and tablets the photo gives way, so the headline keeps room to stay
+     on two lines away from the logo; the photo crops at its sides. */
+  @media (min-width: 56rem) and (max-width: 85rem) {
+    .home-hero-photo {
+      max-width: 30vw;
     }
   }
   /* Listing page: the main photo is limited by the window height so the photo, the thumbnails,
