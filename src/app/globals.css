@@ -256,6 +256,9 @@ textarea {
       position: relative;
       height: 100%;
       aspect-ratio: 2.4 / 1;
+      /* On narrower computers and tablets the photo gives way, so the headline keeps room to
+         stay on two lines away from the logo; the photo crops at its sides. */
+      max-width: 34vw;
       overflow: hidden;
     }
   }

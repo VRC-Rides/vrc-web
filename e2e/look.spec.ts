@@ -262,6 +262,10 @@ test.describe("home header", () => {
         panelLeft: panel.left,
         logoRight: logo.right,
         logoBottom: logo.bottom,
+        h1Lines: Math.round(
+          h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight),
+        ),
+        unit: parseFloat(getComputedStyle(document.documentElement).fontSize),
       };
     });
   }
@@ -293,6 +297,11 @@ test.describe("home header", () => {
         const mid = (g.textLeft + g.textRight) / 2;
         expect(Math.abs(mid - space), "text centered in the red space").toBeLessThan(8);
         expect(g.textLeft, "not against the logo").toBeGreaterThan(g.logoRight);
+        // Not squeezed into a narrow column beside the logo (it wrapped to four lines at 1024).
+        expect(g.h1Lines, "headline on one or two lines").toBeLessThanOrEqual(2);
+        expect(g.textLeft - g.logoRight, "room between the logo and the text").toBeGreaterThan(
+          2 * g.unit,
+        );
       } else {
         expect(Math.abs(g.textLeft - g.panelLeft), "lined up with the search box").toBeLessThan(
           1.5,
