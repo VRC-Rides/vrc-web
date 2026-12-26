@@ -139,7 +139,7 @@ export default function ManageListingPage(): JSX.Element {
                 </Button>
               ) : null}
               {["draft", "active", "under_offer"].includes(l.status) ? (
-                <Button variant="ghost" loading={action.busy} onClick={() => run("withdraw")}>
+                <Button variant="secondary" loading={action.busy} onClick={() => run("withdraw")}>
                   Withdraw listing
                 </Button>
               ) : null}

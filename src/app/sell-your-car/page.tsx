@@ -15,7 +15,8 @@ export const metadata: Metadata = {
     "List your vintage, classic or retro car for sale for free and deal directly with buyers. US and Canada.",
 };
 
-export const revalidate = 120;
+// Per request, like the home page: the API answer is cached in serverGet, a failed render never is.
+export const dynamic = "force-dynamic";
 
 const PHOTO = {
   src: "/images/photos/sell-lincoln.webp",

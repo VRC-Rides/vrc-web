@@ -199,3 +199,17 @@ test("phone: Filters and Sort open full-height sheets", async ({ page }, info) =
   await page.getByRole("button", { name: /^Sort/ }).click();
   await expect(page.getByRole("dialog", { name: "Sort" })).toBeVisible();
 });
+
+test("phone: with dates from the search, the price bar offers the total, not Choose dates", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "phone", "the price bar is phone only");
+  const start = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10);
+  const end = new Date(Date.now() + 43 * 864e5).toISOString().slice(0, 10);
+  await page.goto("/vehicles/2");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
+  await expect(page.getByTestId("jump-bar").getByRole("button")).toHaveText("Choose dates");
+  await page.goto(`/vehicles/2?start_date=${start}&end_date=${end}`);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
+  await expect(page.getByTestId("jump-bar").getByRole("button")).toHaveText("See the total");
+});

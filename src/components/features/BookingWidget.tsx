@@ -18,13 +18,27 @@ function overlaps(start: string, end: string, busy: BusyRange[]): boolean {
   return busy.some((b) => start <= b.end_date && addDays(end, -1) >= b.start_date);
 }
 
-export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }): JSX.Element {
+export function BookingWidget({
+  car,
+  busy,
+  initialStart = "",
+  initialEnd = "",
+}: {
+  car: Vehicle;
+  busy: BusyRange[];
+  /** Dates already chosen in the search. */
+  initialStart?: string;
+  initialEnd?: string;
+}): JSX.Element {
   const router = useRouter();
   const { user } = useAuth();
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const valid = /^\d{4}-\d{2}-\d{2}$/;
+  const [start, setStart] = useState(valid.test(initialStart) ? initialStart : "");
+  const [end, setEnd] = useState(
+    valid.test(initialEnd) && initialEnd > initialStart ? initialEnd : "",
+  );
   const [addon, setAddon] = useState("");
   const [message, setMessage] = useState("");
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -48,7 +62,13 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
 
   async function book(): Promise<void> {
     if (!user) {
-      router.push(`${ROUTES.LOGIN}?next=/vehicles/${car.id}`);
+      // Come back to this car with the chosen dates (and the link back to the results).
+      const sp = new URLSearchParams(window.location.search);
+      sp.set("start_date", start);
+      sp.set("end_date", end);
+      router.push(
+        `${ROUTES.LOGIN}?next=${encodeURIComponent(`/vehicles/${car.id}?${sp.toString()}`)}`,
+      );
       return;
     }
     setBusyState(true);
@@ -61,10 +81,13 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
         package: addon ? Number(addon) : undefined,
         message,
       });
+      // Next scrolls the new segment to the top edge, which hides the header; open the trip at the top instead.
+      window.scrollTo(0, 0);
       router.push(
         res.data.status === "awaiting_payment"
           ? `${ROUTES.BOOKING_PAYMENT}?bookingId=${res.data.id}`
           : bookingHref(res.data.id),
+        { scroll: false },
       );
     } catch (err) {
       setError(errorMessage(err, "Could not book these dates."));

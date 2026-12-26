@@ -32,8 +32,20 @@ export interface PlaceContext {
   from?: string;
 }
 
-function withFrom(href: string, from?: string): string {
-  return from ? `${href}?from=${encodeURIComponent(from)}` : href;
+/** The listing link: back to these results, and for a rental the dates already chosen in the search. */
+function withFrom(href: string, from?: string, dates = false): string {
+  if (!from) return href;
+  const sp = new URLSearchParams({ from });
+  if (dates) {
+    const q = new URLSearchParams(from.split("?")[1] ?? "");
+    const start = q.get("start_date");
+    const end = q.get("end_date");
+    if (start && end) {
+      sp.set("start_date", start);
+      sp.set("end_date", end);
+    }
+  }
+  return `${href}?${sp.toString()}`;
 }
 
 /**
@@ -129,7 +141,7 @@ export function CarCard({
       per="a day"
       where={distanceText(car, place, unit) ?? placeName(car.city, car.state)}
       facts={[cap(car.transmission), car.seats ? `${car.seats} seats` : ""]}
-      href={href ?? withFrom(`/vehicles/${car.id}`, from)}
+      href={href ?? withFrom(`/vehicles/${car.id}`, from, true)}
       eager={eager}
     />
   );

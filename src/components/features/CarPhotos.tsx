@@ -248,7 +248,7 @@ export function PhotoViewer({
     >
       <div className="px-gutter flex items-center justify-between gap-4 py-[0.8em]">
         <div className="min-w-0">
-          <p className="t-card truncate">{title}</p>
+          <p className="t-card line-clamp-2">{title}</p>
           {price ? <p className="text-white/75">{price}</p> : null}
         </div>
         <div className="flex shrink-0 items-center gap-[0.6em]">

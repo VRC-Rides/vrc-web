@@ -23,10 +23,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function VehiclePage({ params, searchParams }: Props): Promise<JSX.Element> {
   const { id } = await params;
-  const { from } = await searchParams;
+  const sp = await searchParams;
+  const one = (v: string | string[] | undefined): string | undefined =>
+    typeof v === "string" ? v : undefined;
   return (
     <PublicLayout>
-      <CarDetailView id={id} from={typeof from === "string" ? from : undefined} />
+      <CarDetailView
+        id={id}
+        from={one(sp.from)}
+        dates={{ start: one(sp.start_date), end: one(sp.end_date) }}
+      />
     </PublicLayout>
   );
 }

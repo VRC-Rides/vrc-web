@@ -124,7 +124,7 @@ export function ChecksPanel({
                 {localDate(c.created_at, booking.timezone, true)}
               </p>
               <p>
-                Mileage {c.odometer.toLocaleString()}, Fuel {c.fuel_level}%
+                Odometer {c.odometer.toLocaleString()}, Fuel {c.fuel_level}%
                 {c.notes ? `, ${c.notes}` : ""}
               </p>
               <div className="mt-1 flex flex-wrap gap-2">
@@ -148,7 +148,7 @@ export function ChecksPanel({
         <form onSubmit={submit} className="space-y-fl-s">
           <input type="hidden" name="kind" value={nextKind} />
           <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
-            <Input label="Mileage reading" name="odometer" type="number" min={0} required />
+            <Input label="Odometer reading" name="odometer" type="number" min={0} required />
             <Select label="Fuel level" name="fuel_level" defaultValue="100">
               {[100, 75, 50, 25, 10].map((f) => (
                 <option key={f} value={f}>
@@ -163,7 +163,7 @@ export function ChecksPanel({
             name="photos"
             accept="image/jpeg,image/png,image/webp,image/heic"
             multiple
-            hint="JPG, PNG, WebP or HEIC. Visible only to you, the other party and admins."
+            hint="Take photos of every side, the interior and the odometer. JPG, PNG, WebP or HEIC, visible only to you, the other party and admins."
           />
           <FormError message={error} />
           <Button type="submit" loading={busy}>

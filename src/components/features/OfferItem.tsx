@@ -96,19 +96,21 @@ export function OfferItem({
         </div>
       ) : null}
       {offer.status === "pending" && offer.viewer_party === offer.made_by ? (
-        <Button size="sm" variant="ghost" loading={busy} onClick={() => act("withdraw")}>
+        <Button size="sm" variant="secondary" loading={busy} onClick={() => act("withdraw")}>
           Withdraw
         </Button>
       ) : null}
       {showCounter ? (
         <div className="flex flex-wrap items-end gap-2">
-          <Input
-            label={`Counter amount (${offer.currency})`}
-            type="number"
-            min={1}
-            value={counter}
-            onChange={(e) => setCounter(e.target.value)}
-          />
+          <div className="w-[min(14em,100%)]">
+            <Input
+              label={`Counter amount (${offer.currency})`}
+              type="number"
+              min={1}
+              value={counter}
+              onChange={(e) => setCounter(e.target.value)}
+            />
+          </div>
           <Button
             disabled={!counter}
             loading={busy}

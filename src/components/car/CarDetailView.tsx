@@ -29,9 +29,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export async function CarDetailView({
   id,
   from,
+  dates,
 }: {
   id: string;
   from?: string;
+  dates?: { start?: string; end?: string };
 }): Promise<JSX.Element> {
   const [car, busy, reviewData] = await Promise.all([
     serverGet<Vehicle>(`/api/vehicles/${id}/`, 30),
@@ -139,7 +141,12 @@ export async function CarDetailView({
           </p>
         ) : null}
         <aside id="book">
-          <BookingWidget car={car} busy={busy ?? []} />
+          <BookingWidget
+            car={car}
+            busy={busy ?? []}
+            initialStart={dates?.start}
+            initialEnd={dates?.end}
+          />
         </aside>
       </ListingTop>
 
@@ -221,7 +228,12 @@ export async function CarDetailView({
           </div>
         </section>
       ) : null}
-      <JumpBar targetId="book" price={price} note="a day" label="Choose dates" />
+      <JumpBar
+        targetId="book"
+        price={price}
+        note="a day"
+        label={dates?.start && dates?.end ? "See the total" : "Choose dates"}
+      />
     </>
   );
 }

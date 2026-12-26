@@ -210,6 +210,7 @@ function FilterBody({
   makes,
   unit,
   hasPlace,
+  inSheet = false,
 }: {
   id: FilterId;
   mode: Mode;
@@ -218,11 +219,13 @@ function FilterBody({
   makes: MakeCount[];
   unit: Unit;
   hasPlace: boolean;
+  /** In the phone sheet the whole sheet scrolls, so the Make list shows in full. */
+  inSheet?: boolean;
 }): JSX.Element {
   switch (id) {
     case "make":
       return (
-        <div className="max-h-[min(20em,50svh)] overflow-y-auto">
+        <div className={inSheet ? undefined : "max-h-[min(20em,50svh)] overflow-y-auto"}>
           <Choice name="f-make" checked={!draft.make} onSelect={() => set({ make: "" })}>
             Any make
           </Choice>
@@ -791,6 +794,7 @@ export function FilterBar({
                       makes={summary.makes}
                       unit={unit}
                       hasPlace={hasPlace}
+                      inSheet
                     />
                   </section>
                 ))}

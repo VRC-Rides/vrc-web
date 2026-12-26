@@ -73,9 +73,7 @@ export async function ResultsView({
   const what = mode === "rent" ? "to rent" : "for sale";
   const heading = failed
     ? "Search is unavailable right now"
-    : place
-      ? `${plural(cars.length)} ${what} near ${place.city}`
-      : `${plural(cars.length)} ${what}`;
+    : `${cars.length ? plural(cars.length) : "No cars"} ${what}${place ? ` near ${place.city}` : ""}`;
   const sub = place
     ? `Within ${radius} ${unitWord(unit, radius)} of ${place.city}`
     : mode === "rent"
@@ -192,7 +190,7 @@ function NoMatch({
         below.
       </p>,
     );
-  } else {
+  } else if (!help?.other_mode) {
     lines.push(
       <p key="none" className="t-card">
         No {thing ? `${thing} ` : "cars "}
@@ -214,7 +212,7 @@ function NoMatch({
       <div className="bg-muted px-fl-m py-fl-m space-y-[0.7em]">
         {lines}
         {otherMode ? (
-          <p>
+          <p className="t-card">
             {mode === "buy"
               ? `No ${thing || "match"} for sale, but `
               : `No ${thing || "match"} to rent, but `}
