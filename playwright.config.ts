@@ -1,4 +1,7 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
+
+// Firefox and Safari's engine (WebKit) run only when asked: `--project=firefox --project=webkit-phone`.
+const otherBrowsers = process.env.PW_ALL_BROWSERS === "1";
 
 /**
  * Browser end-to-end tests against the real API run by `python manage.py e2e_server`
@@ -27,5 +30,18 @@ export default defineConfig({
         deviceScaleFactor: 2,
       },
     },
+    ...(otherBrowsers
+      ? [
+          {
+            name: "firefox",
+            use: { ...devices["Desktop Firefox"], viewport: { width: 1280, height: 800 } },
+          },
+          {
+            name: "webkit",
+            use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 800 } },
+          },
+          { name: "webkit-phone", use: { ...devices["iPhone 14"] } },
+        ]
+      : []),
   ],
 });

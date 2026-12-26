@@ -35,7 +35,7 @@ docker run -d --name "$API" --network "$NETWORK" \
 mkdir -p "$SCREENS_DIR"
 docker run --rm --network "container:$API" --ipc=host \
   -v "$WEB_DIR:/src:ro" -v "$SCREENS_DIR:/screens" \
-  -e NEXT_TELEMETRY_DISABLED=1 -e HUSKY=0 -e CI=1 -e PW_ARGS="${PW_ARGS:-}" \
+  -e NEXT_TELEMETRY_DISABLED=1 -e HUSKY=0 -e CI=1 -e PW_ARGS="${PW_ARGS:-}" -e PW_ALL_BROWSERS="${PW_ALL_BROWSERS:-}" \
   -e NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 -e NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_e2e_fake \
   "$PW_IMAGE" bash -c '
     set -e
