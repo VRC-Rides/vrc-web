@@ -20,7 +20,7 @@ import { Loading, Notice } from "@/components/common/States";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ROUTES } from "@/lib/constants";
-import { money, placeName } from "@/lib/format";
+import { money, placeName, seatsLabel } from "@/lib/format";
 import { cars, errorMessage, type OwnerVehicle } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
 
@@ -224,7 +224,7 @@ function NewCar(): JSX.Element {
                     saved.transmission
                       ? saved.transmission[0].toUpperCase() + saved.transmission.slice(1)
                       : "",
-                    saved.seats ? `${saved.seats} seats` : "",
+                    seatsLabel(saved.seats),
                   ]}
                   description={saved.description}
                   photoCount={saved.images.length}

@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { PhotoCarousel, PhotoViewer } from "@/components/features/CarPhotos";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
-import { BOOKING_STATUS, money, placeName } from "@/lib/format";
+import { BOOKING_STATUS, money, placeName, seatsLabel } from "@/lib/format";
 import { photosOf } from "@/lib/photos";
 import { distanceText, type Unit } from "@/lib/search";
 import type { SaleListing, Vehicle, VehicleImage } from "@/lib/vrc";
@@ -137,7 +137,7 @@ export function CarCard({
       price={money(car.daily_rate, car.currency)}
       per="a day"
       where={distanceText(car, place, unit) ?? placeName(car.city, car.state)}
-      facts={[cap(car.transmission), car.seats ? `${car.seats} seats` : ""]}
+      facts={[cap(car.transmission), seatsLabel(car.seats)]}
       href={href ?? withFrom(`/vehicles/${car.id}`, from, true)}
       eager={eager}
     />

@@ -163,3 +163,9 @@ export function placeName(city?: string | null, region?: string | null): string 
   const name = region ? (REGION_NAMES[region.toUpperCase()] ?? region) : "";
   return [city, name].filter(Boolean).join(", ");
 }
+
+/** "1 seat", "4 seats"; empty when unknown. */
+export function seatsLabel(seats: number | null | undefined): string {
+  if (!seats) return "";
+  return `${seats} ${seats === 1 ? "seat" : "seats"}`;
+}
