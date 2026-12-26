@@ -43,11 +43,20 @@ plain line style. Status is plain coloured text.
 
 ## Sizing
 
-Everything is fluid, from a small phone to a very large monitor: type, spacing, gutters,
-header and badge come from `clamp()` with `rem`, never from per-screen sizes. The design's
-tokens reach their maximum around 2500px; from 2560px the root size grows with the window
-(`font-size: max(100%, 0.625vw)`), so the proportions hold on big monitors. Body text is never
-below the browser default. Layouts work at 200% zoom.
+Every size comes from the screen width. The tokens in `src/app/globals.css` are the design's
+formulas (`review/new-design/styles.css`): a small minimum in `rem`, then growth with `vw`, and
+no upper limit, for example body `max(0.92rem, calc(0.8rem + 0.18vw))`. Headings, labels and
+car names have their own tokens (`--h1`, `--h1-page`, `--h2`, `--name`, `--b`, `--s`); Tailwind's
+`text-xs` to `text-6xl` map onto them.
+
+Everything else follows one fluid unit, `--u` (1rem on a phone, growing with body text):
+Tailwind spacing (`p-4`, `gap-3`), widths (`max-w-lg`), icons and arbitrary values. There are no
+per-device sizes and no root size changes. The reader's own text size and zoom still work, because
+the fixed part of each formula is in `rem`. Text fields are never below 16px, so phones do not
+zoom in on tap.
+
+`npm run lint` runs `scripts/check-sizes.mjs`, which fails on any fixed font size outside the
+tokens (`text-[14px]`, `fontSize: 12`, `font-size: 1rem` ...).
 
 ## Words
 
