@@ -54,10 +54,11 @@ export function createServerGet(deps: ServerGetDeps) {
   async function attempt(
     url: string,
     init: RequestInit,
-  ): Promise<{ data?: unknown; retry: number | null }> {
+  ): Promise<{ data?: unknown; retry: number | null; notFound?: boolean }> {
     try {
       const res = await deps.fetch(url, init);
       if (res.ok) return { data: await res.json(), retry: null };
+      if (res.status === 404) return { retry: null, notFound: true };
       if (!RETRY_STATUSES.has(res.status)) return { retry: null };
       const after = Number(res.headers.get("retry-after"));
       return {
@@ -68,9 +69,14 @@ export function createServerGet(deps: ServerGetDeps) {
     }
   }
 
-  return async function get<T>(url: string, fresh: number, init: RequestInit): Promise<T | null> {
+  /** Like `get`, and says whether the API answered "not found" (so a page can return a real 404). */
+  async function getResult<T>(
+    url: string,
+    fresh: number,
+    init: RequestInit,
+  ): Promise<{ data: T | null; notFound: boolean }> {
     const hit = cache.get(url);
-    if (hit && now() - hit.at < fresh * 1000) return hit.data as T;
+    if (hit && now() - hit.at < fresh * 1000) return { data: hit.data as T, notFound: false };
     let result = await attempt(url, init);
     if (result.data === undefined && result.retry !== null) {
       await sleep(result.retry);
@@ -78,9 +84,17 @@ export function createServerGet(deps: ServerGetDeps) {
     }
     if (result.data !== undefined) {
       remember(url, result.data);
-      return result.data as T;
+      return { data: result.data as T, notFound: false };
     }
-    if (result.retry !== null && hit && now() - hit.at < staleMs) return hit.data as T;
-    return null;
-  };
+    if (result.notFound) cache.delete(url);
+    if (result.retry !== null && hit && now() - hit.at < staleMs)
+      return { data: hit.data as T, notFound: false };
+    return { data: null, notFound: Boolean(result.notFound) };
+  }
+
+  async function get<T>(url: string, fresh: number, init: RequestInit): Promise<T | null> {
+    return (await getResult<T>(url, fresh, init)).data;
+  }
+
+  return Object.assign(get, { result: getResult });
 }
