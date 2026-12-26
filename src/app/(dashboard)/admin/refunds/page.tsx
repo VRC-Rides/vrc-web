@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FormError } from "@/components/common/Fields";
+import { AdminQueues } from "@/components/features/AdminQueues";
 import { Async, Empty, Notice, PageTitle } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -114,6 +115,7 @@ export default function RefundsPage(): JSX.Element {
         title="Failed refunds"
         subtitle="Refunds that Stripe did not complete. Retry the refund, or link it to a refund that already exists in Stripe."
       />
+      <AdminQueues current="refunds" />
       <Notice tone="warning">
         Failed refunds block the owner&apos;s payout for that booking until an admin resolves them.
       </Notice>

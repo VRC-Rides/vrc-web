@@ -1,0 +1,93 @@
+import type { Booking } from "@/lib/vrc";
+import { cn } from "@/lib/utils";
+
+export const STAGES = [
+  "Requested",
+  "Accepted",
+  "Paid",
+  "Pickup",
+  "On trip",
+  "Returned",
+  "Closed",
+] as const;
+
+const ENDED: Record<string, string> = {
+  declined: "Declined by the owner",
+  cancelled: "Canceled",
+  expired: "Expired",
+};
+
+/**
+ * Where a trip is, as a number of finished stages: 0 = none yet. The stage after the last finished
+ * one is the one in progress. Closed is finished once the 48 hour damage claim window has passed.
+ */
+export function stagesDone(b: Booking, now = Date.now()): number {
+  switch (b.status) {
+    case "requested":
+      return 0;
+    case "awaiting_payment":
+    case "created":
+      return 2;
+    case "confirmed":
+      return 3;
+    case "in_progress":
+      return 4;
+    case "completed": {
+      const done = b.completed_at ? new Date(b.completed_at).getTime() : now;
+      return now - done > 48 * 3600 * 1000 ? 7 : 6;
+    }
+    default: {
+      // declined, canceled, expired: show how far it got before it stopped.
+      if (b.confirmed_at) return 3;
+      if (b.accepted_at) return 2;
+      return 1;
+    }
+  }
+}
+
+export function TripStages({ booking }: { booking: Booking }): JSX.Element {
+  const ended = ENDED[booking.status];
+  const done = stagesDone(booking);
+  const current = ended ? null : STAGES[Math.min(done, STAGES.length - 1)];
+  return (
+    <div data-testid="trip-stages">
+      <ol className="grid grid-cols-7 gap-2" aria-label="Trip stages">
+        {STAGES.map((label, i) => {
+          const finished = i < done;
+          const now = !ended && i === done;
+          return (
+            <li key={label} aria-current={now ? "step" : undefined} className="min-w-0">
+              <span
+                className={cn(
+                  "block h-1.5",
+                  ended && finished ? "bg-text/40" : finished || now ? "bg-primary" : "bg-text/10",
+                )}
+              />
+              <span
+                className={cn(
+                  "mt-2 hidden truncate text-sm sm:block",
+                  now ? "text-text font-bold" : "text-textMuted font-medium",
+                )}
+              >
+                {label}
+                <span className="sr-only">{finished ? ", done" : now ? ", now" : ", not yet"}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-2 text-sm" data-testid="trip-stage-now">
+        {ended ? (
+          <span className="text-danger font-semibold">{ended}</span>
+        ) : current && done < STAGES.length ? (
+          <>
+            <span className="text-textMuted">Now: </span>
+            <span className="font-semibold">{current}</span>
+          </>
+        ) : (
+          <span className="font-semibold">Closed</span>
+        )}
+      </p>
+    </div>
+  );
+}

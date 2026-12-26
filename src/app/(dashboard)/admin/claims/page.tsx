@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FormError } from "@/components/common/Fields";
+import { AdminQueues } from "@/components/features/AdminQueues";
 import { Async, Empty, PageTitle } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -72,6 +73,7 @@ export default function ClaimsPage(): JSX.Element {
         title="Damage claims"
         subtitle="Open claims pause the owner's payout and the renter's deposit release."
       />
+      <AdminQueues current="claims" />
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) =>
           rows(d).length ? (

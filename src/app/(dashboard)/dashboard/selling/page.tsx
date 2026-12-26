@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { CarPhoto, photoUrl } from "@/components/features/Cards";
+import { TodoList, useTodo } from "@/components/features/TodoList";
 import { Async, Empty, Notice, PageTitle, StatusBadge } from "@/components/common/States";
 import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -13,20 +14,25 @@ import { market } from "@/lib/vrc";
 
 export default function SellingPage(): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => market.mine());
+  const { items: todoItems } = useTodo();
   return (
     <div className="space-y-fl-m">
       <PageTitle
         title="Selling"
-        subtitle="List a car for sale. No listing fee; VRC Rides takes no payment."
+        subtitle="Your cars for sale, and offers waiting for your answer."
         actions={
           <Link href={ROUTES.SELLING_NEW} className={buttonClass("primary", "md")}>
             Sell a car
           </Link>
         }
       />
+      <TodoList
+        items={todoItems}
+        kinds={["offer_to_answer", "listing_incomplete", "unread_messages"]}
+      />
       <Notice>
-        Buyers make offers here. When you accept one, you both see each other&apos;s contact details
-        and complete the sale yourselves.
+        No listing fee, and VRC Rides takes no payment. Buyers make offers here. When you accept
+        one, you both see each other&apos;s contact details and complete the sale yourselves.
       </Notice>
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(items) =>
@@ -50,6 +56,13 @@ export default function SellingPage(): JSX.Element {
                       <p className="price text-textMuted">{money(l.asking_price, l.currency)}</p>
                       <div className="mt-1 flex items-center gap-2">
                         <StatusBadge status={l.status} />
+                        {l.status === "draft" ? (
+                          <span className="text-warning text-sm font-semibold">
+                            {l.publish_issues.length
+                              ? `${l.publish_issues.length} to do`
+                              : "Ready to publish"}
+                          </span>
+                        ) : null}
                         {l.open_offer_count ? (
                           <span className="text-warning text-sm font-semibold">
                             {l.open_offer_count} open{" "}

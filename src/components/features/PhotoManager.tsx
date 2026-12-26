@@ -18,11 +18,14 @@ export function PhotoManager({
   photos,
   upload,
   remove,
+  reorder,
   onChange,
 }: {
   photos: Photo[];
   upload: (file: File) => Promise<unknown>;
   remove: (id: number) => Promise<unknown>;
+  /** Saves a new order (all photo ids). The first photo is the cover. */
+  reorder?: (order: number[]) => Promise<unknown>;
   onChange: () => void;
 }): JSX.Element {
   const [busy, setBusy] = useState(false);
@@ -42,11 +45,36 @@ export function PhotoManager({
     }
   }
 
+  async function move(from: number, to: number): Promise<void> {
+    if (!reorder || to < 0 || to >= photos.length) return;
+    const order = photos.map((p) => p.id);
+    order.splice(to, 0, order.splice(from, 1)[0]);
+    setBusy(true);
+    setError(null);
+    try {
+      await reorder(order);
+      onChange();
+    } catch (err) {
+      setError(errorMessage(err, "Could not change the order."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-fl-s">
-      <div className="gap-fl-xs grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(10*var(--u))),1fr))]">
+      {reorder && photos.length > 1 ? (
+        <p className="text-textMuted text-sm">
+          The first photo is the cover, the one renters and buyers see in search. Use the arrows to
+          change the order.
+        </p>
+      ) : null}
+      <div
+        data-testid="photo-grid"
+        className="gap-fl-xs grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(10*var(--u))),1fr))]"
+      >
         {photos.map((p, i) => (
-          <figure key={p.id} className="relative">
+          <figure key={p.id} className="relative" data-testid="photo-item">
             <img
               src={p.url ?? p.image}
               alt={`Photo ${i + 1}`}
@@ -64,6 +92,35 @@ export function PhotoManager({
             >
               ✕
             </Button>
+            {reorder && photos.length > 1 ? (
+              <figcaption className="mt-1 flex items-center justify-between gap-1 text-sm">
+                <span className={i === 0 ? "font-semibold" : "text-textMuted"}>
+                  {i === 0 ? "Cover" : `Photo ${i + 1}`}
+                </span>
+                <span className="flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="!min-h-9 !px-2.5"
+                    disabled={busy || i === 0}
+                    aria-label={`Move photo ${i + 1} earlier`}
+                    onClick={() => move(i, i - 1)}
+                  >
+                    ←
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="!min-h-9 !px-2.5"
+                    disabled={busy || i === photos.length - 1}
+                    aria-label={`Move photo ${i + 1} later`}
+                    onClick={() => move(i, i + 1)}
+                  >
+                    →
+                  </Button>
+                </span>
+              </figcaption>
+            ) : null}
           </figure>
         ))}
       </div>

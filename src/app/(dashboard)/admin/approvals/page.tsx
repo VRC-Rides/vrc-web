@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AdminDecision } from "@/components/features/AdminDecision";
+import { AdminQueues } from "@/components/features/AdminQueues";
 import { Async, PageTitle } from "@/components/common/States";
 import { Tabs } from "@/components/ui/Tabs";
 import { Card } from "@/components/ui/Card";
@@ -190,6 +191,7 @@ export default function ApprovalsPage(): JSX.Element {
         title="Approvals"
         subtitle="Open each document before deciding. A rejection reason is sent to the member."
       />
+      <AdminQueues current="approvals" />
       <Tabs
         label="Approval queues"
         value={tab}

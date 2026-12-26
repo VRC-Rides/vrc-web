@@ -336,6 +336,7 @@ export default function CarPage(): JSX.Element {
                 photos={car.images}
                 upload={(f) => cars.addImage(car.id, f)}
                 remove={(pid) => cars.removeImage(car.id, pid)}
+                reorder={(order) => cars.reorderImages(car.id, order)}
                 onChange={reload}
               />
             ) : null}

@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 
 import { ListingForm, listingPayload, type ListingDraft } from "@/components/features/ListingForm";
 import { OfferItem } from "@/components/features/OfferItem";
+import { ListingPreview } from "@/components/features/ListingPreview";
 import { PhotoManager } from "@/components/features/PhotoManager";
 import { FileInput, FormError, Select } from "@/components/common/Fields";
 import { Async, Empty, Notice, PageTitle, StatusBadge } from "@/components/common/States";
@@ -13,7 +14,7 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { localDate } from "@/lib/format";
+import { localDate, money, placeName } from "@/lib/format";
 import { market, privateFileUrl, type OwnerSaleListing } from "@/lib/vrc";
 
 function Documents({ id }: { id: number }): JSX.Element {
@@ -110,8 +111,29 @@ export default function ManageListingPage(): JSX.Element {
             {["draft", "withdrawn"].includes(l.status) ? (
               <>
                 {l.publish_issues.length ? (
-                  <Notice tone="warning">Before publishing: {l.publish_issues.join("; ")}.</Notice>
-                ) : null}
+                  <Notice tone="warning">
+                    <p className="font-semibold">Before you can publish:</p>
+                    <ul className="mt-1 list-disc pl-5" data-testid="publish-issues">
+                      {l.publish_issues.map((i) => (
+                        <li key={i}>{i}</li>
+                      ))}
+                    </ul>
+                  </Notice>
+                ) : (
+                  <p>Everything is done. Check the preview, then publish.</p>
+                )}
+                <ListingPreview
+                  title={l.title}
+                  cover={l.images[0]?.url}
+                  price={money(l.asking_price, l.currency)}
+                  where={placeName(l.city, l.state)}
+                  facts={[
+                    l.transmission ? l.transmission[0].toUpperCase() + l.transmission.slice(1) : "",
+                    l.mileage ? `${l.mileage.toLocaleString("en-US")} ${l.distance_unit}` : "",
+                  ]}
+                  description={l.description}
+                  photoCount={l.images.length}
+                />
                 <Button
                   loading={action.busy}
                   disabled={l.publish_issues.length > 0}
@@ -169,6 +191,7 @@ export default function ManageListingPage(): JSX.Element {
               photos={l.images}
               upload={(f) => market.addImage(l.id, f)}
               remove={(pid) => market.removeImage(l.id, pid)}
+              reorder={(order) => market.reorderImages(l.id, order)}
               onChange={reload}
             />
           </Card>

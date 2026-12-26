@@ -272,7 +272,9 @@ export default function PayoutsPage(): JSX.Element {
                 </table>
               </div>
             ) : (
-              <p className="text-textMuted text-sm">No payments yet.</p>
+              <p className="text-textMuted text-sm">
+                No payments yet. They show here after a renter books and pays.
+              </p>
             )
           }
         </Async>
