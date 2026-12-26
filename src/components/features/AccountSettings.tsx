@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { FormError } from "@/components/common/Fields";
@@ -215,7 +214,6 @@ function MyData(): JSX.Element {
 }
 
 function DeleteAccount(): JSX.Element {
-  const router = useRouter();
   const { logout } = useAuth();
   const check = useLoad(() => account.deletionCheck());
   const [open, setOpen] = useState(false);
@@ -226,15 +224,7 @@ function DeleteAccount(): JSX.Element {
   async function confirmDelete(e: FormEvent): Promise<void> {
     e.preventDefault();
     const ok = await run(() => account.deleteAccount(password, typed));
-    if (ok) {
-      // Leave first, so the dashboard guard does not send us to the login page.
-      router.replace(ROUTES.HOME);
-      try {
-        await logout();
-      } catch {
-        // The server already cleared the session; local state is reset either way.
-      }
-    }
+    if (ok) await logout(ROUTES.HOME);
   }
 
   return (

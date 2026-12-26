@@ -136,6 +136,41 @@ test("delete account: needs password and DELETE, signs out, and the login stops 
   await expect(page.getByText("Invalid email or password")).toBeVisible();
 });
 
+test("a moment when the API is busy does not sign you out", async ({ page }) => {
+  // The account check once failed mid-run (the test API ran out of database connections) and the
+  // dashboard sent a signed-in person to the login page. A busy answer is tried again instead.
+  await signupFresh(page, "busy");
+  let meCalls = 0;
+  await page.route("**/api/auth/me/", async (route) => {
+    meCalls += 1;
+    if (meCalls === 1) await route.fulfill({ status: 503, body: "busy" });
+    else await route.continue();
+  });
+  await open(page, "/dashboard/settings");
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/settings$/);
+  expect(meCalls).toBeGreaterThan(1);
+});
+
+test("a busy session refresh does not sign you out either", async ({ page }) => {
+  await signupFresh(page, "busyrefresh");
+  let meCalls = 0;
+  let refreshCalls = 0;
+  await page.route("**/api/auth/me/", async (route) => {
+    meCalls += 1;
+    if (meCalls === 1) await route.fulfill({ status: 401, json: { detail: "expired" } });
+    else await route.continue();
+  });
+  await page.route("**/api/auth/refresh/", async (route) => {
+    refreshCalls += 1;
+    if (refreshCalls === 1) await route.fulfill({ status: 429, json: { detail: "slow down" } });
+    else await route.continue();
+  });
+  await open(page, "/dashboard/settings");
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/settings$/);
+});
+
 test("delete account is blocked while a trip is open", async ({ page }) => {
   // The demo renter has bookings from other journeys, or none; the page must show either the
   // blockers list or an enabled button, and never both a blocker list and an enabled button.

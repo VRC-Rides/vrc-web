@@ -39,7 +39,11 @@ function dispatchSessionExpired(): void {
   }
 }
 
-async function tryRefreshAccessToken(): Promise<boolean> {
+/**
+ * Renew the session. "expired" only when the API says the session is over (401/403); a busy or
+ * unreachable API (rate limit, server error, no connection) is "busy" and never signs anyone out.
+ */
+async function tryRefreshAccessToken(): Promise<"ok" | "expired" | "busy"> {
   try {
     const r = await fetch(`${API_BASE_URL}/api/auth/refresh/`, {
       method: "POST",
@@ -48,15 +52,20 @@ async function tryRefreshAccessToken(): Promise<boolean> {
     });
     if (r.ok) {
       sessionExpiredHandled = false;
-      return true;
+      return "ok";
     }
-    dispatchSessionExpired();
-    return false;
+    if (r.status === 401 || r.status === 403) {
+      dispatchSessionExpired();
+      return "expired";
+    }
+    return "busy";
   } catch {
-    dispatchSessionExpired();
-    return false;
+    return "busy";
   }
 }
+
+/** Thrown when the session could not be renewed because the API was busy, not because it ended. */
+const BUSY_ERROR: ApiError = { message: "The service is busy. Try again.", status: 503 };
 
 /* ------------------------------------------------------------------ */
 /* CSRF: cookie-authenticated writes must send Django's token.         */
@@ -122,13 +131,10 @@ async function request<T>(
     return request<T>(path, config, isRetryAfterRefresh, true); // token expired: fetch a new one once
   }
 
-  if (
-    response.status === 401 &&
-    !isRetryAfterRefresh &&
-    !AUTH_PATHS_NO_REFRESH.has(path) &&
-    (await tryRefreshAccessToken())
-  ) {
-    return request<T>(path, config, true);
+  if (response.status === 401 && !isRetryAfterRefresh && !AUTH_PATHS_NO_REFRESH.has(path)) {
+    const renewed = await tryRefreshAccessToken();
+    if (renewed === "ok") return request<T>(path, config, true);
+    if (renewed === "busy") throw BUSY_ERROR;
   }
 
   if (!response.ok) {
@@ -220,13 +226,10 @@ export async function apiPostFormData<T>(
     return apiPostFormData<T>(path, formData, config, isRetryAfterRefresh, true);
   }
 
-  if (
-    response.status === 401 &&
-    !isRetryAfterRefresh &&
-    !AUTH_PATHS_NO_REFRESH.has(path) &&
-    (await tryRefreshAccessToken())
-  ) {
-    return apiPostFormData<T>(path, formData, config, true);
+  if (response.status === 401 && !isRetryAfterRefresh && !AUTH_PATHS_NO_REFRESH.has(path)) {
+    const renewed = await tryRefreshAccessToken();
+    if (renewed === "ok") return apiPostFormData<T>(path, formData, config, true);
+    if (renewed === "busy") throw BUSY_ERROR;
   }
 
   if (!response.ok) {

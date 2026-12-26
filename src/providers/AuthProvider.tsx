@@ -25,8 +25,30 @@ interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<UserMe>;
   register: (payload: RegisterPayload) => Promise<UserMe>;
-  logout: () => Promise<void>;
+  logout: (next?: string) => Promise<void>;
   refreshUser: () => Promise<void>;
+}
+
+/** The answer means "not signed in" only for 401/403; anything else is a busy or unreachable API. */
+function isSignedOutAnswer(error: unknown): boolean {
+  const status = (error as { status?: number } | null)?.status;
+  return status === 401 || status === 403;
+}
+
+/**
+ * The signed-in person, or an error when signed out. A busy moment (rate limit, server error, no
+ * connection) is tried twice more before giving up, so a hiccup never sends someone to the login page.
+ */
+async function loadCurrentUser(): Promise<UserMe> {
+  const waits = [700, 2000];
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await meRequest();
+    } catch (error) {
+      if (isSignedOutAnswer(error) || attempt >= waits.length) throw error;
+      await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
+    }
+  }
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -38,8 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   const refreshUser = useCallback(async (): Promise<void> => {
     setLoading(true);
     try {
-      const currentUser = await meRequest();
-      setUser(currentUser);
+      setUser(await loadCurrentUser());
     } catch {
       setUser(null);
     } finally {
@@ -76,14 +97,23 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     }
   }, []);
 
-  const logout = useCallback(async (): Promise<void> => {
+  /**
+   * Sign out. With `next`, the browser then loads that page fresh: the signed-in pages never see a
+   * half-signed-out moment, so their guard cannot send the person to the login page on the way out.
+   */
+  const logout = useCallback(async (next?: string): Promise<void> => {
     setLoading(true);
     try {
       await logoutRequest();
-    } finally {
-      setUser(null);
-      setLoading(false);
+    } catch {
+      // The session may already be gone (e.g. the account was just deleted).
     }
+    if (next) {
+      window.location.replace(next);
+      return;
+    }
+    setUser(null);
+    setLoading(false);
   }, []);
 
   useEffect(() => {

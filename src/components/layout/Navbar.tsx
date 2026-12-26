@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { BrandBadge } from "@/components/layout/Brand";
@@ -20,7 +20,6 @@ function dashboardHrefForRole(role: string | undefined): string {
  */
 export function Navbar(): JSX.Element {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -38,9 +37,8 @@ export function Navbar(): JSX.Element {
 
   const handleLogout = useCallback(async () => {
     setMenuOpen(false);
-    await logout();
-    router.push(ROUTES.HOME);
-  }, [logout, router]);
+    await logout(ROUTES.HOME);
+  }, [logout]);
 
   const account = user
     ? {
