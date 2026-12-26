@@ -564,7 +564,9 @@ export function DateRangePicker({
           }
           className={cn(
             "group w-full text-left",
-            variant === "field" ? fieldBase : "flex h-full items-center gap-3 outline-none",
+            variant === "field"
+              ? fieldBase
+              : "flex h-full items-center gap-3 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--accent))] focus-visible:outline-solid",
           )}
         >
           {variant === "field" ? (
@@ -713,9 +715,9 @@ function Month({
                       onMouseEnter={() => onHover(d)}
                       onFocus={() => onFocusDay(d)}
                       className={cn(
-                        "tabular relative z-10 mx-auto flex aspect-square w-full items-center justify-center rounded-md text-base outline-none",
+                        "tabular relative z-10 mx-auto flex aspect-square w-full items-center justify-center rounded-md text-base outline-hidden",
                         compact ? "max-h-10 min-h-9 max-w-10" : "min-h-11 max-w-12 min-w-11",
-                        "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-[hsl(var(--accent))]",
+                        "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-[hsl(var(--accent))] focus-visible:outline-solid",
                         past && "text-textMuted/40 cursor-default",
                         isBooked && cn("text-textMuted cursor-not-allowed", HATCH),
                         unavailable && !isBooked && !past && "text-textMuted/50 cursor-not-allowed",
