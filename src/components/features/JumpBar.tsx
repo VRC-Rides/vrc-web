@@ -26,13 +26,26 @@ export function JumpBar({
   useEffect(() => {
     const box = document.getElementById(targetId);
     if (!box) return;
-    // A box just below the screen edge counts as in view, so the bar does not sit over the
-    // photos on a laptop when the box is one short scroll away.
-    const watch = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting), {
-      rootMargin: "0px 0px 25% 0px",
-    });
-    watch.observe(box);
-    return () => watch.disconnect();
+    // Checked on every scroll and resize (an observer missed the box arriving after a smooth
+    // jump on some pages). A box just below the screen edge counts as in view, so the bar does
+    // not sit over the photos on a laptop when the box is one short scroll away.
+    let frame = 0;
+    const check = (): void => {
+      frame = 0;
+      const r = box.getBoundingClientRect();
+      setShow(r.bottom < 0 || r.top > window.innerHeight * 1.25);
+    };
+    const queue = (): void => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    };
   }, [targetId]);
 
   function jump(): void {

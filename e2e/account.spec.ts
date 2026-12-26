@@ -139,7 +139,9 @@ test("delete account: needs password and DELETE, signs out, and the login stops 
 test("a moment when the API is busy does not sign you out", async ({ page }) => {
   // The account check once failed mid-run (the test API ran out of database connections) and the
   // dashboard sent a signed-in person to the login page. A busy answer is tried again instead.
-  await signupFresh(page, "busy");
+  // An existing account: sign-ups are rate-limited, and this suite already makes several.
+  await loginWith(page, "renter@example.com", "Demo@1977");
+  await expect(page).toHaveURL(/\/dashboard/);
   let meCalls = 0;
   await page.route("**/api/auth/me/", async (route) => {
     meCalls += 1;
@@ -153,7 +155,9 @@ test("a moment when the API is busy does not sign you out", async ({ page }) => 
 });
 
 test("a busy session refresh does not sign you out either", async ({ page }) => {
-  await signupFresh(page, "busyrefresh");
+  // An existing account: sign-ups are rate-limited, and this suite already makes several.
+  await loginWith(page, "renter@example.com", "Demo@1977");
+  await expect(page).toHaveURL(/\/dashboard/);
   let meCalls = 0;
   let refreshCalls = 0;
   await page.route("**/api/auth/me/", async (route) => {
