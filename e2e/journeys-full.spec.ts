@@ -373,9 +373,14 @@ test("sale: offer, seller counters, buyer accepts, seller marks sold; every emai
   await expect(card).toContainText("Seller's counter-offer: $27,000");
   await card.getByRole("button", { name: "Accept" }).click();
   await expect(page.getByText("Offer accepted. Contact each other").first()).toBeVisible();
-  const mine = await apiAs<{ results?: Offer[] } | Offer[]>(page, "GET", "/api/offers/");
-  const offers = Array.isArray(mine.data) ? mine.data : (mine.data.results ?? []);
-  expect(offers.find((o) => o.listing === listing.id && o.status === "accepted")).toBeTruthy();
+  // That text can belong to an earlier run's offer, so wait for this listing's offer itself.
+  await expect
+    .poll(async () => {
+      const mine = await apiAs<{ results?: Offer[] } | Offer[]>(page, "GET", "/api/offers/");
+      const offers = Array.isArray(mine.data) ? mine.data : (mine.data.results ?? []);
+      return offers.some((o) => o.listing === listing.id && o.status === "accepted");
+    })
+    .toBe(true);
   const toBuyer = await emailFor(request, RENTER, `Offer accepted: ${title}`);
   expect(toBuyer.body).toContain("$27,000.00");
   expect(toBuyer.body).toContain("does not handle payment");
