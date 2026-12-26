@@ -17,6 +17,9 @@ import {
   personPage,
   photoFile,
   signupFresh,
+  makeCarFor,
+  makeListingFor,
+  retireMade,
   testHelper,
 } from "./fixtures";
 
@@ -27,6 +30,7 @@ import {
  * outbox. Each test makes its own car or listing, so no test shares dates with another.
  */
 test.setTimeout(180_000);
+test.afterEach(async ({ request }) => retireMade(request));
 
 const RENTER = "renter@example.com";
 const OWNER = "owner@example.com";
@@ -45,7 +49,7 @@ async function makeCar(
   request: APIRequestContext,
   over: Record<string, unknown> = {},
 ): Promise<Made> {
-  return testHelper<Made>(request, "make-car", over);
+  return makeCarFor(request, over);
 }
 
 /** The renter books an instant car and pays with the simulated card. Returns the booking id. */
@@ -336,7 +340,7 @@ test("sale: offer, seller counters, buyer accepts, seller marks sold; every emai
   request,
 }) => {
   const title = `1977 Ford Bronco ${Date.now()}`;
-  const listing = await testHelper<{ id: number }>(request, "make-listing", {
+  const listing = await makeListingFor(request, {
     title,
     price: "30000",
   });
@@ -393,7 +397,7 @@ test("a question to a seller starts a message thread both can read, with an emai
   request,
 }) => {
   const title = `1977 Ford Bronco ${Date.now()}`;
-  const listing = await testHelper<{ id: number }>(request, "make-listing", { title });
+  const listing = await makeListingFor(request, { title });
   await loginPatient(page, RENTER);
   await open(page, `/buy/${listing.id}`);
   await page.locator("#offer").getByRole("button", { name: "Ask a question" }).click();

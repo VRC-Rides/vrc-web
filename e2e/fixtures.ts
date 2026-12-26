@@ -34,13 +34,9 @@ export async function mockStripe(page: Page): Promise<void> {
   );
 }
 
+/** Sign in as a demo user. Sign-in is limited to 10 a minute, so this waits and tries again if refused. */
 export async function login(page: Page, email: string): Promise<void> {
-  await page.goto("/login", { waitUntil: "networkidle" });
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.locator("form").getByRole("button", { name: "Log in" }).click();
-  await expect(page).toHaveURL(/\/(dashboard|admin)/);
-  await page.waitForLoadState("networkidle");
+  await loginPatient(page, email);
 }
 
 export function isoDay(offsetDays: number): string {
@@ -91,6 +87,8 @@ export async function pickDates(
 ): Promise<void> {
   await page.getByRole("button", { name: trigger }).first().click();
   const dialog = page.getByRole("dialog");
+  // Wait until the calendar has finished opening: a day that is not visible yet is not "in another month".
+  await expect(dialog.locator("[data-date]").first()).toBeVisible();
   for (const iso of [start, end]) {
     const day = dialog.locator(`[data-date="${iso}"]`);
     for (let i = 0; i < 24 && !(await day.isVisible()); i++) {
@@ -284,4 +282,31 @@ export async function payWithTestCard(page: Page): Promise<void> {
 export function bookingIdFrom(url: string): number {
   const m = url.match(/bookings\/(\d+)|bookingId=(\d+)/);
   return Number((m as RegExpMatchArray)[1] ?? (m as RegExpMatchArray)[2]);
+}
+
+/** Cars and listings a test made are switched off afterwards, so they never crowd the search lists other specs read. */
+const madeCars: number[] = [];
+const madeListings: number[] = [];
+export async function makeCarFor(
+  request: ApiRequest,
+  over: Record<string, unknown> = {},
+): Promise<{ id: number; name: string }> {
+  const car = await testHelper<{ id: number; name: string }>(request, "make-car", over);
+  madeCars.push(car.id);
+  return car;
+}
+export async function makeListingFor(
+  request: ApiRequest,
+  over: Record<string, unknown> = {},
+): Promise<{ id: number }> {
+  const listing = await testHelper<{ id: number }>(request, "make-listing", over);
+  madeListings.push(listing.id);
+  return listing;
+}
+export async function retireMade(request: ApiRequest): Promise<void> {
+  if (!madeCars.length && !madeListings.length) return;
+  await testHelper(request, "retire", {
+    cars: madeCars.splice(0),
+    listings: madeListings.splice(0),
+  });
 }

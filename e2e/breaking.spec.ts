@@ -15,6 +15,9 @@ import {
   personPage,
   photoFile,
   pickDates,
+  makeCarFor,
+  makeListingFor,
+  retireMade,
   testHelper,
 } from "./fixtures";
 
@@ -23,6 +26,7 @@ import {
  * stand-in Stripe.js in the browser); nothing real is charged.
  */
 test.setTimeout(180_000);
+test.afterEach(async ({ request }) => retireMade(request));
 
 const RENTER = "renter@example.com";
 const OWNER = "owner@example.com";
@@ -33,7 +37,7 @@ interface Made {
   name: string;
 }
 const makeCar = (request: APIRequestContext, over: Record<string, unknown> = {}): Promise<Made> =>
-  testHelper<Made>(request, "make-car", over);
+  makeCarFor(request, over);
 
 interface Row {
   id: number;
@@ -112,7 +116,7 @@ test("double click on Accept accepts once and sends one email", async ({
 });
 
 test("double click on Send offer makes one offer", async ({ page, request }) => {
-  const listing = await testHelper<{ id: number }>(request, "make-listing", {
+  const listing = await makeListingFor(request, {
     title: `1977 Ford Bronco ${Date.now()}`,
   });
   await loginPatient(page, RENTER);
