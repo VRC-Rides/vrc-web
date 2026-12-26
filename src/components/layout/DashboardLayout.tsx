@@ -8,7 +8,6 @@ import { useEffect, useState } from "react";
 import { VerifyEmailBanner } from "@/components/features/EmailVerification";
 import { buttonClass } from "@/components/ui/Button";
 import { Loading } from "@/components/common/States";
-import { DashboardHeaderActions } from "@/components/layout/DashboardHeaderActions";
 import { Navbar } from "@/components/layout/Navbar";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -130,7 +129,6 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
           <div className="flex items-center justify-between gap-3 md:hidden">
             <span className="font-semibold">My account</span>
             <div className="flex items-center gap-2">
-              <DashboardHeaderActions />
               <button
                 type="button"
                 className={buttonClass("secondary", "sm")}
@@ -158,9 +156,6 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
                 pathname={pathname}
               />
             ) : null}
-            <div className="hidden md:block">
-              <DashboardHeaderActions />
-            </div>
           </nav>
         </aside>
         <main

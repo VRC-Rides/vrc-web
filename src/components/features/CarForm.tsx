@@ -9,15 +9,10 @@ import { cars, type Country, type OwnerVehicle } from "@/lib/vrc";
 export type CarDraft = Partial<OwnerVehicle> & { capacity?: number };
 
 export const EMPTY_CAR: CarDraft = {
-  year: 1977,
   make: "",
   model: "",
   trim: "",
   description: "",
-  transmission: "manual",
-  fuel: "gasoline",
-  condition: "excellent",
-  capacity: 4,
   country: "US",
   state: "",
   city: "",
@@ -62,7 +57,7 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
         min={1885}
         max={new Date().getFullYear() + 1}
         value={car.year ?? ""}
-        onChange={(e) => set({ year: Number(e.target.value) })}
+        onChange={(e) => set({ year: e.target.value ? Number(e.target.value) : undefined })}
         required
       />
       <Input
@@ -86,14 +81,26 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
       />
       <Select
         label="Transmission"
-        value={car.transmission}
+        value={car.transmission ?? ""}
         onChange={(e) => set({ transmission: e.target.value })}
+        required
       >
+        <option value="" disabled>
+          Choose
+        </option>
         <option value="manual">Manual</option>
         <option value="automatic">Automatic</option>
         <option value="other">Other</option>
       </Select>
-      <Select label="Fuel" value={car.fuel} onChange={(e) => set({ fuel: e.target.value })}>
+      <Select
+        label="Fuel"
+        value={car.fuel ?? ""}
+        onChange={(e) => set({ fuel: e.target.value })}
+        required
+      >
+        <option value="" disabled>
+          Choose
+        </option>
         <option value="gasoline">Gasoline</option>
         <option value="diesel">Diesel</option>
         <option value="electric">Electric</option>
@@ -102,9 +109,13 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
       </Select>
       <Select
         label="Condition"
-        value={car.condition}
+        value={car.condition ?? ""}
         onChange={(e) => set({ condition: e.target.value })}
+        required
       >
+        <option value="" disabled>
+          Choose
+        </option>
         <option value="concours">Concours</option>
         <option value="excellent">Excellent</option>
         <option value="good">Good</option>
@@ -115,8 +126,9 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
         type="number"
         min={1}
         max={12}
-        value={car.capacity ?? car.seats ?? 2}
-        onChange={(e) => set({ capacity: Number(e.target.value) })}
+        value={car.capacity ?? car.seats ?? ""}
+        onChange={(e) => set({ capacity: e.target.value ? Number(e.target.value) : undefined })}
+        required
       />
       <Input
         label="Odometer (optional)"

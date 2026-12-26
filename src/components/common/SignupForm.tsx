@@ -44,7 +44,7 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
     }
     try {
       const user = await doRegister({ ...form, accept_terms: true });
-      // A full page load: the router may hold a sign-in redirect it prefetched while signed out.
+      // A full page load: the router may hold a login redirect it prefetched while logged out.
       window.location.assign(safeNext ?? (user.role === "admin" ? ROUTES.ADMIN : ROUTES.DASHBOARD));
     } catch (err) {
       setError(errorMessage(err, "Could not create your account."));

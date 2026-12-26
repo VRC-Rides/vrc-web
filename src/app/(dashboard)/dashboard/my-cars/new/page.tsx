@@ -46,6 +46,8 @@ export default function NewCarPage(): JSX.Element {
     setError(null);
     if (step === 0 && !(car.make && car.model && car.year && car.registration_number))
       return setError("Fill in year, make, model and plate.");
+    if (step === 0 && !(car.transmission && car.fuel && car.condition && car.capacity))
+      return setError("Choose the transmission, fuel, condition and number of seats.");
     if (step === 1 && !(car.state && car.city))
       return setError("Choose the state or province and city.");
     if (step === 2) {

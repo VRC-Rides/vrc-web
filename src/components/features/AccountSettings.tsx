@@ -73,7 +73,7 @@ function ChangePassword(): JSX.Element {
         <FormError message={error} />
         {done ? (
           <Notice tone="success">
-            <p data-testid="password-changed">Password changed. Other devices were signed out.</p>
+            <p data-testid="password-changed">Password changed. Other devices were logged out.</p>
           </Notice>
         ) : null}
         <Button type="submit" loading={busy}>

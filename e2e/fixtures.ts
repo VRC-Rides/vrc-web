@@ -38,7 +38,7 @@ export async function login(page: Page, email: string): Promise<void> {
   await page.goto("/login", { waitUntil: "networkidle" });
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
+  await page.locator("form").getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/(dashboard|admin)/);
   await page.waitForLoadState("networkidle");
 }
@@ -76,7 +76,7 @@ export async function loginWith(page: Page, email: string, password: string): Pr
   await page.goto("/login", { waitUntil: "networkidle" });
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
+  await page.locator("form").getByRole("button", { name: "Log in" }).click();
 }
 
 /**

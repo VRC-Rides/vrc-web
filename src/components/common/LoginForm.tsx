@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Muted } from "@/components/ui/Typography";
 import { ROUTES } from "@/lib/constants";
 import { useAuth } from "@/providers/AuthProvider";
 import type { UserRole } from "@/types/user";
@@ -38,7 +37,7 @@ export function LoginForm({
     try {
       const user = await login(email, password);
       const redirectPath = safeNextPath ?? getRouteForRole(user.role);
-      // A full page load: the router may hold a sign-in redirect it prefetched while signed out.
+      // A full page load: the router may hold a login redirect it prefetched while logged out.
       window.location.replace(redirectPath);
     } catch {
       setError("Invalid email or password. Please try again.");
@@ -67,11 +66,9 @@ export function LoginForm({
         <p role="alert" className="text-danger text-sm font-medium">
           {error}
         </p>
-      ) : (
-        <Muted>Sign in with your account credentials.</Muted>
-      )}
+      ) : null}
       <Button className="w-full" loading={loading} type="submit">
-        Sign in
+        Log in
       </Button>
       <div className="flex flex-col gap-1 pt-2 text-center">
         {onSwitchToSignup ? (

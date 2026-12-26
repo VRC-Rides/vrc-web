@@ -53,6 +53,7 @@ test("public screens", async ({ page }, info) => {
     .getByRole("link", { name: /1977 Chevrolet Corvette/ })
     .first()
     .click();
+  await expect(page.getByRole("heading", { level: 1, name: /Corvette/ })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await shoot(page, "car", info.project.name);
   await open(page, "/buy");
@@ -60,6 +61,7 @@ test("public screens", async ({ page }, info) => {
     .getByRole("link", { name: /1977 Cadillac DeVille/ })
     .first()
     .click();
+  await expect(page.getByRole("heading", { level: 1, name: /Cadillac DeVille/ })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await shoot(page, "sale-listing", info.project.name);
 });
@@ -114,6 +116,55 @@ test("Sell your car goes through login and back to the new sale listing form", a
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Email").fill("owner@example.com");
   await page.getByLabel("Password").fill("Demo@1977");
-  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
+  await page.locator("form").getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/dashboard\/selling\/new/, { timeout: 15_000 });
 });
+
+test("new car and sale forms start with every choice empty", async ({ page }) => {
+  await login(page, "owner@example.com");
+  await open(page, "/dashboard/my-cars/new");
+  await expect(page.getByLabel("Year")).toHaveValue("");
+  for (const label of ["Transmission", "Fuel", "Condition"])
+    await expect(page.getByLabel(label, { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Seats")).toHaveValue("");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  await open(page, "/dashboard/selling/new");
+  await expect(page.getByLabel("Year")).toHaveValue("");
+  for (const label of ["Price", "Title status", "Transmission"])
+    await expect(page.getByLabel(label, { exact: true })).toHaveValue("");
+});
+
+for (const [what, path, box, button] of [
+  ["car", "/vehicles", "#book", "Choose dates"],
+  ["sale", "/buy", "#offer", "Make an offer"],
+] as const) {
+  test(`${what} page: a slim bar jumps to the box and never covers the footer`, async ({
+    page,
+  }) => {
+    await open(page, path);
+    const href = await page.locator(`main a[href^='${path}/']`).first().getAttribute("href");
+    await open(page, href!);
+    await expect(page.locator(box)).toBeAttached();
+    const bar = page.getByTestId("jump-bar");
+    // Box below the fold at the top of the page: the bar shows.
+    await expect(page.locator(box)).not.toBeInViewport();
+    await expect(bar).toBeVisible();
+    // At the very bottom the bar, if shown, sits above the footer.
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 4000);
+    await page.waitForTimeout(300);
+    if (await bar.isVisible()) {
+      const barBox = await bar.boundingBox();
+      const footerBox = await page.locator("footer").boundingBox();
+      expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(footerBox!.y + 1);
+    } else {
+      await expect(page.locator(box)).toBeInViewport();
+    }
+    // The button jumps to the box and the bar goes away.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await bar.getByRole("button", { name: button }).click();
+    await expect(page.locator(box)).toBeInViewport();
+    await expect(bar).toBeHidden();
+  });
+}

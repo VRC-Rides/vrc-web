@@ -6,6 +6,7 @@ import { BookingWidget } from "@/components/features/BookingWidget";
 import { CarCard } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { Gallery } from "@/components/features/Gallery";
+import { JumpBar } from "@/components/features/JumpBar";
 import { MAPBOX_TOKEN } from "@/lib/env";
 import { localDate, money, placeName, POLICY_REFUND } from "@/lib/format";
 import { toArea } from "@/lib/map";
@@ -206,6 +207,12 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
           </div>
         </section>
       ) : null}
+      <JumpBar
+        targetId="book"
+        price={money(car.daily_rate, car.currency)}
+        note="a day"
+        label="Choose dates"
+      />
     </>
   );
 }

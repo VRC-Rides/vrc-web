@@ -1,0 +1,66 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { buttonClass } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
+
+/**
+ * A slim bar at the bottom of the screen while the booking or offer box is off screen: the price
+ * and one button that jumps to the box. It is the last thing in the page content and sticks to the
+ * bottom edge, so it stops above the footer and takes its own space instead of hiding content.
+ */
+export function JumpBar({
+  targetId,
+  price,
+  note,
+  label,
+}: {
+  targetId: string;
+  price: string;
+  note?: string;
+  label: string;
+}): JSX.Element {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const box = document.getElementById(targetId);
+    if (!box) return;
+    const watch = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [targetId]);
+
+  function jump(): void {
+    const box = document.getElementById(targetId);
+    if (!box) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    box
+      .querySelector<HTMLElement>("button, a[href], input, select, textarea")
+      ?.focus({ preventScroll: true });
+  }
+
+  return (
+    <div
+      data-testid="jump-bar"
+      aria-hidden={!show}
+      className={cn("border-border sticky bottom-0 z-30 border-t bg-white", show ? "" : "hidden")}
+    >
+      <div className="px-gutter flex items-center justify-between gap-4 py-[clamp(0.55rem,0.7vw,0.9rem)]">
+        <p className="min-w-0">
+          <span className="font-serif text-[length:var(--step-2)] font-medium">{price}</span>
+          {note ? <span className="text-textMuted"> {note}</span> : null}
+        </p>
+        <button
+          type="button"
+          onClick={jump}
+          tabIndex={show ? 0 : -1}
+          className={buttonClass("primary", "md", "shrink-0")}
+        >
+          {label}
+        </button>
+      </div>
+    </div>
+  );
+}

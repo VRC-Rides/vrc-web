@@ -16,11 +16,8 @@ function NewListing(): JSX.Element {
   const router = useRouter();
   const params = useSearchParams();
   const { data: myCars } = useLoad(() => cars.mine());
-  const [draft, setDraft] = useState<ListingDraft>({
-    country: "US",
-    negotiable: true,
-    title_status: "clean",
-  });
+  const [draft, setDraft] = useState<ListingDraft>({ country: "US" });
+  const [missing, setMissing] = useState<string | null>(null);
   const { busy, error, run } = useAction();
   const set = (p: ListingDraft): void => setDraft((d) => ({ ...d, ...p }));
 
@@ -67,21 +64,33 @@ function NewListing(): JSX.Element {
           </Select>
         ) : null}
         <ListingForm draft={draft} set={set} />
-        <FormError message={error} />
+        <FormError message={missing ?? error} />
         <Button
           loading={busy}
-          onClick={() =>
-            run(async () => {
+          onClick={() => {
+            const gaps = missingChoices(draft);
+            setMissing(gaps);
+            if (gaps) return;
+            void run(async () => {
               const res = await market.create(listingPayload(draft));
               router.push(`${ROUTES.SELLING}/${res.data.id}`);
-            })
-          }
+            });
+          }}
         >
           Save draft
         </Button>
       </Card>
     </div>
   );
+}
+
+/** The owner picks every choice; nothing is filled in for them. */
+function missingChoices(d: ListingDraft): string | null {
+  if (!(d.year && d.make && d.model && d.asking_price))
+    return "Fill in the year, make, model and asking price.";
+  if (d.negotiable === undefined || !d.title_status)
+    return "Choose whether the price is open to offers, and the title status.";
+  return null;
 }
 
 export default function NewListingPage(): JSX.Element {

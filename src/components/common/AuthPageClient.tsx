@@ -33,11 +33,11 @@ export function AuthPageClient(): JSX.Element {
       <Card className="p-fl-m sm:p-fl-l mx-auto max-w-lg rounded-md">
         <Tabs
           className="mb-fl-m flex w-full [&>button]:flex-1"
-          label="Sign in or create an account"
+          label="Log in or create an account"
           value={activeTab}
           onChange={(v) => (v === "login" ? switchToLogin() : switchToSignup())}
           options={[
-            { value: "login", label: "Sign in" },
+            { value: "login", label: "Log in" },
             { value: "signup", label: "Sign up" },
           ]}
         />
@@ -46,7 +46,7 @@ export function AuthPageClient(): JSX.Element {
             <>
               <h1 className="t-h2">Welcome back</h1>
               <p className="text-textMuted">
-                Sign in to manage your trips, your cars and your messages.
+                Log in to manage your trips, your cars and your messages.
               </p>
             </>
           ) : (

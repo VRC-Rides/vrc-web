@@ -45,17 +45,25 @@ export function ListingForm({
       />
       <Select
         label="Price"
-        value={draft.negotiable === false ? "fixed" : "neg"}
+        value={draft.negotiable === undefined ? "" : draft.negotiable ? "neg" : "fixed"}
         onChange={(e) => set({ negotiable: e.target.value === "neg" })}
+        required
       >
+        <option value="" disabled>
+          Choose
+        </option>
         <option value="neg">Open to offers</option>
         <option value="fixed">Fixed price</option>
       </Select>
       <Select
         label="Title status"
-        value={draft.title_status ?? "clean"}
+        value={draft.title_status ?? ""}
         onChange={(e) => set({ title_status: e.target.value })}
+        required
       >
+        <option value="" disabled>
+          Choose
+        </option>
         <option value="clean">Clean</option>
         <option value="rebuilt">Rebuilt / restored</option>
         <option value="salvage">Salvage</option>

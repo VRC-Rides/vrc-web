@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 
 import { Gallery } from "@/components/features/Gallery";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
+import { JumpBar } from "@/components/features/JumpBar";
 import { OfferWidget } from "@/components/features/OfferWidget";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { BOOKING_STATUS, ERA_LABEL, placeName } from "@/lib/format";
+import { BOOKING_STATUS, ERA_LABEL, money, placeName } from "@/lib/format";
 import { serverGet } from "@/lib/server-api";
 import type { SaleListing } from "@/lib/vrc";
 
@@ -140,10 +141,23 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
             ) : null}
           </section>
         </div>
-        <aside className="lg:sticky lg:top-6">
+        <aside id="offer" className="lg:sticky lg:top-6">
           <OfferWidget listing={listing} />
         </aside>
       </div>
+      {listing.is_seller || listing.status === "active" || listing.status === "under_offer" ? (
+        <JumpBar
+          targetId="offer"
+          price={money(listing.asking_price, listing.currency)}
+          label={
+            listing.is_seller
+              ? "Manage listing"
+              : listing.negotiable
+                ? "Make an offer"
+                : "Offer asking price"
+          }
+        />
+      ) : null}
     </PublicLayout>
   );
 }

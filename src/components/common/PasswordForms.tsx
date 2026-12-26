@@ -72,7 +72,7 @@ export function ForgotPasswordForm(): JSX.Element {
             </p>
           </Notice>
           <Link href={ROUTES.LOGIN} className="link text-sm">
-            Back to sign in
+            Back to log in
           </Link>
         </div>
       </Shell>
@@ -99,7 +99,7 @@ export function ForgotPasswordForm(): JSX.Element {
         </Button>
         <p className="text-center text-sm">
           <Link href={ROUTES.LOGIN} className="link">
-            Back to sign in
+            Back to log in
           </Link>
         </p>
       </form>
@@ -144,12 +144,12 @@ export function ResetPasswordForm(): JSX.Element {
         <div className="space-y-fl-s">
           <Notice tone="success">
             <p data-testid="reset-done">
-              Your password was changed and you were signed out everywhere. Sign in with the new
+              Your password was changed and you were logged out everywhere. Log in with the new
               password.
             </p>
           </Notice>
           <Link href={ROUTES.LOGIN} className={buttonClass("primary", "md", "w-full")}>
-            Sign in
+            Log in
           </Link>
         </div>
       </Shell>
@@ -241,7 +241,7 @@ export function VerifyEmailResult(): JSX.Element {
             href={user ? ROUTES.DASHBOARD : ROUTES.LOGIN}
             className={buttonClass("primary", "md", "w-full")}
           >
-            {user ? "Go to my dashboard" : "Sign in"}
+            {user ? "Go to my dashboard" : "Log in"}
           </Link>
         </div>
       </Shell>
@@ -262,7 +262,7 @@ export function VerifyEmailResult(): JSX.Element {
         ) : (
           <p className="text-sm">
             <Link href={ROUTES.LOGIN} className="link">
-              Sign in
+              Log in
             </Link>{" "}
             to get a new verification email.
           </p>

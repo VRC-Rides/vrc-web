@@ -69,7 +69,7 @@ test("change password signs out other devices, then sign in with the new one", a
   await page.getByLabel("New password", { exact: true }).fill(next);
   await page.getByLabel("Confirm new password").fill(next);
   await page.getByRole("button", { name: "Change password" }).click();
-  await expect(page.getByTestId("password-changed")).toContainText("Other devices were signed out");
+  await expect(page.getByTestId("password-changed")).toContainText("Other devices were logged out");
 
   await page.context().clearCookies();
   await loginWith(page, email, FRESH_PASSWORD);
