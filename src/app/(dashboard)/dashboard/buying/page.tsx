@@ -123,9 +123,19 @@ export default function BuyingPage(): JSX.Element {
                       {s.kind === "rent" ? "Rent" : "Buy"}: {s.name}
                     </Link>
                     <span className="flex items-center gap-2">
-                      {s.alerts_enabled ? (
-                        <span className="text-textMuted">Email alerts on</span>
-                      ) : null}
+                      <span className="text-textMuted" data-testid="alerts-state">
+                        {s.alerts_enabled ? "Email alerts on" : "Email alerts off"}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          await saved.setSearchAlerts(s.id, !s.alerts_enabled);
+                          await searches.reload();
+                        }}
+                      >
+                        {s.alerts_enabled ? "Turn alerts off" : "Turn alerts on"}
+                      </Button>
                       <Button
                         size="sm"
                         variant="ghost"

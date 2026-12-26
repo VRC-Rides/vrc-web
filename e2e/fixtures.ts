@@ -96,7 +96,192 @@ export async function pickDates(
     for (let i = 0; i < 24 && !(await day.isVisible()); i++) {
       await dialog.getByRole("button", { name: "Next month" }).click();
     }
-    await day.click();
+    await day.click({ timeout: 8_000 });
   }
   await dialog.getByRole("button", { name: "Done" }).click();
+}
+
+/* ---------- Helpers for the full journeys (journeys-full.spec.ts) ---------- */
+
+export const API_URL = process.env.E2E_API_URL ?? "http://localhost:8000";
+
+type ApiRequest = import("@playwright/test").APIRequestContext;
+type Browser = import("@playwright/test").Browser;
+
+/** Sign in, waiting out the sign-in rate limit (10 a minute) instead of failing on it. */
+export async function loginPatient(page: Page, email: string): Promise<void> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page.goto("/login", { waitUntil: "networkidle" });
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.locator("form").getByRole("button", { name: "Log in" }).click();
+    try {
+      await expect(page).toHaveURL(/\/(dashboard|admin)/, { timeout: 8_000 });
+      await page.waitForLoadState("networkidle");
+      return;
+    } catch {
+      await page.waitForTimeout(15_000); // rate limited: wait for the minute to roll over
+    }
+  }
+  throw new Error(`could not sign in as ${email}`);
+}
+
+/** A second signed-in person in their own browser window, same screen size as the test. */
+export async function personPage(browser: Browser, page: Page, email: string): Promise<Page> {
+  const context = await browser.newContext({
+    viewport: page.viewportSize() ?? undefined,
+    isMobile: (page.viewportSize()?.width ?? 1280) < 800,
+    hasTouch: (page.viewportSize()?.width ?? 1280) < 800,
+  });
+  const other = await context.newPage();
+  await mockStripe(other);
+  await loginPatient(other, email);
+  return other;
+}
+
+/**
+ * Dates for a test's own fresh car (so they never clash with another test), well inside the year an
+ * owner's insurance policy covers: a booking past the policy cannot be paid.
+ */
+let slotCounter = 0;
+export function freshDates(_page: Page, nights = 2): { start: string; end: string } {
+  const offset = 30 + (slotCounter++ % 30) * 9;
+  return { start: isoDay(offset), end: isoDay(offset + nights) };
+}
+
+export async function testHelper<T = Record<string, unknown>>(
+  request: ApiRequest,
+  name: string,
+  body: Record<string, unknown> = {},
+): Promise<T> {
+  const res = await request.post(`${API_URL}/__e2e__/${name}/`, { data: body });
+  expect(res.ok(), `${name}: ${await res.text()}`).toBeTruthy();
+  return (await res.json()) as T;
+}
+
+export interface SentEmail {
+  to: string[];
+  subject: string;
+  body: string;
+}
+
+/** Wait for an email to `to` whose subject contains `subject` (the e2e API keeps mail in memory). */
+export async function emailFor(
+  request: ApiRequest,
+  to: string,
+  subject: string | RegExp,
+  opts: { has?: string } = {},
+): Promise<SentEmail> {
+  let found: SentEmail | undefined;
+  await expect(async () => {
+    const res = await request.get(`${API_URL}/__e2e__/outbox/`, { params: { to } });
+    const all = ((await res.json()) as { messages: SentEmail[] }).messages;
+    const hits = all
+      .filter((m) =>
+        typeof subject === "string" ? m.subject.includes(subject) : subject.test(m.subject),
+      )
+      .filter((m) => !opts.has || m.body.includes(opts.has));
+    expect(hits.length).toBeGreaterThan(0);
+    found = hits[hits.length - 1];
+  }).toPass({ timeout: 15_000 });
+  return found as SentEmail;
+}
+
+export async function emailCount(request: ApiRequest, to: string): Promise<number> {
+  const res = await request.get(`${API_URL}/__e2e__/outbox/`, { params: { to } });
+  return ((await res.json()) as { messages: SentEmail[] }).messages.length;
+}
+
+/** The first link in an email that points at this site, as a path. */
+export function pathIn(email: SentEmail, contains: string): string {
+  const match = email.body.match(new RegExp(`https?://[^\\s]*${contains}[^\\s]*`));
+  expect(match, `no link with ${contains} in: ${email.body}`).toBeTruthy();
+  const url = new URL((match as RegExpMatchArray)[0]);
+  return url.pathname + url.search;
+}
+
+/** Run a JSON call from the signed-in page itself (cookies and CSRF as the site does it). */
+export async function apiAs<T = unknown>(
+  page: Page,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<{ status: number; data: T }> {
+  return page.evaluate(
+    async ({ api, method, path, body }) => {
+      const csrf = (
+        (await (await fetch(`${api}/api/auth/csrf/`, { credentials: "include" })).json()) as {
+          csrfToken: string;
+        }
+      ).csrfToken;
+      const res = await fetch(`${api}${path}`, {
+        method,
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await res.text();
+      return { status: res.status, data: text ? JSON.parse(text) : null };
+    },
+    { api: API_URL, method, path, body },
+  );
+}
+
+const TINY_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGOcJifHgA0wYRUdtBIAqewA4jCHGtIAAAAASUVORK5CYII=";
+
+/** A small real picture to upload from a test. */
+export function photoFile(name = "photo.png"): { name: string; mimeType: string; buffer: Buffer } {
+  return { name, mimeType: "image/png", buffer: Buffer.from(TINY_PNG, "base64") };
+}
+
+export const noSideScroll = async (page: Page): Promise<boolean> =>
+  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+
+/** Book a car from its page with fresh dates: the car page is open and signed in. Returns the booking id. */
+export async function bookFromCarPage(
+  page: Page,
+  carId: number,
+  dates: { start: string; end: string },
+  button: "Book this car" | "Request to book",
+): Promise<void> {
+  await open(page, `/vehicles/${carId}`);
+  try {
+    let attempts = 0;
+    await expect(async () => {
+      try {
+        await pickDates(page, /Pickup date/, dates.start, dates.end);
+        await expect(page.locator("#book").getByText(/Total/).first()).toBeVisible({
+          timeout: 4_000,
+        });
+      } catch (err) {
+        if (attempts++ === 0) {
+          await page
+            .screenshot({ path: `e2e-screens/first-try-${dates.start}.png` })
+            .catch(() => undefined);
+          console.log(`first try failed for ${dates.start}: ${String(err).slice(0, 400)}`);
+        }
+        throw err;
+      }
+    }).toPass({ timeout: 30_000 });
+  } catch (err) {
+    await page
+      .screenshot({ path: `e2e-screens/stuck-dates-${dates.start}.png` })
+      .catch(() => undefined);
+    throw err;
+  }
+  await page.locator("#book").getByRole("button", { name: button }).click();
+}
+
+/** On the checkout page: start payment and pay with the (simulated) test card. */
+export async function payWithTestCard(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByTestId("fake-card")).toBeVisible();
+  await page.getByRole("button", { name: "Pay now" }).click();
+  await expect(page.getByText("Confirmed").first()).toBeVisible({ timeout: 30_000 });
+}
+
+export function bookingIdFrom(url: string): number {
+  const m = url.match(/bookings\/(\d+)|bookingId=(\d+)/);
+  return Number((m as RegExpMatchArray)[1] ?? (m as RegExpMatchArray)[2]);
 }

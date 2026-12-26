@@ -603,6 +603,8 @@ export const saved = {
   removeFavorite: (id: number) => apiDelete(`/api/favorites/${id}/`),
   searches: () => apiGet<Paged<SavedSearch>>("/api/saved-searches/"),
   addSearch: (body: Omit<SavedSearch, "id">) => apiPost<SavedSearch>("/api/saved-searches/", body),
+  setSearchAlerts: (id: number, alerts_enabled: boolean) =>
+    apiPatch<SavedSearch>(`/api/saved-searches/${id}/`, { alerts_enabled }),
   removeSearch: (id: number) => apiDelete(`/api/saved-searches/${id}/`),
 };
 

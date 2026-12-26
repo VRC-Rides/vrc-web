@@ -1,0 +1,503 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+
+import {
+  FRESH_PASSWORD,
+  apiAs,
+  PASSWORD,
+  bookFromCarPage,
+  bookingIdFrom,
+  emailFor,
+  freshDates,
+  loginPatient,
+  loginWith,
+  mockStripe,
+  open,
+  pathIn,
+  payWithTestCard,
+  personPage,
+  photoFile,
+  signupFresh,
+  testHelper,
+} from "./fixtures";
+
+/**
+ * Every journey from start to finish, at computer (1280x800) and phone (390x844) size, against the real
+ * API. PAYMENT IS SIMULATED: the API runs with a fake Stripe (E2E_FAKE_STRIPE) and Stripe.js is replaced
+ * in the browser, so no card, key or real charge is involved. Emails are read from the API's in-memory
+ * outbox. Each test makes its own car or listing, so no test shares dates with another.
+ */
+test.setTimeout(180_000);
+
+const RENTER = "renter@example.com";
+const OWNER = "owner@example.com";
+
+interface Offer {
+  listing: number;
+  status: string;
+}
+
+interface Made {
+  id: number;
+  name: string;
+}
+
+async function makeCar(
+  request: APIRequestContext,
+  over: Record<string, unknown> = {},
+): Promise<Made> {
+  return testHelper<Made>(request, "make-car", over);
+}
+
+/** The renter books an instant car and pays with the simulated card. Returns the booking id. */
+async function paidTrip(
+  page: Page,
+  request: APIRequestContext,
+  over: Record<string, unknown> = {},
+): Promise<{ car: Made; id: number }> {
+  const car = await makeCar(request, { instant: true, ...over });
+  await mockStripe(page);
+  await loginPatient(page, RENTER);
+  await bookFromCarPage(page, car.id, freshDates(page), "Book this car");
+  await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
+  const id = bookingIdFrom(page.url());
+  await payWithTestCard(page);
+  return { car, id };
+}
+
+async function shift(request: APIRequestContext, id: number, hours: number): Promise<void> {
+  await testHelper(request, "shift-booking", { booking_id: id, hours_until_pickup: hours });
+}
+
+async function record(page: Page, odometer: number, kind: "check-in" | "check-out"): Promise<void> {
+  await page.getByLabel("Odometer reading").fill(String(odometer));
+  await page
+    .locator("form", { has: page.locator('input[name="kind"]') })
+    .locator('input[type="file"]')
+    .setInputFiles([photoFile("front.png"), photoFile("odometer.png")]);
+  await page.getByRole("button", { name: `Record ${kind}` }).click();
+  await expect(page.getByText(new RegExp(`${kind} by (renter|owner)`, "i")).first()).toBeVisible();
+}
+
+test("instant booking (simulated payment): book, pay, confirmed; renter and owner are emailed", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const { id } = await paidTrip(page, request);
+  const paid = await emailFor(request, RENTER, "Payment received", {
+    has: `/dashboard/bookings/${id}`,
+  });
+  expect(paid.body).toMatch(/payment of \$\d[\d,]*\.\d\d/);
+  expect(paid.body).not.toContain("USD");
+  const confirmed = await emailFor(request, OWNER, "confirmed", {
+    has: `/dashboard/bookings/${id}`,
+  });
+  expect(confirmed.body).toMatch(/payout of \$\d/);
+
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByTestId("next-step")).toContainText("Pickup is on");
+  const owner = await personPage(browser, page, OWNER);
+  await open(owner, `/dashboard/bookings/${id}`);
+  await expect(owner.getByText("Your payout")).toBeVisible();
+  await expect(owner.getByTestId("next-step")).toContainText("picks up on");
+  await owner.context().close();
+});
+
+test("request, owner accepts, renter pays from the link in the email (simulated payment)", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const car = await makeCar(request, { instant: false });
+  await mockStripe(page);
+  await loginPatient(page, RENTER);
+  await bookFromCarPage(page, car.id, freshDates(page), "Request to book");
+  await expect(page).toHaveURL(/\/dashboard\/bookings\/\d+/);
+  const id = bookingIdFrom(page.url());
+  await expect(page.getByText(/Waiting for owner/i).first()).toBeVisible();
+  const asked = await emailFor(request, OWNER, "New booking request", {
+    has: `/dashboard/bookings/${id}`,
+  });
+  expect(asked.body).toMatch(/\w{3} \d{1,2}, \d{4} to \w{3} \d{1,2}, \d{4}/);
+
+  const owner = await personPage(browser, page, OWNER);
+  await open(owner, `/dashboard/bookings/${id}`);
+  await owner.getByRole("button", { name: "Accept" }).click();
+  await expect(owner.getByTestId("next-step")).toContainText("Waiting for Riley to pay");
+  await owner.context().close();
+
+  const accepted = await emailFor(request, RENTER, "Request accepted", { has: `bookingId=${id}` });
+  await page.goto(pathIn(accepted, "/booking/payment"));
+  await expect(page.getByText("Complete payment within")).toBeVisible();
+  await payWithTestCard(page);
+  await emailFor(request, RENTER, "Payment received", { has: `/dashboard/bookings/${id}` });
+  await emailFor(request, OWNER, "confirmed", { has: `/dashboard/bookings/${id}` });
+});
+
+test("owner declines a request: the renter sees it, is told why, and is not charged", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const car = await makeCar(request, { instant: false });
+  await loginPatient(page, RENTER);
+  await bookFromCarPage(page, car.id, freshDates(page), "Request to book");
+  await expect(page).toHaveURL(/\/dashboard\/bookings\/\d+/);
+  const id = bookingIdFrom(page.url());
+  const owner = await personPage(browser, page, OWNER);
+  await open(owner, `/dashboard/bookings/${id}`);
+  await owner
+    .getByLabel(/Note to the renter if you decline/)
+    .fill("The car is in the workshop that week.");
+  await owner.getByRole("button", { name: "Decline" }).click();
+  await expect(owner.getByText(/declined/i).first()).toBeVisible();
+  await owner.context().close();
+
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByText(/owner declined this request/)).toBeVisible();
+  await expect(page.getByText(/not charged/).first()).toBeVisible();
+  const mail = await emailFor(request, RENTER, "Request declined");
+  expect(mail.body).toContain("The car is in the workshop that week.");
+  expect(mail.body).toContain("You were not charged");
+});
+
+test("renter cancels a paid trip: the refund shown is the policy refund, and the email says the same", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const { id } = await paidTrip(page, request, { policy: "flexible" });
+  await open(page, `/dashboard/bookings/${id}`);
+  await page.getByRole("button", { name: "See refund before canceling" }).click();
+  const preview = page.getByText(/^Refund:/).first();
+  await expect(preview).toBeVisible();
+  const text = (await preview.textContent()) ?? "";
+  const m = text.match(/Refund:\s*\$([\d,.]+)\s*\((\d+)% of \$([\d,.]+)\)/);
+  expect(m, text).toBeTruthy();
+  expect(m?.[2]).toBe("100"); // flexible, more than a day before pickup
+  expect(m?.[1]).toBe(m?.[3]);
+  await page.getByLabel(/Reason/).fill("My plans changed");
+  await page.getByRole("button", { name: "Cancel booking" }).click();
+  await expect(page.getByText(/Canceled by renter/)).toBeVisible();
+  await expect(page.getByText(`Refund: $${m?.[1]}`).first()).toBeVisible();
+
+  const mine = await emailFor(request, RENTER, `Booking #${id} canceled`);
+  expect(mine.body).toContain("You canceled");
+  expect(mine.body).toContain(`Refund: $${m?.[1]}`);
+  const theirs = await emailFor(request, OWNER, `Booking #${id} canceled`);
+  expect(theirs.body).toContain("The renter canceled");
+  expect(theirs.body).toContain("My plans changed");
+  expect(theirs.body).not.toContain("Refund");
+
+  const owner = await personPage(browser, page, OWNER);
+  await open(owner, `/dashboard/bookings/${id}`);
+  await expect(owner.getByText(/Canceled by renter/)).toBeVisible();
+  await owner.context().close();
+});
+
+test("inside 24 hours the refund is half, and the cancel button agrees with the policy", async ({
+  page,
+  request,
+}) => {
+  const { id } = await paidTrip(page, request, { policy: "flexible" });
+  await shift(request, id, 10);
+  await open(page, `/dashboard/bookings/${id}`);
+  await page.getByRole("button", { name: "See refund before canceling" }).click();
+  const text =
+    (await page
+      .getByText(/^Refund:/)
+      .first()
+      .textContent()) ?? "";
+  const m = text.match(/Refund:\s*\$([\d,.]+)\s*\((\d+)% of \$([\d,.]+)\)/);
+  expect(m, text).toBeTruthy();
+  expect(m?.[2]).toBe("50");
+  const paid = Number((m as RegExpMatchArray)[3].replace(",", ""));
+  expect(Number((m as RegExpMatchArray)[1].replace(",", ""))).toBeCloseTo(paid / 2, 2);
+  await page.getByRole("button", { name: "Cancel booking" }).click();
+  await expect(page.getByText(/Canceled by renter/)).toBeVisible();
+  const mail = await emailFor(request, RENTER, `Booking #${id} canceled`);
+  expect(mail.body).toContain(`Refund: $${m?.[1]}`);
+});
+
+test("owner cancels a paid trip: the renter gets everything back and is told the owner canceled", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const { id } = await paidTrip(page, request, { policy: "strict" });
+  const owner = await personPage(browser, page, OWNER);
+  await open(owner, `/dashboard/bookings/${id}`);
+  await owner.getByRole("button", { name: "See refund before canceling" }).click();
+  const text =
+    (await owner
+      .getByText(/^Refund:/)
+      .first()
+      .textContent()) ?? "";
+  const m = text.match(/Refund:\s*\$([\d,.]+)\s*\((\d+)% of \$([\d,.]+)\)/);
+  expect(m, text).toBeTruthy();
+  expect(m?.[2]).toBe("100"); // an owner cancel always refunds in full
+  await owner.getByRole("button", { name: "Cancel booking" }).click();
+  await expect(owner.getByText(/Canceled by owner/)).toBeVisible();
+  await owner.context().close();
+
+  const mine = await emailFor(request, RENTER, `Booking #${id} canceled`);
+  expect(mine.body).toContain("The owner canceled");
+  expect(mine.body).toContain(`Refund: $${m?.[1]}`);
+  const theirs = await emailFor(request, OWNER, `Booking #${id} canceled`);
+  expect(theirs.body).toContain("You canceled");
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByText(/Canceled by owner/)).toBeVisible();
+});
+
+test("check-in, return with photos, reviews from both sides, then a damage claim the admin decides", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const { id } = await paidTrip(page, request);
+  await shift(request, id, 2); // pickup is inside the 24 hours when the check opens
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByRole("link", { name: "Record pickup check" })).toBeVisible();
+  await record(page, 41_000, "check-in");
+  await expect(page.getByRole("link", { name: "Photo 2" }).first()).toBeVisible();
+
+  const owner = await personPage(browser, page, OWNER);
+  await open(owner, `/dashboard/bookings/${id}`);
+  await record(owner, 41_000, "check-in");
+  // The owner can open the renter's photo; the link is private to the two of them.
+  const href = await owner.getByRole("link", { name: "Photo 1" }).first().getAttribute("href");
+  expect((await owner.request.get(href as string)).status()).toBe(200);
+
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByTestId("next-step")).toContainText("Return the car by");
+  await record(page, 41_300, "check-out");
+  await open(owner, `/dashboard/bookings/${id}`);
+  await record(owner, 41_300, "check-out");
+  await expect(owner.getByTestId("next-step")).toContainText("Trip finished");
+
+  // Reviews, both ways.
+  await open(page, `/dashboard/bookings/${id}`);
+  await page.getByLabel("Comment (public)").fill("Lovely car, easy handover.");
+  await page.getByRole("button", { name: "Post review" }).click();
+  await expect(page.getByText("Your review")).toBeVisible();
+  await owner.reload();
+  await owner.getByRole("button", { name: "4 stars" }).click();
+  await owner.getByLabel("Comment (public)").fill("Careful renter.");
+  await owner.getByRole("button", { name: "Post review" }).click();
+  await expect(owner.getByText("Your review")).toBeVisible();
+  const toOwner = await emailFor(request, OWNER, "You received a review", {
+    has: `booking #${id}`,
+  });
+  expect(toOwner.body).toContain("5-star");
+  const toRenter = await emailFor(request, RENTER, "You received a review", {
+    has: `booking #${id}`,
+  });
+  expect(toRenter.body).toContain("4-star");
+
+  // Damage claim: the owner opens it, the admin decides.
+  await owner.reload();
+  await owner.getByLabel("What happened").fill("Scratch on the left door.");
+  await owner.getByLabel(/Amount claimed/).fill("150");
+  await owner
+    .locator('input[type="file"][name="photos"]')
+    .last()
+    .setInputFiles([photoFile("scratch.png")]);
+  await owner.getByRole("button", { name: "Open damage claim" }).click();
+  await expect(owner.getByText(/Claim sent/)).toBeVisible();
+  const opened = await emailFor(request, RENTER, "Damage claim opened", {
+    has: `/dashboard/bookings/${id}`,
+  });
+  expect(opened.body).toContain("$150.00");
+  expect(opened.body).toContain("Scratch on the left door.");
+
+  const admin = await personPage(browser, page, "admin@example.com");
+  await open(admin, "/admin/claims");
+  const card = admin
+    .locator("p", { hasText: new RegExp(`^Booking #${id}, asks`) })
+    .locator("xpath=..");
+  await expect(card).toContainText("$150");
+  await card.getByLabel("Decision note").fill("Photos show the scratch was there before.");
+  await card.getByRole("button", { name: "Reject" }).click();
+  await expect(admin.locator("p", { hasText: new RegExp(`^Booking #${id}, asks`) })).toHaveCount(0);
+  await admin.context().close();
+  await owner.context().close();
+
+  for (const who of [OWNER, RENTER]) {
+    const decided = await emailFor(request, who, `Damage claim decided: booking #${id}`);
+    expect(decided.body).toContain("did not approve");
+    expect(decided.body).toContain("Nothing is taken from the deposit");
+    expect(decided.body).toContain("Photos show the scratch was there before.");
+  }
+});
+
+test("sale: offer, seller counters, buyer accepts, seller marks sold; every email goes to the right person", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const title = `1977 Ford Bronco ${Date.now()}`;
+  const listing = await testHelper<{ id: number }>(request, "make-listing", {
+    title,
+    price: "30000",
+  });
+  await loginPatient(page, RENTER);
+  await open(page, `/buy/${listing.id}`);
+  await page.locator("#offer").getByRole("button", { name: "Make an offer" }).click();
+  await page.getByLabel(/Your offer/).fill("24000");
+  await page.locator("#offer").getByRole("button", { name: "Send offer" }).click();
+  await expect(page.getByText(/Offer sent/)).toBeVisible();
+  const received = await emailFor(request, OWNER, `New offer on ${title}`);
+  expect(received.body).toContain("$24,000.00");
+  expect(received.body).toContain(`/dashboard/selling/${listing.id}`);
+
+  const seller = await personPage(browser, page, OWNER);
+  await open(seller, `/dashboard/selling/${listing.id}`);
+  await seller.getByRole("button", { name: "Counter" }).click();
+  await seller.getByLabel(/Counter amount/).fill("27000");
+  await seller.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(seller.getByText(/Your counter-offer: \$27,000/)).toBeVisible();
+  const countered = await emailFor(request, RENTER, `Counter-offer on ${title}`);
+  expect(countered.body).toContain("$27,000.00");
+  expect(countered.body).toContain("/dashboard/buying");
+
+  await open(page, "/dashboard/buying");
+  const card = page
+    .locator("div")
+    .filter({ hasText: title })
+    .filter({ has: page.getByRole("button", { name: "Accept" }) })
+    .last();
+  await expect(card).toContainText("Seller's counter-offer: $27,000");
+  await card.getByRole("button", { name: "Accept" }).click();
+  await expect(page.getByText("Offer accepted. Contact each other").first()).toBeVisible();
+  const mine = await apiAs<{ results?: Offer[] } | Offer[]>(page, "GET", "/api/offers/");
+  const offers = Array.isArray(mine.data) ? mine.data : (mine.data.results ?? []);
+  expect(offers.find((o) => o.listing === listing.id && o.status === "accepted")).toBeTruthy();
+  const toBuyer = await emailFor(request, RENTER, `Offer accepted: ${title}`);
+  expect(toBuyer.body).toContain("$27,000.00");
+  expect(toBuyer.body).toContain("does not handle payment");
+  const toSeller = await emailFor(request, OWNER, `You accepted an offer: ${title}`);
+  expect(toSeller.body).toContain("$27,000.00");
+
+  await seller.reload();
+  await expect(seller.getByText(/You accepted an offer/)).toBeVisible();
+  await seller.getByRole("button", { name: "Mark as sold" }).click();
+  await expect(seller.getByRole("button", { name: "Mark as sold" })).toHaveCount(0);
+  await seller.context().close();
+  const after = await apiAs<{ status: string }>(page, "GET", `/api/sale-listings/${listing.id}/`);
+  expect(after.data.status).toBe("sold");
+});
+
+test("a question to a seller starts a message thread both can read, with an email each way", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const title = `1977 Ford Bronco ${Date.now()}`;
+  const listing = await testHelper<{ id: number }>(request, "make-listing", { title });
+  await loginPatient(page, RENTER);
+  await open(page, `/buy/${listing.id}`);
+  await page.locator("#offer").getByRole("button", { name: "Ask a question" }).click();
+  await page.getByLabel("Ask the seller a question").fill("Does it have the original engine?");
+  await page.getByRole("button", { name: "Send question" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/messages\/\d+/);
+  const thread = page.url().match(/messages\/(\d+)/)?.[1] as string;
+  await expect(page.getByText("Does it have the original engine?")).toBeVisible();
+  const got = await emailFor(request, OWNER, "New message from Riley", {
+    has: `/dashboard/messages/${thread}`,
+  });
+  expect(got.body).toContain("Does it have the original engine?");
+
+  const seller = await personPage(browser, page, OWNER);
+  await open(seller, pathIn(got, "/dashboard/messages"));
+  await expect(seller.getByText("Does it have the original engine?")).toBeVisible();
+  await seller.getByLabel("Message").fill("Yes, the numbers match.");
+  await seller.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(seller.getByText("Yes, the numbers match.")).toBeVisible();
+  await seller.context().close();
+  const back = await emailFor(request, RENTER, "New message from Sam", {
+    has: `/dashboard/messages/${thread}`,
+  });
+  expect(back.body).toContain("Yes, the numbers match.");
+  await page.reload();
+  await expect(page.getByText("Yes, the numbers match.")).toBeVisible();
+});
+
+test("saved search: save it from the results, switch its email alerts off and on, delete it", async ({
+  page,
+}) => {
+  await loginPatient(page, RENTER);
+  const q = "Corvette"; // the demo car that matches, so the results (and the save button) show
+  await open(page, `/vehicles?era=classic&q=${q}`);
+  await page
+    .getByRole("button", { name: /Save search/ })
+    .first()
+    .click();
+  await expect(page.getByText(/Saved\. We.ll email you/)).toBeVisible();
+
+  await open(page, "/dashboard/buying");
+  const row = page
+    .locator("div")
+    .filter({ hasText: q })
+    .filter({ has: page.getByTestId("alerts-state") })
+    .last();
+  await expect(row.getByTestId("alerts-state")).toHaveText("Email alerts on");
+  await row.getByRole("button", { name: "Turn alerts off" }).click();
+  await expect(row.getByTestId("alerts-state")).toHaveText("Email alerts off");
+  await page.reload();
+  await expect(row.getByTestId("alerts-state")).toHaveText("Email alerts off");
+  await row.getByRole("button", { name: "Turn alerts on" }).click();
+  await expect(row.getByTestId("alerts-state")).toHaveText("Email alerts on");
+  await row.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText(q)).toHaveCount(0);
+});
+
+test("password reset: the emailed link sets a new password once, the old one stops working", async ({
+  page,
+  browser,
+  request,
+}, info) => {
+  // Forgot and reset are rate limited (5 an hour), so this runs on the computer size only.
+  test.skip(info.project.name !== "desktop", "reset emails are rate limited: one run");
+  const email = await signupFresh(page, "reset");
+  const other = await browser.newContext();
+  const visitor = await other.newPage();
+  await visitor.goto("/forgot-password", { waitUntil: "networkidle" });
+  await visitor.getByLabel("Email").fill(email);
+  await visitor.getByRole("button", { name: "Send reset link" }).click();
+  await expect(visitor.getByTestId("forgot-sent")).toContainText("If an account exists");
+  const mail = await emailFor(request, email, /password/i, { has: "/reset-password?uid=" });
+  const link = pathIn(mail, "/reset-password");
+  const next = "Brand@2027new";
+  await visitor.goto(link, { waitUntil: "networkidle" });
+  await visitor.getByLabel("New password", { exact: true }).fill(next);
+  await visitor.getByLabel("Confirm new password").fill(next);
+  await visitor.getByRole("button", { name: "Change password" }).click();
+  await expect(visitor.getByTestId("reset-done")).toBeVisible();
+  await loginWith(visitor, email, FRESH_PASSWORD);
+  await expect(visitor.getByText("Invalid email or password")).toBeVisible();
+  await loginWith(visitor, email, next);
+  await expect(visitor).toHaveURL(/\/dashboard/);
+  // The same link cannot be used twice.
+  await visitor.goto(link, { waitUntil: "networkidle" });
+  await visitor.getByLabel("New password", { exact: true }).fill("Another@2027pass");
+  await visitor.getByLabel("Confirm new password").fill("Another@2027pass");
+  await visitor.getByRole("button", { name: "Change password" }).click();
+  await expect(visitor.getByTestId("reset-invalid")).toBeVisible();
+  await other.close();
+  void PASSWORD;
+});
+
+test("delete account: password and DELETE, signed out, the login no longer works", async ({
+  page,
+}) => {
+  const email = await signupFresh(page, "gone");
+  await open(page, "/dashboard/settings");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  const dialog = page.getByRole("dialog", { name: /Delete your account/ });
+  await dialog.getByLabel("Your password").fill(FRESH_PASSWORD);
+  await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await dialog.getByRole("button", { name: "Permanently delete" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await loginWith(page, email, FRESH_PASSWORD);
+  await expect(page.getByText("Invalid email or password")).toBeVisible();
+});
