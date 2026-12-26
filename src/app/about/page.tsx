@@ -107,6 +107,14 @@ export default function AboutPage(): JSX.Element {
             ))}
           </dl>
         </section>
+
+        <p className="text-textMuted text-sm">
+          Place names and locations from{" "}
+          <a href="https://www.geonames.org" className="link" rel="noreferrer">
+            GeoNames
+          </a>
+          , CC BY 4.0.
+        </p>
       </Container>
 
       <section className="bg-muted">

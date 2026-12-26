@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Combo, fieldBox, fieldInput, fieldLabel } from "@/components/search/Combo";
 import { DateRangePicker, formatRange } from "@/components/ui/DateRangePicker";
+import { apiGet } from "@/lib/api";
 import {
   cityLabel,
   hrefWith,
@@ -14,6 +15,12 @@ import {
   type Params,
 } from "@/lib/search";
 import { cn } from "@/lib/utils";
+
+interface PlaceSuggestion {
+  label: string;
+  near: string;
+  count: number;
+}
 
 export type ModeOptions = Record<Mode, { cities: CityCount[]; makes: MakeCount[] }>;
 
@@ -87,6 +94,15 @@ export function SearchPanel({
   const [maxPrice, setMaxPrice] = useState(params.price_max ?? "");
   const { cities, makes } = options[mode];
 
+  const suggestPlaces = useCallback(
+    async (typed: string) => {
+      const { data } = await apiGet<PlaceSuggestion[]>(
+        `/api/places/?q=${encodeURIComponent(typed)}&mode=${mode}`,
+      );
+      return data.map((s) => ({ value: s.near, label: s.label, count: s.count }));
+    },
+    [mode],
+  );
   const cityOptions = cities.map((c) => ({ value: c.city, label: cityLabel(c), count: c.count }));
   const makeOptions = makes.map((m) => ({ value: m.make, label: m.make, count: m.count }));
 
@@ -131,6 +147,7 @@ export function SearchPanel({
               value={where}
               onChange={setWhere}
               options={cityOptions}
+              suggest={suggestPlaces}
               placeholder="City, such as Boise or Toronto"
             />
             <DateRangePicker
@@ -175,6 +192,7 @@ export function SearchPanel({
               value={where}
               onChange={setWhere}
               options={cityOptions}
+              suggest={suggestPlaces}
               placeholder="Anywhere"
             />
             <label htmlFor="search-price" className={fieldBox}>

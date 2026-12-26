@@ -23,10 +23,27 @@ export interface SearchHelp<T> {
   other_mode: { mode: Mode; count: number } | null;
   drop: { filter: string; keys: string[]; count: number }[];
 }
+export interface PlaceChoice {
+  label: string;
+  near: string;
+  country: "US" | "CA";
+}
+/** What a typed Where was understood as: a town, a ZIP or postal area, or a whole state or province. */
+export interface SearchPlace {
+  city: string | null;
+  state?: string | null;
+  label?: string;
+  kind?: "town" | "postal" | "state" | null;
+  country: "US" | "CA" | null;
+  unit: Unit | null;
+  unknown?: boolean;
+  ambiguous?: boolean;
+  choices?: PlaceChoice[];
+}
 export interface SearchSummary<T = unknown> {
   mode: Mode;
   total: number;
-  place: { city: string; country: "US" | "CA" | null; unit: Unit | null; unknown?: boolean } | null;
+  place: SearchPlace | null;
   unit: Unit | null;
   terms: string[];
   makes: MakeCount[];
@@ -68,11 +85,11 @@ export function unitWord(unit: Unit, n = 2): string {
 /** "In Boise" for a car in the searched city (or within 8 km), else "Vancouver, 121 mi away"; null without a place. */
 export function distanceText(
   car: { city: string; distance_km?: number | null },
-  place: { city: string } | null | undefined,
+  place: { city: string | null } | null | undefined,
   unit: Unit | null | undefined,
 ): string | null {
   if (!place || typeof car.distance_km !== "number") return null;
-  if (car.city.toLowerCase() === place.city.toLowerCase() || car.distance_km < 8) {
+  if (car.city.toLowerCase() === place.city?.toLowerCase() || car.distance_km < 8) {
     return `In ${car.city}`;
   }
   const u: Unit = unit ?? "mi";
@@ -114,6 +131,11 @@ export function matches(choice: string, typed: string): boolean {
   const c = choice.toLowerCase();
   if (NICKNAMES[t]?.toLowerCase() === c) return true;
   return c.startsWith(t) || c.split(/[\s-]+/).some((w) => w.startsWith(t));
+}
+
+/** The searched place as a person says it: "Meridian, ID", "Idaho". */
+export function placeTitle(place: { city: string | null; label?: string }): string {
+  return place.label || place.city || "";
 }
 
 export function cityLabel(c: { city: string; state: string }): string {

@@ -32,6 +32,7 @@ export function Combo({
   name,
   emptyText = "Nothing matches. Search anyway and we'll look for it.",
   className,
+  suggest,
 }: {
   id: string;
   label: string;
@@ -42,13 +43,38 @@ export function Combo({
   name?: string;
   emptyText?: string;
   className?: string;
+  /** Asked (after a short pause) for more choices as you type; its answer replaces the list. */
+  suggest?: (typed: string) => Promise<ComboOption[]>;
 }): JSX.Element {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [typed, setTyped] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const shown = options.filter((o) => !typed || matches(o.label, value)).slice(0, 12);
+  const [remote, setRemote] = useState<ComboOption[] | null>(null);
+  const asking = Boolean(suggest) && typed && value.trim().length >= 2;
+  const shown = (
+    (asking ? remote : null) ?? options.filter((o) => !typed || matches(o.label, value))
+  ).slice(0, 12);
+
+  useEffect(() => {
+    const text = value.trim();
+    if (!suggest || !typed || text.length < 2) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      suggest(text)
+        .then((found) => {
+          if (current) setRemote(found.length ? found : null);
+        })
+        .catch(() => {
+          if (current) setRemote(null);
+        });
+    }, 200);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [value, typed, suggest]);
 
   useEffect(() => {
     if (!open) return;
@@ -132,7 +158,7 @@ export function Combo({
                 )}
               >
                 <span>{o.label}</span>
-                {typeof o.count === "number" ? (
+                {typeof o.count === "number" && o.count > 0 ? (
                   <span className="text-textMuted tabular text-sm">
                     {o.count} {o.count === 1 ? "car" : "cars"}
                   </span>

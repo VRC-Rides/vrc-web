@@ -213,3 +213,23 @@ test("phone: with dates from the search, the price bar offers the total, not Cho
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
   await expect(page.getByTestId("jump-bar").getByRole("button")).toHaveText("See the total");
 });
+
+test("Where suggests real towns as you type, not only cities with cars", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("combobox", { name: "Where" }).fill("Nam");
+  await expect(page.getByRole("option", { name: /Nampa, ID/ })).toBeVisible();
+});
+
+test("Portland asks which one, and the buttons switch the search", async ({ page }) => {
+  await page.goto("/vehicles?where=Portland", { waitUntil: "networkidle" });
+  await expect(page.getByText("Did you mean")).toBeVisible();
+  await page.getByRole("link", { name: "Portland, ME" }).click();
+  await expect(page).toHaveURL(/where=Portland%2C\+ME/);
+  await expect(page.getByText("Did you mean")).toHaveCount(0);
+});
+
+test("a state shows its cars, with an In Idaho heading", async ({ page }) => {
+  await page.goto("/vehicles?where=Idaho", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/in Idaho/);
+  await expect(page.getByTestId("car-card").first()).toBeVisible();
+});

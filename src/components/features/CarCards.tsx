@@ -26,7 +26,7 @@ function cap(s: string): string {
 
 /** Where the car is, relative to the search when there is one. */
 export interface PlaceContext {
-  place?: { city: string } | null;
+  place?: { city: string | null } | null;
   unit?: Unit | null;
   /** The results page, so the listing can link back to it. */
   from?: string;

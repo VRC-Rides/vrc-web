@@ -12,6 +12,7 @@ import {
   filterLabel,
   hrefWith,
   hrefWithout,
+  placeTitle,
   radiusIn,
   unitWord,
   type Mode,
@@ -73,9 +74,17 @@ export async function ResultsView({
   const what = mode === "rent" ? "to rent" : "for sale";
   const heading = failed
     ? "Search is unavailable right now"
-    : `${cars.length ? plural(cars.length) : "No cars"} ${what}${place ? ` near ${place.city}` : ""}`;
+    : `${cars.length ? plural(cars.length) : "No cars"} ${what}${
+        place
+          ? place.kind === "state"
+            ? ` in ${placeTitle(place)}`
+            : ` near ${placeTitle(place)}`
+          : ""
+      }`;
   const sub = place
-    ? `Within ${radius} ${unitWord(unit, radius)} of ${place.city}`
+    ? place.kind === "state"
+      ? `Everywhere in ${placeTitle(place)}`
+      : `Within ${radius} ${unitWord(unit, radius)} of ${placeTitle(place)}`
     : mode === "rent"
       ? "United States and Canada"
       : "Sold by their owners. You and the seller complete the sale yourselves.";
@@ -106,6 +115,9 @@ export async function ResultsView({
           <h1 className="t-h2">{heading}</h1>
           <p className="text-textMuted">{sub}</p>
         </div>
+        {place?.ambiguous && place.choices?.length ? (
+          <DidYouMean choices={place.choices} base={base} params={params} />
+        ) : null}
       </div>
 
       <div className="px-gutter pb-[max(2.5rem,3.6vw)]">
@@ -153,6 +165,34 @@ export async function ResultsView({
   );
 }
 
+/** Several towns share the typed name: short buttons that switch the search to the one meant. */
+function DidYouMean({
+  choices,
+  base,
+  params,
+}: {
+  choices: NonNullable<SearchSummary["place"]>["choices"];
+  base: string;
+  params: Params;
+}): JSX.Element {
+  return (
+    <div className="mb-[max(0.8rem,1vw)] flex flex-wrap items-center gap-[0.5em]">
+      <p className="text-textMuted">Did you mean</p>
+      {(choices ?? []).map((c, i, all) => (
+        <span key={c.near} className="inline-flex items-center gap-[0.5em]">
+          <Link
+            href={hrefWith(base, params, { where: c.near })}
+            className={buttonClass("secondary", "md")}
+          >
+            {c.label}
+          </Link>
+          {i < all.length - 1 ? <span className="text-textMuted">or</span> : <span>?</span>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** Never a dead end: the nearest cars, the same car in the other kind of listing, or the filter to drop. */
 function NoMatch({
   mode,
@@ -186,8 +226,10 @@ function NoMatch({
   } else if (help?.nearest.length && place) {
     lines.push(
       <p key="near" className="t-card">
-        No cars {what} within {radius} {unitWord(unit, radius)} of {place.city}. The nearest are
-        below.
+        {place.kind === "state"
+          ? `No cars ${what} in ${placeTitle(place)}.`
+          : `No cars ${what} within ${radius} ${unitWord(unit, radius)} of ${placeTitle(place)}.`}{" "}
+        The nearest are below.
       </p>,
     );
   } else if (!help?.other_mode) {
@@ -195,7 +237,8 @@ function NoMatch({
       <p key="none" className="t-card">
         No {thing ? `${thing} ` : "cars "}
         {what}
-        {place ? ` near ${place.city}` : ""} with these filters.
+        {place ? ` ${place.kind === "state" ? "in" : "near"} ${placeTitle(place)}` : ""} with these
+        filters.
       </p>,
     );
   }
