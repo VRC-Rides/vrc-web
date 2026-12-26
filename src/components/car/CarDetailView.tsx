@@ -41,14 +41,7 @@ export async function CarDetailView({
     serverGet<Paged<Review>>(`/api/reviews/?vehicle=${id}`, 120),
   ]);
   if (!car) notFound();
-  const [sameEra, everyone] = await Promise.all([
-    serverGet<Paged<Vehicle>>(`/api/vehicles/?era=${car.era}`, 120),
-    serverGet<Paged<Vehicle>>(`/api/vehicles/`, 120),
-  ]);
-  const others = [...rows(sameEra), ...rows(everyone)].filter(
-    (c, i, all) => c.id !== car.id && all.findIndex((x) => x.id === c.id) === i,
-  );
-  const similar = others.slice(0, 4);
+  const similar = (await serverGet<Vehicle[]>(`/api/vehicles/${id}/similar/`, 120)) ?? [];
   const reviews = rows(reviewData);
   const name = `${car.make} ${car.model}`;
   const title = `${car.year} ${name}${car.trim ? ` ${car.trim}` : ""}`;

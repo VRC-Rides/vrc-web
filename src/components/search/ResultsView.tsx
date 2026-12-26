@@ -106,6 +106,7 @@ export async function ResultsView({
             options={options}
             params={params}
             makeLabel={summary?.make_label}
+            qLabel={summary?.q_label}
           />
         </div>
         <div className="mt-[0.7em]">
@@ -225,9 +226,8 @@ function NoMatch({
   const help = summary?.help;
   const place = summary?.place ?? null;
   const currency = place?.country === "CA" ? "CAD" : "USD";
-  const thing = summary?.terms.length
-    ? summary.terms.join(" ")
-    : (params.make ? summary?.make_label || params.make : params.q) || "";
+  const thing =
+    summary?.q_label || (params.make ? summary?.make_label || params.make : params.q) || "";
   const what = mode === "rent" ? "to rent" : "for sale";
   const lines: JSX.Element[] = [];
 

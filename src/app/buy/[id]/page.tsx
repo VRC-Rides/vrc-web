@@ -10,9 +10,8 @@ import { OfferWidget } from "@/components/features/OfferWidget";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { BOOKING_STATUS, money, placeName } from "@/lib/format";
 import { serverGet } from "@/lib/server-api";
-import { serverGet as get } from "@/lib/server-api";
 import { ListingCard } from "@/components/features/Cards";
-import { rows, type Paged, type SaleListing } from "@/lib/vrc";
+import type { SaleListing } from "@/lib/vrc";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -39,15 +38,12 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
   const { id } = await params;
   const sp = (await searchParams) ?? {};
   const from = typeof sp.from === "string" ? sp.from : undefined;
-  const [listing, othersData] = await Promise.all([
+  const [listing, similarData] = await Promise.all([
     serverGet<SaleListing>(`/api/sale-listings/${id}/`, 30),
-    get<Paged<SaleListing>>("/api/sale-listings/", 120),
+    serverGet<SaleListing[]>(`/api/sale-listings/${id}/similar/`, 120),
   ]);
   if (!listing) notFound();
-  const similar = rows(othersData)
-    .filter((l) => l.id !== listing.id)
-    .sort((a, b) => Number(b.era === listing.era) - Number(a.era === listing.era))
-    .slice(0, 3);
+  const similar = (similarData ?? []).slice(0, 3);
   const price = money(listing.asking_price, listing.currency);
   const facts: [string, string | number | null][] = [
     ["Year", listing.year],

@@ -228,11 +228,13 @@ export function SearchSummaryBox({
   options,
   params,
   makeLabel,
+  qLabel,
 }: {
   mode: Mode;
   options: ModeOptions;
   params: Params;
   makeLabel?: string | null;
+  qLabel?: string | null;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -260,7 +262,7 @@ export function SearchSummaryBox({
           makeLabel || params.make || "Any make",
         ]
       : [
-          params.q || "Any car",
+          qLabel || params.q || "Any car",
           params.where || "Anywhere",
           params.price_max
             ? `Up to $${Number(params.price_max).toLocaleString("en-US")}`
