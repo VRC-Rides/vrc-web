@@ -44,7 +44,7 @@ export default function MyCarsPage(): JSX.Element {
                       className="rounded-md text-sm"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="t-card truncate">{c.name}</p>
+                      <p className="t-card break-words">{c.name}</p>
                       <p className="text-textMuted text-sm">
                         {c.daily_rate ? `${money(c.daily_rate, c.currency)} / day` : "No price yet"}
                         , {c.city}

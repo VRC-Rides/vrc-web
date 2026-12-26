@@ -4,7 +4,7 @@ export interface PhotoCredit {
   usedOn: string;
   subject: string;
   author: string;
-  licence: string;
+  license: string;
   licenceUrl: string;
   sourceUrl: string;
   /** Where the photo comes from; Wikimedia Commons unless stated. */
@@ -18,7 +18,7 @@ export const SITE_PHOTOS: PhotoCredit[] = [
     usedOn: "Home page, top",
     subject: "Mid-1960s Chevrolet Chevy II Nova SS",
     author: "Wesley Tingey",
-    licence: "Unsplash License",
+    license: "Unsplash License",
     licenceUrl: "https://unsplash.com/license",
     sourceUrl: "https://unsplash.com/photos/2fBqe0w7bx8",
     source: "Unsplash",
@@ -30,7 +30,7 @@ export const SITE_PHOTOS: PhotoCredit[] = [
     usedOn: "Home page, Own a classic?",
     subject: "1966 Ford Thunderbird",
     author: "Alf van Beem",
-    licence: "CC0 1.0 (public domain dedication)",
+    license: "CC0 1.0 (public domain dedication)",
     licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Black_1966_Ford_thunderbird_pic2.JPG",
     changes:
@@ -41,7 +41,7 @@ export const SITE_PHOTOS: PhotoCredit[] = [
     usedOn: "Sell your car page, top",
     subject: "1962 Lincoln Continental",
     author: "Greg Gjerdingen from Willmar, USA",
-    licence: "CC BY 2.0",
+    license: "CC BY 2.0",
     licenceUrl: "https://creativecommons.org/licenses/by/2.0",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:1962_Lincoln_Continental_(29992973951).jpg",
     changes:
@@ -52,7 +52,7 @@ export const SITE_PHOTOS: PhotoCredit[] = [
     usedOn: "Rent out your car page, top",
     subject: "1966 Oldsmobile Toronado",
     author: "Greg Gjerdingen from Willmar, USA",
-    licence: "CC BY 2.0",
+    license: "CC BY 2.0",
     licenceUrl: "https://creativecommons.org/licenses/by/2.0",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:1966_Oldsmobile_Toronado_(28862800095).jpg",
     changes:

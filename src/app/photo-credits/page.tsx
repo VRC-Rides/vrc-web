@@ -7,20 +7,20 @@ import { serverGet } from "@/lib/server-api";
 export const metadata = {
   title: "Photo credits",
   description:
-    "Who took the photographs used on VRC Rides, where they come from and their licences.",
+    "Who took the photographs used on VRC Rides, where they come from and their licenses.",
 };
 
 function Credit({
   author,
   sourceUrl,
-  licence,
+  license,
   licenceUrl,
   changes,
   source = "Wikimedia Commons",
 }: {
   author: string;
   sourceUrl: string;
-  licence: string;
+  license: string;
   licenceUrl: string;
   changes: string;
   source?: string;
@@ -35,10 +35,10 @@ function Credit({
           {source}
         </a>
       </dd>
-      <dt className="text-textMuted">Licence</dt>
+      <dt className="text-textMuted">License</dt>
       <dd>
         <a href={licenceUrl} className="link" rel="noopener noreferrer license">
-          {licence}
+          {license}
         </a>
       </dd>
       <dt className="text-textMuted">Changes</dt>
@@ -55,8 +55,8 @@ export default async function PhotoCreditsPage(): Promise<JSX.Element> {
         <header className="mb-fl-l max-w-measure space-y-3">
           <h1 className="t-h1">Photo credits</h1>
           <p className="text-textMuted t-lead">
-            The photographs on this site are used under licences that allow commercial use. Here is
-            who took each one, where it comes from, its licence and what we changed.
+            The photographs on this site are used under licenses that allow commercial use. Here is
+            who took each one, where it comes from, its license and what we changed.
           </p>
         </header>
 
@@ -78,7 +78,7 @@ export default async function PhotoCreditsPage(): Promise<JSX.Element> {
                 <Credit
                   author={p.author}
                   sourceUrl={p.sourceUrl}
-                  licence={p.licence}
+                  license={p.license}
                   licenceUrl={p.licenceUrl}
                   changes={p.changes}
                   source={p.source}
@@ -110,7 +110,7 @@ export default async function PhotoCreditsPage(): Promise<JSX.Element> {
                         <Credit
                           author={p.author}
                           sourceUrl={p.source_url}
-                          licence={p.licence}
+                          license={p.licence}
                           licenceUrl={p.licence_url}
                           changes={p.changes}
                         />

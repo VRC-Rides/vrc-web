@@ -29,7 +29,7 @@ export default function TermsPage(): JSX.Element {
             responsible for activity on your account.
           </li>
           <li>
-            Information you give us must be accurate, including identity, licence and ownership
+            Information you give us must be accurate, including identity, license and ownership
             documents.
           </li>
         </ul>
@@ -46,7 +46,7 @@ export default function TermsPage(): JSX.Element {
             owner has 24 hours to accept; after acceptance you have 60 minutes to pay.
           </li>
           <li>
-            If you drive the car yourself, you need an approved driving licence valid through the
+            If you drive the car yourself, you need an approved driving license valid through the
             return date and must meet the car&apos;s minimum age on the pickup day.
           </li>
           <li>

@@ -130,18 +130,22 @@ export default function AdminBookingsPage(): JSX.Element {
           data={refunds.data}
           onRetry={refunds.reload}
         >
-          {(d) => (
-            <ul className="space-y-1 text-sm">
-              {rows(d)
-                .slice(0, 50)
-                .map((r) => (
-                  <li key={r.id}>
-                    {localDate(r.created_at)}, booking #{r.booking_id},{" "}
-                    {money(r.amount, r.currency)}, {r.reason}, <StatusBadge status={r.status} />
-                  </li>
-                ))}
-            </ul>
-          )}
+          {(d) =>
+            rows(d).length === 0 ? (
+              <p className="text-textMuted text-sm">No refunds yet.</p>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {rows(d)
+                  .slice(0, 50)
+                  .map((r) => (
+                    <li key={r.id}>
+                      {localDate(r.created_at)}, booking #{r.booking_id},{" "}
+                      {money(r.amount, r.currency)}, {r.reason}, <StatusBadge status={r.status} />
+                    </li>
+                  ))}
+              </ul>
+            )
+          }
         </Async>
       </section>
     </div>

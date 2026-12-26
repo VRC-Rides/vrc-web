@@ -31,18 +31,19 @@
 }
 
 /* ---- Sizes come from the screen ----------------------------------------------------------------
- * The formulas are the design's (review/new-design/styles.css): each size is a small minimum, then
- * grows with the screen width, with no upper limit. Because the fixed part is in rem, the reader's
+ * The formulas are the design's (review/new-design/styles.css): every text size is a rem part plus
+ * a share of the screen width, so it grows at every width with no flat stretch and no upper limit.
+ * Typing fields alone keep a 16px floor so phone browsers do not zoom in. Because the fixed part is in rem, the reader's
  * own text size and zoom still work on top. Nothing else on the site sets a size of its own:
  * scripts/check-sizes.mjs fails the lint if a page writes a fixed font size.
  */
 :root {
-  --h1: max(1.42rem, calc(1.1rem + 0.98vw)); /* the home headline */
-  --h1-page: max(1.3rem, calc(1.2rem + 0.5vw)); /* page headings */
-  --h2: max(1.12rem, calc(0.98rem + 0.45vw)); /* section headings */
-  --name: max(1rem, calc(0.9rem + 0.21vw)); /* car names, small headings */
-  --b: max(0.92rem, calc(0.8rem + 0.18vw)); /* body text */
-  --s: max(0.81rem, calc(0.74rem + 0.12vw)); /* labels, meta */
+  --h1: calc(1.12rem + 0.96vw); /* the home headline */
+  --h1-page: calc(1.1rem + 0.55vw); /* page headings */
+  --h2: calc(0.99rem + 0.44vw); /* section headings */
+  --name: calc(0.93rem + 0.175vw); /* car names, small headings */
+  --b: calc(0.84rem + 0.14vw); /* body text */
+  --s: calc(0.765rem + 0.09vw); /* labels, meta */
 
   /* One fluid unit for everything else: 1rem on a phone, growing in step with body text. */
   --u: calc(var(--b) / 0.92);
@@ -215,6 +216,9 @@ textarea {
     position: relative;
     order: -1;
     aspect-ratio: var(--photo-ratio-phone, 1.72 / 1);
+    /* Stacked, the photo never takes so much height that the headline and its text fall below
+       the fold; the floor keeps a wide phone on its side from cropping the car to a strip. */
+    max-height: max(42svh, calc(100vw / 2.6));
     overflow: hidden;
   }
   .panel-split > .panel-photo img {
@@ -223,7 +227,7 @@ textarea {
     object-fit: cover;
     display: block;
   }
-  @media (min-width: 68rem) {
+  @media (min-width: 56rem) {
     .panel-split {
       grid-template-columns: minmax(0, var(--copy-fr, 41fr)) minmax(0, var(--photo-fr, 59fr));
     }
@@ -235,6 +239,7 @@ textarea {
     .panel-split > .panel-photo {
       order: 0;
       aspect-ratio: auto;
+      max-height: none;
     }
     .panel-split > .panel-photo::before {
       content: "";
@@ -249,7 +254,7 @@ textarea {
     align-self: center;
     padding: calc(1.6 * var(--u)) var(--gutter) calc(1.8 * var(--u));
   }
-  @media (min-width: 68rem) {
+  @media (min-width: 56rem) {
     .panel-copy {
       padding: max(3.2rem, calc(2.2rem + 2vw)) max(1.5rem, 3vw) max(2rem, 2.8vw) var(--gutter);
     }

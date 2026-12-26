@@ -4,7 +4,7 @@
  * src/app/globals.css (which come from the screen width). Run by `npm run lint`.
  *
  * Allowed: Tailwind text-xs ... text-6xl (mapped to the tokens), text-[length:var(--...)],
- * and font sizes that use a token (var(--...)) or a screen-based formula (max(..vw..)).
+ * and font sizes that use a token (var(--...)) or a screen-based formula (calc(..vw..)).
  * Flagged: text-[14px], text-[1.1rem], fontSize: 14, fontSize: "0.9rem", font-size: 16px, ...
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -15,7 +15,10 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(ROOT, "src");
 const TOKENS = join("src", "app", "globals.css");
 
-const screenBased = (v) => /var\(--/.test(v) || (/max\(/.test(v) && /vw/.test(v)) || /^\s*(inherit|1em|100%)\s*$/.test(v);
+const screenBased = (v) =>
+  /var\(--/.test(v) ||
+  (/(max|calc)\(/.test(v) && /vw/.test(v)) ||
+  /^\s*(inherit|1em|100%)\s*$/.test(v);
 
 function* files(dir) {
   for (const name of readdirSync(dir)) {
@@ -41,14 +44,17 @@ for (const file of files(SRC)) {
       const m = line.match(/font-size\s*:\s*([^;]+)/);
       if (m && !screenBased(m[1])) problems.push(`${at}  font-size: ${m[1].trim()}`);
       const f = line.match(/\bfont\s*:\s*([^;]+)/);
-      if (f && /\d(px|rem|pt)\b/.test(f[1].replace(/var\([^)]*\)/g, ""))) problems.push(`${at}  font: ${f[1].trim()}`);
+      if (f && /\d(px|rem|pt)\b/.test(f[1].replace(/var\([^)]*\)/g, "")))
+        problems.push(`${at}  font: ${f[1].trim()}`);
       return;
     }
     for (const m of line.matchAll(/\btext-\[([^\]]+)\]/g)) {
       const v = m[1].replace(/^length:/, "");
       if (/\d(px|rem|em|pt|vw)\b/.test(v) && !screenBased(v)) problems.push(`${at}  ${m[0]}`);
     }
-    for (const m of line.matchAll(/\b(fontSize|lineHeight)\s*:\s*("[^"]*"|'[^']*'|`[^`]*`|[^,}\n]+)/g)) {
+    for (const m of line.matchAll(
+      /\b(fontSize|lineHeight)\s*:\s*("[^"]*"|'[^']*'|`[^`]*`|[^,}\n]+)/g,
+    )) {
       const v = m[2].trim();
       if (m[1] === "lineHeight" && /^[\d.]+$/.test(v)) continue; // unitless line height is a ratio
       if (/^[\d.]+$/.test(v) || (/\d(px|rem|pt)\b/.test(v) && !screenBased(v)))

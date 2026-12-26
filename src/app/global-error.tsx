@@ -17,7 +17,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Ele
   }, [error]);
 
   // The same screen-based formulas as the site's tokens (globals.css may not be loaded here).
-  const B = "max(0.92rem, calc(0.8rem + 0.18vw))";
+  const B = "calc(0.84rem + 0.14vw)";
   const U = `calc(${B} / 0.92)`;
   return (
     <html lang="en">
@@ -40,7 +40,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Ele
           <h1
             style={{
               fontFamily: "Besley, Georgia, serif",
-              fontSize: "max(1.3rem, calc(1.2rem + 0.5vw))",
+              fontSize: "calc(1.1rem + 0.55vw)",
               fontWeight: 500,
               margin: 0,
             }}
@@ -54,7 +54,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Ele
             <p
               style={{
                 marginTop: `calc(0.5 * ${U})`,
-                fontSize: "max(0.81rem, calc(0.74rem + 0.12vw))",
+                fontSize: "calc(0.765rem + 0.09vw)",
                 color: "#5d5551",
               }}
             >

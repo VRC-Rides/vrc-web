@@ -140,7 +140,7 @@ export default function BookingPage(): JSX.Element {
             ) : null}
             {b.status === "cancelled" ? (
               <Notice tone="warning">
-                Cancelled by {b.cancelled_by || "unknown"}.{" "}
+                Canceled by {b.cancelled_by || "unknown"}.{" "}
                 {Number(b.refund_amount) ? `Refund: ${money(b.refund_amount, b.currency)}.` : ""}{" "}
                 {b.cancellation_reason}
               </Notice>

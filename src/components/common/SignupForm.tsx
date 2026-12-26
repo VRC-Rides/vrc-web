@@ -7,7 +7,6 @@ import { useSearchParams } from "next/navigation";
 import { Select } from "@/components/common/Fields";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Muted } from "@/components/ui/Typography";
 import type { RegisterCountry } from "@/lib/auth";
 import { ROUTES } from "@/lib/constants";
 import { errorMessage } from "@/lib/vrc";
@@ -53,7 +52,6 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
 
   return (
     <form className="space-y-fl-s" onSubmit={onSubmit} noValidate>
-      <Muted>One account lets you rent cars, list your own, sell and buy.</Muted>
       <div className="grid grid-cols-2 gap-3">
         <Input
           label="First name"

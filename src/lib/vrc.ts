@@ -591,7 +591,7 @@ export interface FailedRefund {
 export const admin = {
   verifications: (status = "pending") =>
     apiGet<Paged<OwnerVerification>>(`/api/kyc/${qs({ status })}`),
-  licences: (status = "pending") => apiGet<Paged<DriverLicence>>(`/api/licenses/${qs({ status })}`),
+  licenses: (status = "pending") => apiGet<Paged<DriverLicence>>(`/api/licenses/${qs({ status })}`),
   policies: (status = "pending") =>
     apiGet<Paged<InsurancePolicy>>(`/api/policies/${qs({ scope: "all", status })}`),
   bookingInsurance: (status = "submitted") =>

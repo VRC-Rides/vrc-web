@@ -11,7 +11,7 @@ export default function AdminHome(): JSX.Element {
   const { data, loading } = useLoad(async () => {
     const [v, l, p, bi, c, d, r, fr] = await Promise.all([
       admin.verifications(),
-      admin.licences(),
+      admin.licenses(),
       admin.policies(),
       admin.bookingInsurance(),
       admin.claims(),

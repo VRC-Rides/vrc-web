@@ -28,7 +28,7 @@ export function BookingList({
                 />
               ) : null}
               <div className="min-w-0 flex-1">
-                <p className="t-card truncate">{b.vehicle_name}</p>
+                <p className="t-card break-words">{b.vehicle_name}</p>
                 <p className="text-textMuted text-sm">
                   {localDate(b.start_at, b.timezone)} to {localDate(b.end_at, b.timezone)}
                   {side === "owner" ? `, ${b.renter_name}` : `, ${b.city}`}

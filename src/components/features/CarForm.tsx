@@ -131,14 +131,14 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
         required
       />
       <Input
-        label="Odometer (optional)"
+        label="Mileage (optional)"
         type="number"
         min={0}
         value={car.mileage ?? ""}
         onChange={(e) => set({ mileage: e.target.value ? Number(e.target.value) : null })}
       />
       <Input
-        label="Licence plate / registration"
+        label="License plate / registration"
         value={car.registration_number ?? ""}
         onChange={(e) => set({ registration_number: e.target.value })}
         helperText="Private: never shown publicly."
@@ -291,7 +291,7 @@ export function CarPricing({ car, set }: SectionProps): JSX.Element {
           max={99}
           value={car.min_renter_age ?? 25}
           onChange={(e) => set({ min_renter_age: Number(e.target.value) })}
-          helperText="Renters need an approved licence valid through the return date."
+          helperText="Renters need an approved license valid through the return date."
         />
       ) : null}
       <Input

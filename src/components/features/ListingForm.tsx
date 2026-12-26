@@ -91,7 +91,7 @@ export function ListingForm({
         onChange={(e) => set({ city: e.target.value })}
       />
       <Input
-        label="Odometer"
+        label="Mileage"
         type="number"
         min={0}
         value={draft.mileage ?? ""}

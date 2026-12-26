@@ -33,7 +33,7 @@ export function CancelPanel({
             run(async () => setPreview((await bookings.cancelPreview(booking.id, as)).data))
           }
         >
-          See refund before cancelling
+          See refund before canceling
         </Button>
       ) : (
         <>
@@ -112,7 +112,7 @@ export function ChecksPanel({
     <Card className="space-y-fl-s">
       <h2 className="t-card">Check-in &amp; check-out</h2>
       <p className="text-textMuted text-sm">
-        Both of you record the odometer, fuel and photos at pickup and return. It protects you both
+        Both of you record the mileage, fuel and photos at pickup and return. It protects you both
         if there is a question later.
       </p>
       {checks?.length ? (
@@ -124,7 +124,7 @@ export function ChecksPanel({
                 {localDate(c.created_at, booking.timezone, true)}
               </p>
               <p>
-                Odometer {c.odometer.toLocaleString()}, Fuel {c.fuel_level}%
+                Mileage {c.odometer.toLocaleString()}, Fuel {c.fuel_level}%
                 {c.notes ? `, ${c.notes}` : ""}
               </p>
               <div className="mt-1 flex flex-wrap gap-2">
@@ -148,7 +148,7 @@ export function ChecksPanel({
         <form onSubmit={submit} className="space-y-fl-s">
           <input type="hidden" name="kind" value={nextKind} />
           <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
-            <Input label="Odometer reading" name="odometer" type="number" min={0} required />
+            <Input label="Mileage reading" name="odometer" type="number" min={0} required />
             <Select label="Fuel level" name="fuel_level" defaultValue="100">
               {[100, 75, 50, 25, 10].map((f) => (
                 <option key={f} value={f}>

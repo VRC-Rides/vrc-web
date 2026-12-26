@@ -50,11 +50,11 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
   const facts: [string, string | null][] = [
     ["Year", String(car.year)],
     [
-      "Gearbox",
+      "Transmission",
       car.transmission ? car.transmission[0].toUpperCase() + car.transmission.slice(1) : null,
     ],
     ["Seats", car.seats ? String(car.seats) : null],
-    ["Odometer", car.mileage ? `${car.mileage.toLocaleString("en-US")} ${unit}` : null],
+    ["Mileage", car.mileage ? `${car.mileage.toLocaleString("en-US")} ${unit}` : null],
     [
       "Condition",
       car.condition
@@ -77,7 +77,7 @@ export async function CarDetailView({ id }: { id: string }): Promise<JSX.Element
     ],
     ...(car.drive_mode === "chauffeur_only"
       ? []
-      : ([["Drivers", `${car.min_renter_age} or older, licence checked by VRC Rides`]] as [
+      : ([["Drivers", `${car.min_renter_age} or older, license checked by VRC Rides`]] as [
           string,
           string,
         ][])),

@@ -129,7 +129,7 @@ export async function HomeView(): Promise<JSX.Element> {
           </li>
           <li>
             <h3>Get approved once</h3>
-            <p>Add your driver&rsquo;s licence the first time you book.</p>
+            <p>Add your driver&rsquo;s license the first time you book.</p>
           </li>
           <li>
             <h3>Meet the owner and drive</h3>

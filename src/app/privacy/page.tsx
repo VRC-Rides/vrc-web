@@ -17,7 +17,7 @@ export default function PrivacyPage(): JSX.Element {
         <ul>
           <li>Account details: name, email, phone (optional), country.</li>
           <li>
-            Verification documents: government ID, proof of car ownership, driving licence details
+            Verification documents: government ID, proof of car ownership, driving license details
             and images, insurance documents.
           </li>
           <li>Listings, bookings, offers, messages, reviews, and check-in/out photos.</li>
@@ -38,7 +38,7 @@ export default function PrivacyPage(): JSX.Element {
         <h2>How we use it</h2>
         <ul>
           <li>To run bookings, payments, payouts, deposits, offers and messaging.</li>
-          <li>To verify identity, ownership, licences and insurance, and to prevent fraud.</li>
+          <li>To verify identity, ownership, licenses and insurance, and to prevent fraud.</li>
           <li>To resolve disputes and damage claims.</li>
           <li>
             To send service emails (booking updates, offers, saved-search alerts). You can turn off

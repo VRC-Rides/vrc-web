@@ -12,7 +12,7 @@ import { bookingHref } from "@/lib/constants";
 import { localDate } from "@/lib/format";
 import { admin, privateFileUrl, rows } from "@/lib/vrc";
 
-const TABS = ["Owners", "Licences", "Owner policies", "Renter insurance"] as const;
+const TABS = ["Owners", "Licenses", "Owner policies", "Renter insurance"] as const;
 
 function DocLink({ href, label }: { href: string; label: string }): JSX.Element {
   return (
@@ -71,8 +71,8 @@ function Owners(): JSX.Element {
   );
 }
 
-function Licences(): JSX.Element {
-  const { data, loading, error, reload } = useLoad(() => admin.licences());
+function Licenses(): JSX.Element {
+  const { data, loading, error, reload } = useLoad(() => admin.licenses());
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
       {(d) => (
@@ -197,7 +197,7 @@ export default function ApprovalsPage(): JSX.Element {
         options={TABS.map((t) => ({ value: t, label: t }))}
       />
       {tab === "Owners" ? <Owners /> : null}
-      {tab === "Licences" ? <Licences /> : null}
+      {tab === "Licenses" ? <Licenses /> : null}
       {tab === "Owner policies" ? <Policies /> : null}
       {tab === "Renter insurance" ? <RenterInsurance /> : null}
     </div>

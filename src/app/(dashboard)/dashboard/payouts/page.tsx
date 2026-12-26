@@ -10,7 +10,13 @@ import { Card } from "@/components/ui/Card";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { bookingHref, ROUTES } from "@/lib/constants";
 import { localDate, money } from "@/lib/format";
-import { payments, rows, type OnboardingStatus, type PayoutSettings } from "@/lib/vrc";
+import {
+  payments,
+  rows,
+  type OnboardingStatus,
+  type Payment,
+  type PayoutSettings,
+} from "@/lib/vrc";
 
 const PAYOUT_LABEL: Record<string, string> = {
   not_due: "Not due",
@@ -19,6 +25,20 @@ const PAYOUT_LABEL: Record<string, string> = {
   paid: "Paid",
   failed: "Failed (retrying)",
 };
+
+function refunded(p: Payment): string {
+  return Number(p.refunded_amount) ? money(p.refunded_amount, p.currency) : "None";
+}
+
+function payout(p: Payment): string {
+  if (p.host_payout_amount === undefined) return "None";
+  const state = p.payout_hold
+    ? "On hold"
+    : (PAYOUT_LABEL[p.payout_status ?? ""] ?? p.payout_status);
+  const due =
+    p.payout_due_at && p.payout_status === "pending" ? ` (${localDate(p.payout_due_at)})` : "";
+  return `${money(p.host_payout_amount, p.currency)}, ${state}${due}`;
+}
 
 const UNAVAILABLE = "Payout setup is temporarily unavailable";
 const KNOWN: OnboardingStatus[] = [
@@ -192,8 +212,35 @@ export default function PayoutsPage(): JSX.Element {
         <Async loading={list.loading} error={list.error} data={list.data} onRetry={list.reload}>
           {(d) =>
             rows(d).length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+              <div className="@container">
+                {/* Narrow space: one small block per payment with label and value pairs. */}
+                <ul className="divide-border border-border divide-y border-y @min-[40rem]:hidden">
+                  {rows(d).map((p) => (
+                    <li key={p.id} className="py-fl-s">
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                        <dt className="text-textMuted">Booking</dt>
+                        <dd>
+                          <Link className="link" href={bookingHref(p.booking)}>
+                            #{p.booking}
+                          </Link>
+                        </dd>
+                        <dt className="text-textMuted">Date</dt>
+                        <dd>{localDate(p.created_at)}</dd>
+                        <dt className="text-textMuted">Charged</dt>
+                        <dd>{money(p.amount, p.currency)}</dd>
+                        <dt className="text-textMuted">Refunded</dt>
+                        <dd>{refunded(p)}</dd>
+                        <dt className="text-textMuted">Status</dt>
+                        <dd>
+                          <StatusBadge status={p.status} />
+                        </dd>
+                        <dt className="text-textMuted">Payout</dt>
+                        <dd>{payout(p)}</dd>
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+                <table className="hidden w-full text-sm @min-[40rem]:table">
                   <thead className="text-textMuted text-left">
                     <tr>
                       <th className="py-2">Booking</th>
@@ -214,29 +261,11 @@ export default function PayoutsPage(): JSX.Element {
                         </td>
                         <td>{localDate(p.created_at)}</td>
                         <td>{money(p.amount, p.currency)}</td>
-                        <td>
-                          {Number(p.refunded_amount)
-                            ? money(p.refunded_amount, p.currency)
-                            : "None"}
-                        </td>
+                        <td>{refunded(p)}</td>
                         <td>
                           <StatusBadge status={p.status} />
                         </td>
-                        <td>
-                          {p.host_payout_amount !== undefined ? (
-                            <>
-                              {money(p.host_payout_amount, p.currency)},{" "}
-                              {p.payout_hold
-                                ? "On hold"
-                                : (PAYOUT_LABEL[p.payout_status ?? ""] ?? p.payout_status)}
-                              {p.payout_due_at && p.payout_status === "pending"
-                                ? ` (${localDate(p.payout_due_at)})`
-                                : ""}
-                            </>
-                          ) : (
-                            "None"
-                          )}
-                        </td>
+                        <td>{payout(p)}</td>
                       </tr>
                     ))}
                   </tbody>

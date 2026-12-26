@@ -9,7 +9,7 @@ import { ROUTES } from "@/lib/constants";
 export const metadata: Metadata = {
   title: "Rent out your classic car",
   description:
-    "Rent your vintage, classic or retro car to licence-checked drivers, on your dates and at your price. US and Canada.",
+    "Rent your vintage, classic or retro car to license-checked drivers, on your dates and at your price. US and Canada.",
 };
 
 const PHOTO = {
@@ -26,7 +26,7 @@ const FAQ = [
   ],
   [
     "Who can rent my car?",
-    "Renters add their driver's licence and are approved before their first trip. You can let them book instantly, or accept or decline each request within 24 hours.",
+    "Renters add their driver's license and are approved before their first trip. You can let them book instantly, or accept or decline each request within 24 hours.",
   ],
   [
     "Do I need special insurance?",
@@ -52,7 +52,7 @@ export default function RentOutYourCarPage(): JSX.Element {
       <PanelHero photo={PHOTO} ratio="2.05 / 1" phoneRatio="2.05 / 1" priority>
         <h1 className="t-hero">Rent out your classic.</h1>
         <p className="mt-[0.95em] max-w-[40ch] text-[length:calc(var(--step-0)*1.1)] text-balance">
-          Rent it to licence-checked drivers on the dates you choose, at the price you set.
+          Rent it to license-checked drivers on the dates you choose, at the price you set.
         </p>
         <Link
           href={ROUTES.MY_CARS_NEW}

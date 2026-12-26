@@ -145,7 +145,7 @@ export function Checkout(): JSX.Element {
                         href={`${ROUTES.IDENTITY}?next=${encodeURIComponent(`/booking/payment?bookingId=${b.id}`)}`}
                         className={buttonClass("secondary", "md")}
                       >
-                        Add or check my driving licence
+                        Add or check my driving license
                       </Link>
                     ) : null}
                     {req.insurance_required && !req.insurance_ok && !inReview ? (

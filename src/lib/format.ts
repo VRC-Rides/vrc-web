@@ -46,7 +46,7 @@ export const BOOKING_STATUS: Record<
   confirmed: { label: "Confirmed", tone: "success" },
   in_progress: { label: "On trip", tone: "success" },
   completed: { label: "Completed", tone: "default" },
-  cancelled: { label: "Cancelled", tone: "danger" },
+  cancelled: { label: "Canceled", tone: "danger" },
   expired: { label: "Expired", tone: "danger" },
   declined: { label: "Declined", tone: "danger" },
   created: { label: "Awaiting payment", tone: "warning" },
@@ -71,7 +71,7 @@ export const BOOKING_STATUS: Record<
   refunded: { label: "Refunded", tone: "default" },
   partially_refunded: { label: "Partly refunded", tone: "default" },
   failed: { label: "Failed", tone: "danger" },
-  canceled: { label: "Cancelled", tone: "default" },
+  canceled: { label: "Canceled", tone: "default" },
 };
 
 export const ERA_LABEL: Record<string, string> = {
