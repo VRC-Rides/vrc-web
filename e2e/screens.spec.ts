@@ -40,7 +40,11 @@ async function shoot(page: import("@playwright/test").Page, name: string, projec
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow, `${name} scrolls sideways`).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: `e2e-screens/${project}/${name}.png`, fullPage: true });
+  await page.screenshot({
+    path: `e2e-screens/${project}/${name}.png`,
+    fullPage: true,
+    scale: "css",
+  }); // css scale: a tall page at 3x passes the 32,767 px limit
 }
 
 test("public screens", async ({ page }, info) => {
@@ -98,7 +102,7 @@ test("the menu has the same five links in the header, the phone menu and the foo
   await open(page, "/");
   const names = async (scope: import("@playwright/test").Locator) =>
     (await scope.getByRole("link").allInnerTexts()).map((t) => t.trim());
-  if (info.project.name === "phone") {
+  if (info.project.name.endsWith("phone")) {
     await page.getByRole("button", { name: "Open menu" }).click();
     const menu = page.getByRole("navigation", { name: "Main menu" });
     expect((await names(menu)).slice(0, 5)).toEqual(MENU);
@@ -141,9 +145,11 @@ for (const [what, path, box, button] of [
 ] as const) {
   test(`${what} page: a slim bar jumps to the box and never covers the footer`, async ({
     page,
+    browserName,
   }, info) => {
     // On a computer the box is in the first screen (first-screen.spec.ts), so the bar is phone only.
-    test.skip(info.project.name !== "phone", "phone only");
+    test.skip(!info.project.name.endsWith("phone"), "phone only");
+    test.skip(browserName !== "chromium", "scrolls with the mouse wheel, which phone WebKit lacks");
     await open(page, path);
     const href = await page.locator(`main a[href^='${path}/']`).first().getAttribute("href");
     await open(page, href!);

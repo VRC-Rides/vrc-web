@@ -77,7 +77,10 @@ for (const size of SIZES) {
     test(`calendar stays inside the window: ${p.name} at ${size.width}x${size.height}`, async ({
       page,
     }, info) => {
-      test.skip(info.project.name === "phone" && size.width !== 390, "phone project: 390 only");
+      test.skip(
+        info.project.name.endsWith("phone") && size.width !== 390,
+        "phone project: 390 only",
+      );
       await page.setViewportSize(size);
       const dialog = await openCalendar(page, p.path, p.field);
       await expectInside(page, dialog, computer);
@@ -87,7 +90,7 @@ for (const size of SIZES) {
       page,
     }, info) => {
       test.skip(!computer, "phone uses a bottom sheet over a dimmed page");
-      test.skip(info.project.name === "phone", "computer sizes only");
+      test.skip(info.project.name.endsWith("phone"), "computer sizes only");
       test.skip(p.name !== "car page", "the car page has the menu, name and price");
       await page.setViewportSize(size);
       await open(page, p.path);
@@ -124,7 +127,7 @@ for (const size of SIZES) {
 }
 
 test("pick pickup then return shows the day count and a band", async ({ page }, info) => {
-  const phone = info.project.name === "phone";
+  const phone = info.project.name.endsWith("phone");
   if (!phone) await page.setViewportSize({ width: 1536, height: 730 });
   const dialog = await openCalendar(page, "/", "#search-dates-start");
   const a = isoDay(30);
@@ -189,7 +192,7 @@ async function ownerApi(playwright: PlaywrightLib): Promise<APIRequestContext> {
 }
 
 test("a booked day shows the key and can't be picked", async ({ page, playwright }, info) => {
-  test.skip(info.project.name === "phone", "owner setup runs once, on the computer project");
+  test.skip(info.project.name.endsWith("phone"), "owner setup runs once, on the computer project");
   const from = isoDay(20);
   const to = isoDay(22);
   const owner = await ownerApi(playwright);

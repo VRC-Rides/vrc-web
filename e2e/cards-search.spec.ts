@@ -57,8 +57,12 @@ test("card arrows show every photo with a count and never open the car", async (
   expect(await page.locator("a button, a [role=button]").count()).toBe(0);
 });
 
-test("swipe on a touch screen moves to the next photo", async ({ page }, info) => {
-  test.skip(info.project.name !== "phone", "touch only");
+test("swipe on a touch screen moves to the next photo", async ({ page, browserName }, info) => {
+  test.skip(!info.project.name.endsWith("phone"), "touch only");
+  test.skip(
+    browserName !== "chromium",
+    "the swipe is faked with new Touch(), which WebKit refuses",
+  );
   await page.goto("/vehicles", { waitUntil: "networkidle" });
   const card = await cardWithPhotos(page);
   const photos = card.getByTestId("card-photos");
@@ -187,7 +191,7 @@ test("filter panels: Make with counts, a live Show N cars, and removable tags", 
 });
 
 test("phone: Filters and Sort open full-height sheets", async ({ page }, info) => {
-  test.skip(info.project.name !== "phone", "phone only");
+  test.skip(!info.project.name.endsWith("phone"), "phone only");
   await page.goto("/vehicles", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /^Filters/ }).click();
   const sheet = page.getByRole("dialog", { name: "Filters" });
@@ -203,7 +207,7 @@ test("phone: Filters and Sort open full-height sheets", async ({ page }, info) =
 test("phone: with dates from the search, the price bar offers the total, not Choose dates", async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== "phone", "the price bar is phone only");
+  test.skip(!info.project.name.endsWith("phone"), "the price bar is phone only");
   const start = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10);
   const end = new Date(Date.now() + 43 * 864e5).toISOString().slice(0, 10);
   await page.goto("/vehicles/2");

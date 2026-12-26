@@ -181,7 +181,14 @@ test("a login that ends mid-journey: the person signs in again and carries on to
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
   const checkout = new URL(page.url()).pathname + new URL(page.url()).search;
   await page.context().clearCookies(); // the session is gone, as after a long wait
-  await page.getByRole("button", { name: "Continue to payment" }).click();
+  // Some browsers notice the lost session and go to log in before the click lands.
+  await Promise.race([
+    page.waitForURL(/\/login\?.*reason=expired/),
+    page
+      .getByRole("button", { name: "Continue to payment" })
+      .click()
+      .catch(() => undefined),
+  ]);
   await expect(page).toHaveURL(/\/login\?.*reason=expired/);
   await expect(page.getByTestId("session-ended")).toBeVisible();
   await page.getByLabel("Email").fill(RENTER);

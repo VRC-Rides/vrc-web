@@ -99,7 +99,7 @@ test("the About page uses the same eras as the search", async ({ page }) => {
 
 test("a make typed as a nickname is shown by its proper name", async ({ page }, info) => {
   await page.goto("/vehicles?make=chevy", { waitUntil: "networkidle" });
-  if (info.project.name === "desktop") {
+  if (!info.project.name.endsWith("phone")) {
     await expect(page.getByLabel("Make", { exact: true })).toHaveValue("Chevrolet");
     await expect(page.getByRole("button", { name: "Remove Chevrolet" })).toBeVisible();
     await expect(page.getByText("chevy", { exact: true })).toHaveCount(0);
@@ -128,7 +128,14 @@ test.describe("photos fill their frame", () => {
       const f = frames.nth(i);
       const img = f.locator("img").first();
       await expect(img).toBeVisible();
-      await img.evaluate((el) => (el as HTMLImageElement).decode());
+      // Scroll to it and wait for it to load (WebKit never settles decode() on an unloaded lazy image).
+      await img.scrollIntoViewIfNeeded();
+      await img.evaluate((el) => {
+        const im = el as HTMLImageElement;
+        return im.complete
+          ? undefined
+          : new Promise((r) => im.addEventListener("load", r, { once: true }));
+      });
       const fb = (await f.boundingBox())!;
       const ib = (await img.boundingBox())!;
       expect(Math.abs(ib.width - fb.width), "photo as wide as its frame").toBeLessThan(1);
@@ -158,7 +165,7 @@ test.describe("photos fill their frame", () => {
     await page.goto("/vehicles/2", { waitUntil: "networkidle" });
     await rule(
       page,
-      info.project.name === "desktop" ? ".listing-stage" : '[data-testid="card-photos"]',
+      !info.project.name.endsWith("phone") ? ".listing-stage" : '[data-testid="card-photos"]',
     );
   });
 
@@ -186,7 +193,7 @@ test.describe("search fields have one height", () => {
   for (const path of ["/", "/vehicles", "/buy"]) {
     test(`panel on ${path}`, async ({ page }, info) => {
       await page.goto(path, { waitUntil: "networkidle" });
-      if (path !== "/" && info.project.name === "phone") {
+      if (path !== "/" && info.project.name.endsWith("phone")) {
         await page
           .getByRole("button", { name: /^(Rent|Buy)/ })
           .first()
@@ -199,14 +206,14 @@ test.describe("search fields have one height", () => {
       }
       const h = await heights(page, "#search-panel");
       expect(h.length).toBeGreaterThan(3);
-      if (info.project.name === "desktop") expect(new Set(h).size, `heights ${h}`).toBe(1);
+      if (!info.project.name.endsWith("phone")) expect(new Set(h).size, `heights ${h}`).toBe(1);
       else expect(Math.max(...h) - Math.min(...h), `heights ${h}`).toBeLessThan(0.6);
     });
   }
 
   test("the buy panel and the summary box on the results page", async ({ page }, info) => {
     await page.goto("/buy", { waitUntil: "networkidle" });
-    if (info.project.name === "desktop") {
+    if (!info.project.name.endsWith("phone")) {
       const h = await heights(page, "#search-panel");
       expect(new Set(h).size, `heights ${h}`).toBe(1);
     } else {
@@ -281,8 +288,8 @@ test.describe("home header", () => {
   ] as const) {
     test(`centered between the menu and the search tabs at ${w}`, async ({ page }, info) => {
       test.skip(
-        (w >= 1024 && info.project.name !== "desktop") ||
-          (w < 1024 && info.project.name !== "phone"),
+        (w >= 1024 && info.project.name.endsWith("phone")) ||
+          (w < 1024 && !info.project.name.endsWith("phone")),
         "one project per width",
       );
       await page.setViewportSize({ width: w, height: h });
