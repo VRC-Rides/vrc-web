@@ -47,8 +47,9 @@ test("new account sees the verify banner, can resend, and is gated from making o
     .first()
     .click();
   await page.waitForLoadState("networkidle");
+  await page.locator("#offer").getByRole("button", { name: "Make an offer" }).click();
   await page.getByLabel(/Your offer/).fill("14000");
-  await page.getByRole("button", { name: "Make an offer" }).click();
+  await page.locator("#offer").getByRole("button", { name: "Send offer" }).click();
   const dialog = page.getByRole("dialog", { name: /Verify your email/ });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Resend email" })).toBeVisible();
@@ -148,28 +149,36 @@ test("delete account is blocked while a trip is open", async ({ page }) => {
   else await expect(button).toBeEnabled();
 });
 
-test("distance search shows how far each car is", async ({ page }) => {
+test("a link with a point and distance still filters by distance", async ({ page }) => {
+  // The search box works by city; links made with a point (lat, lng) keep working.
   await open(page, "/vehicles?lat=43.6150&lng=-116.2023&radius_km=50");
-  await expect(page.getByText(/km away/).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /1977 Chevrolet Corvette/ }).first()).toBeVisible();
-  // A far-away point finds nothing and says so.
   await open(page, "/vehicles?lat=61.2181&lng=-149.9003&radius_km=10"); // Anchorage: no demo cars
-  await expect(page.getByText(/No cars match/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^No cars/ })).toBeVisible();
 });
 
-test("near a city works from the search bar and drawer, and there is no map without a key", async ({
+test("near a city from the search box, with distance in More filters, and no map without a key", async ({
   page,
-}) => {
+}, info) => {
+  test.skip(
+    info.project.name === "phone",
+    "the phone uses the summary box and sheets, tested in cards-search",
+  );
   await open(page, "/vehicles");
-  await page.getByLabel("Where").fill("Boise");
-  await page.getByRole("button", { name: /^More filters/ }).click();
-  await page.getByLabel("Distance").selectOption("50");
-  await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
-  await page.getByRole("button", { name: "Show cars" }).click();
+  await page.getByRole("combobox", { name: "Where" }).fill("Boise");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/where=Boise/);
-  await expect(page).toHaveURL(/radius_km=50/);
+  await page
+    .getByRole("group", { name: "Filters" })
+    .getByRole("button", { name: "More filters" })
+    .click();
+  const panel = page.getByRole("dialog", { name: "More filters" });
+  await panel.getByLabel("Within 50 mi").check();
+  await panel.getByRole("button", { name: /Show \d+ cars?/ }).click();
+  await expect(page).toHaveURL(/radius_km=80/);
   await expect(page.getByRole("heading", { name: /near Boise/ })).toBeVisible();
-  await expect(page.getByText(/km away/).first()).toBeVisible();
+  await expect(page.getByText("Within 50 miles of Boise")).toBeVisible();
+  await expect(page.getByText(/In Boise/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Map", exact: true })).toHaveCount(0);
 });
 

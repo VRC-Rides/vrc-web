@@ -82,7 +82,7 @@ export function BookingWidget({
         message,
       });
       // Next scrolls the new segment to the top edge, which hides the header; open the trip at the top instead.
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: "instant" });
       router.push(
         res.data.status === "awaiting_payment"
           ? `${ROUTES.BOOKING_PAYMENT}?bookingId=${res.data.id}`

@@ -20,7 +20,7 @@ const SIZES = [
 ];
 const PAGES = [
   { name: "car page", path: "/vehicles/2", field: "#book-dates-start" },
-  { name: "home", path: "/", field: "#hero-dates-start" },
+  { name: "home", path: "/", field: "#search-dates-start" },
 ];
 
 async function gutterPx(page: Page): Promise<number> {
@@ -112,7 +112,7 @@ for (const size of SIZES) {
 test("pick pickup then return shows the day count and a band", async ({ page }, info) => {
   const phone = info.project.name === "phone";
   if (!phone) await page.setViewportSize({ width: 1536, height: 730 });
-  const dialog = await openCalendar(page, "/", "#hero-dates-start");
+  const dialog = await openCalendar(page, "/", "#search-dates-start");
   const a = isoDay(30);
   const b = isoDay(33);
   await (await goToDay(page, dialog, a)).click();
@@ -124,24 +124,24 @@ test("pick pickup then return shows the day count and a band", async ({ page }, 
   await expect(dialog.locator(`[data-date="${b}"]`)).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator("#hero-dates-start")).not.toContainText("Add date");
+  await expect(page.locator("#search-dates-start")).not.toContainText("Add date");
 });
 
 test("Return field chooses the end date and Escape closes", async ({ page }) => {
   await page.setViewportSize({ width: 1536, height: 730 });
   await open(page, "/");
-  await page.locator("#hero-dates-start").click();
+  await page.locator("#search-dates-start").click();
   const dialog = page.getByRole("dialog");
   await (await goToDay(page, dialog, isoDay(10))).click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await page.locator("#hero-dates-end").click();
+  await page.locator("#search-dates-end").click();
   await expect(dialog.getByText("Now choose a return date")).toBeVisible();
 });
 
 test("past days are disabled and not struck through", async ({ page }) => {
   await page.setViewportSize({ width: 1536, height: 730 });
-  const dialog = await openCalendar(page, "/", "#hero-dates-start");
+  const dialog = await openCalendar(page, "/", "#search-dates-start");
   const yesterday = isoDay(-1);
   const today = isoDay(0);
   // Yesterday is in view when today is not the first of the month.
@@ -158,7 +158,8 @@ test("past days are disabled and not struck through", async ({ page }) => {
   await expect(dialog.locator(`[data-date="${today}"]`)).toBeEnabled();
 });
 
-const API = process.env.E2E_API_URL ?? "http://127.0.0.1:8010";
+const API =
+  process.env.E2E_API_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8010";
 
 /** An owner session through the API directly (the dev web origin may not be in the API's CORS list). */
 async function ownerApi(playwright: PlaywrightLib): Promise<APIRequestContext> {

@@ -50,7 +50,7 @@ test("public screens", async ({ page }, info) => {
   }
   await open(page, "/vehicles");
   await page
-    .getByRole("link", { name: /1977 Chevrolet Corvette/ })
+    .getByRole("link", { name: /^1977 Chevrolet Corvette/ })
     .first()
     .click();
   await expect(page.getByRole("heading", { level: 1, name: /Corvette/ })).toBeVisible();
@@ -58,7 +58,7 @@ test("public screens", async ({ page }, info) => {
   await shoot(page, "car", info.project.name);
   await open(page, "/buy");
   await page
-    .getByRole("link", { name: /1977 Cadillac DeVille/ })
+    .getByRole("link", { name: /^1977 Cadillac DeVille/ })
     .first()
     .click();
   await expect(page.getByRole("heading", { level: 1, name: /Cadillac DeVille/ })).toBeVisible();
@@ -141,14 +141,22 @@ for (const [what, path, box, button] of [
 ] as const) {
   test(`${what} page: a slim bar jumps to the box and never covers the footer`, async ({
     page,
-  }) => {
+  }, info) => {
+    // On a computer the box is in the first screen (first-screen.spec.ts), so the bar is phone only.
+    test.skip(info.project.name !== "phone", "phone only");
     await open(page, path);
     const href = await page.locator(`main a[href^='${path}/']`).first().getAttribute("href");
     await open(page, href!);
     await expect(page.locator(box)).toBeAttached();
     await page.setViewportSize({ width: page.viewportSize()!.width, height: 520 });
     const bar = page.getByTestId("jump-bar");
-    // Box well below the fold at the top of the page: the bar shows.
+    // Scrolled past the box (reading the description and details): the bar shows.
+    await page.locator(box).evaluate((el) =>
+      window.scrollTo({
+        top: el.getBoundingClientRect().bottom + window.scrollY + 200,
+        behavior: "instant",
+      }),
+    );
     await expect(page.locator(box)).not.toBeInViewport();
     await expect(bar).toBeVisible();
     // At the very bottom the bar, if shown, sits above the footer.
@@ -163,7 +171,12 @@ for (const [what, path, box, button] of [
       await expect(page.locator(box)).toBeInViewport();
     }
     // The button jumps to the box and the bar goes away.
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator(box).evaluate((el) =>
+      window.scrollTo({
+        top: el.getBoundingClientRect().bottom + window.scrollY + 200,
+        behavior: "instant",
+      }),
+    );
     await bar.getByRole("button", { name: button }).click();
     await expect(page.locator(box)).toBeInViewport();
     await expect(bar).toBeHidden();
