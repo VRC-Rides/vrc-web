@@ -1,17 +1,30 @@
-import { API_BASE_URL, STAGING_HEADERS } from "@/lib/constants";
+import { headers } from "next/headers";
 
-/** Server-side GET for public pages (cached briefly). Returns null on any error so pages can show an empty state. */
+import { API_BASE_URL, STAGING_HEADERS } from "@/lib/constants";
+import { createServerGet, visitorAddress } from "@/lib/server-fetch";
+
+// Server-only settings (never NEXT_PUBLIC_): the key the API needs before it trusts the visitor
+// address we pass, and how many proxies stand in front of this server (1 behind Caddy).
+const VISITOR_KEY = process.env.VISITOR_FORWARD_SECRET ?? "";
+const PROXY_HOPS = Number(process.env.TRUSTED_PROXY_HOPS ?? "0");
+
+const cachedGet = createServerGet({ fetch: (url, init) => fetch(url, init) });
+
+/**
+ * Server-side GET for public pages. Answers are cached briefly in memory; each call to the API
+ * carries the visitor's address so rate limits count visitors, not this server. Returns null when
+ * the API cannot answer and there is no recent answer to show, so pages can show an empty state.
+ */
 export async function serverGet<T>(path: string, revalidate = 60): Promise<T | null> {
-  try {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-      headers: STAGING_HEADERS,
-      next: { revalidate },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
-  }
+  const forwarded = VISITOR_KEY ? (await headers()).get("x-forwarded-for") : null;
+  const address = visitorAddress(forwarded, PROXY_HOPS);
+  return cachedGet<T>(`${API_BASE_URL}${path}`, revalidate, {
+    cache: "no-store",
+    headers: {
+      ...STAGING_HEADERS,
+      ...(address ? { "X-VRC-Visitor-IP": address, "X-VRC-Visitor-Key": VISITOR_KEY } : {}),
+    },
+  });
 }
 
 export function toQuery(params: Record<string, string | string[] | undefined>): string {

@@ -27,7 +27,8 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
   };
 }
 
-export const revalidate = 300;
+// Rendered per visit: the API call carries the visitor's address, and answers are cached briefly in memory.
+export const dynamic = "force-dynamic";
 
 export default async function CityPage({ params }: CityPageProps): Promise<JSX.Element> {
   const { city } = await params;

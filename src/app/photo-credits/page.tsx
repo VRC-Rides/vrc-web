@@ -4,6 +4,9 @@ import { Container } from "@/components/ui/Container";
 import { type DemoPhotoCredits, SITE_PHOTOS } from "@/lib/photoCredits";
 import { serverGet } from "@/lib/server-api";
 
+// Rendered per visit (see server-api); the credits answer is cached briefly in memory.
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Photo credits",
   description:
