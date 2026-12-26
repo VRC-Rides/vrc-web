@@ -138,6 +138,8 @@ test("trip page, owner: request has accept and decline, then waiting and pickup 
   await expect(page.getByRole("button", { name: "Accept" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Decline" })).toBeVisible();
   await expect(page.getByText("Your payout")).toBeVisible();
+  await expect(page.getByText("Needs your answer")).toBeVisible();
+  await expect(page.getByText("Waiting for owner")).toHaveCount(0);
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await openTrip(page, {
@@ -291,8 +293,132 @@ test("admin pages show their queues at the top, and only the ones with something
     ],
   }));
   await open(page, "/admin/reports");
-  await expect(page.getByTestId("admin-queue-bar")).toContainText("1 open report");
+  await expect(page.getByText("Waiting:")).toHaveCount(0);
   await open(page, "/admin");
   await expect(page.getByTestId("admin-queues")).toContainText("1 open report");
   await expect(page.getByTestId("admin-queues")).not.toContainText(/\b0 /);
+});
+
+test("trip page, renter: price and deposit speak to the reader", async ({ page }) => {
+  await login(page, "renter@example.com");
+  await openTrip(page, { viewer_role: "renter" });
+  await expect(page.getByText("You pay", { exact: true })).toBeVisible();
+  await expect(page.getByText("held on your card")).toBeVisible();
+  await expect(page.getByText("Renter pays")).toHaveCount(0);
+});
+
+test("approvals opens on the first queue with items and counts each queue", async ({ page }) => {
+  await login(page, "admin@example.com");
+  await mockApi(page, "**/api/kyc/**", () => ({ results: [] }));
+  await mockApi(page, "**/api/licenses/**", () => ({ results: [] }));
+  await mockApi(page, "**/api/booking-insurance/**", () => ({ results: [] }));
+  await mockApi(page, "**/api/policies/**", () => ({
+    results: [
+      {
+        id: 5,
+        vehicle: null,
+        policy_number: "POL-1",
+        provider_name: "Acme Mutual",
+        coverage_amount: "100000.00",
+        active_from: "2026-01-01",
+        active_to: "2027-01-01",
+        status: "pending",
+        rejection_reason: "",
+        has_document: false,
+      },
+    ],
+  }));
+  await open(page, "/admin/approvals");
+  await expect(page.getByRole("tab", { name: "Owner policies (1)" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByRole("tab", { name: "Owners" })).toBeVisible();
+  await expect(page.getByText("Coverage $100,000")).toBeVisible();
+  await expect(page.getByText("Waiting:")).toHaveCount(0);
+});
+
+test("editing a sale listing loads the real transmission and a plain price", async ({ page }) => {
+  await login(page, "owner@example.com");
+  await open(page, "/dashboard/selling");
+  await page.locator('a[href^="/dashboard/selling/"]:not([href$="/new"])').first().click();
+  await expect(page.getByLabel("Transmission")).toHaveValue(/^(manual|automatic)$/);
+  await expect(page.getByLabel(/Asking price/)).not.toHaveValue(/\.00$/);
+  await expect(page.getByLabel("Price type")).toBeVisible();
+});
+
+test("a draft car cannot be turned on until it has a rate and a photo", async ({ page }) => {
+  await login(page, "owner@example.com");
+  await mockApi(page, "**/api/vehicles/778/", () => ({
+    id: 778,
+    name: "1966 Ford Mustang",
+    year: 1966,
+    make: "Ford",
+    model: "Mustang",
+    currency: "USD",
+    daily_rate: "120.00",
+    city: "Boise",
+    state: "ID",
+    country: "US",
+    seats: 4,
+    images: [],
+    is_active: false,
+    is_listed: false,
+    checklist: [
+      { code: "daily_rate", label: "Daily rate set", todo: "Set a daily rate", done: true },
+      { code: "photo", label: "A photo", todo: "Add at least one photo", done: false },
+      { code: "active", label: "On", todo: "Turn the listing on", done: false },
+    ],
+  }));
+  await open(page, "/dashboard/my-cars/778");
+  await expect(page.getByRole("button", { name: "Turn listing on" })).toBeDisabled();
+  await expect(page.getByTestId("turn-on-blockers")).toContainText("add at least one photo");
+});
+
+test("the owner calendar points to the next booking when the month is empty", async ({ page }) => {
+  await login(page, "owner@example.com");
+  const later = isoDay(70);
+  await mockApi(page, "**/api/vehicles/owner_calendar/**", (url) => {
+    const q = new URL(url).searchParams;
+    const inRange = (q.get("start") ?? "") <= later && later <= (q.get("end") ?? "");
+    const entries = inRange
+      ? [
+          {
+            vehicle_id: 1,
+            kind: "booking",
+            start_date: later,
+            end_date: later,
+            status: "confirmed",
+            booking_id: 41,
+            renter_first_name: "Riley",
+          },
+        ]
+      : [];
+    return {
+      cars: [{ id: 1, name: "1977 Chevrolet Corvette", timezone: "America/Boise" }],
+      entries,
+    };
+  });
+  await open(page, "/dashboard/my-cars");
+  const cal = page.getByTestId("owner-calendar");
+  await expect(cal).toContainText("No bookings or blocked days this month.");
+  await expect(cal).toContainText("Next booking:");
+  await cal.getByRole("button", { name: "Go to that month" }).click();
+  await expect(cal.getByTestId("cal-list")).toContainText("Riley");
+});
+
+test("the top menu says My cars, like the sidebar", async ({ page }) => {
+  await login(page, "owner@example.com");
+  await open(page, "/");
+  await expect(page.getByRole("banner").getByText("My cars").first()).toBeVisible();
+  await expect(page.getByText("My garage")).toHaveCount(0);
+});
+
+test("car details: the state of a live Boise car is chosen and the long choices fit", async ({
+  page,
+}) => {
+  await login(page, "owner@example.com");
+  await open(page, "/dashboard/my-cars/2");
+  await page.getByRole("tab", { name: "Details" }).click();
+  await expect(page.getByLabel("State")).toHaveValue("ID");
 });

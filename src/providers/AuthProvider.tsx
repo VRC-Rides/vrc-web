@@ -26,7 +26,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<UserMe>;
   register: (payload: RegisterPayload) => Promise<UserMe>;
   logout: (next?: string) => Promise<void>;
-  refreshUser: () => Promise<void>;
+  /** `quiet`: reload the person without the page-wide loading state (the page keeps what is on screen). */
+  refreshUser: (quiet?: boolean) => Promise<void>;
 }
 
 /** The answer means "not signed in" only for 401/403; anything else is a busy or unreachable API. */
@@ -57,8 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   const [user, setUser] = useState<UserMe | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const refreshUser = useCallback(async (): Promise<void> => {
-    setLoading(true);
+  const refreshUser = useCallback(async (quiet = false): Promise<void> => {
+    if (!quiet) setLoading(true);
     try {
       setUser(await loadCurrentUser());
     } catch {

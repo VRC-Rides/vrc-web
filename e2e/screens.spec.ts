@@ -131,7 +131,7 @@ test("new car and sale forms start with every choice empty", async ({ page }) =>
   await expect(page.getByRole("alert").first()).toBeVisible();
   await open(page, "/dashboard/selling/new");
   await expect(page.getByLabel("Year")).toHaveValue("");
-  for (const label of ["Price", "Title status", "Transmission"])
+  for (const label of ["Price type", "Title status", "Transmission"])
     await expect(page.getByLabel(label, { exact: true })).toHaveValue("");
 });
 

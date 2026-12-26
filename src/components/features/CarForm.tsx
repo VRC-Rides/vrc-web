@@ -37,7 +37,7 @@ function useRegions(): Regions | null {
   useEffect(() => {
     cars
       .regions()
-      .then((r) => setRegions(r.data))
+      .then((r) => setRegions(r.data.regions))
       .catch(() => undefined);
   }, []);
   return regions;
@@ -172,8 +172,8 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
           })
         }
       >
-        <option value="US">United States (prices in USD)</option>
-        <option value="CA">Canada (prices in CAD)</option>
+        <option value="US">United States (USD)</option>
+        <option value="CA">Canada (CAD)</option>
       </Select>
       <Select
         label={country === "CA" ? "Province / territory" : "State"}
@@ -264,8 +264,8 @@ export function CarPricing({ car, set }: SectionProps): JSX.Element {
           set({ cancellation_policy: e.target.value as OwnerVehicle["cancellation_policy"] })
         }
       >
-        <option value="flexible">Flexible (full refund until 24h before)</option>
-        <option value="strict">Strict (full refund until 7 days before)</option>
+        <option value="flexible">Flexible (24h before pickup)</option>
+        <option value="strict">Strict (7 days before pickup)</option>
       </Select>
       <Select
         label="How renters book"

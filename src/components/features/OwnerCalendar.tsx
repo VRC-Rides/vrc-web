@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { bookingHref } from "@/lib/constants";
 import { addDays, isoDay } from "@/lib/format";
-import { cars, type OwnerCalendarEntry } from "@/lib/vrc";
+import { cars, type OwnerCalendar as OwnerCalendarData, type OwnerCalendarEntry } from "@/lib/vrc";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -65,6 +65,20 @@ export function OwnerCalendar(): JSX.Element {
     () => (data?.entries ?? []).filter((e) => carId === "all" || String(e.vehicle_id) === carId),
     [data, carId],
   );
+  // An empty month: look ahead for the next booking so the owner can jump to it.
+  const emptyMonth = Boolean(data && !entries.length);
+  const ahead = useLoad(
+    async () =>
+      emptyMonth
+        ? cars.ownerCalendar(addDays(last, 1), addDays(last, 180))
+        : { data: null as OwnerCalendarData | null },
+    [last, emptyMonth, carId],
+  );
+  const nextBooking = emptyMonth
+    ? (ahead.data?.entries ?? []).find(
+        (e) => e.kind === "booking" && (carId === "all" || String(e.vehicle_id) === carId),
+      )
+    : undefined;
   const carName = (id: number): string => data?.cars.find((c) => c.id === id)?.name ?? "";
   const multi = (data?.cars.length ?? 0) > 1;
 
@@ -226,7 +240,27 @@ export function OwnerCalendar(): JSX.Element {
             ))}
           </ul>
         ) : (
-          <p className="text-textMuted">No bookings or blocked days this month.</p>
+          <p className="text-textMuted">
+            No bookings or blocked days this month.
+            {nextBooking ? (
+              <>
+                {" "}
+                Next booking: {dayFmt.format(new Date(`${nextBooking.start_date}T12:00:00Z`))}.{" "}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() =>
+                    setCursor({
+                      y: Number(nextBooking.start_date.slice(0, 4)),
+                      m: Number(nextBooking.start_date.slice(5, 7)) - 1,
+                    })
+                  }
+                >
+                  Go to that month
+                </button>
+              </>
+            ) : null}
+          </p>
         )}
         <FormError message={unblock.error} />
         <div className="border-border space-y-fl-s border-t pt-4">

@@ -215,7 +215,7 @@ export const cars = {
     package?: string;
   }) => apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
   regions: () =>
-    apiGet<Record<Country, { code: string; name: string; timezone: string }[]>>(
+    apiGet<{ regions: Record<Country, { code: string; name: string; timezone: string }[]> }>(
       "/api/meta/regions/",
     ),
 };

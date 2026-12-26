@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { AdminQueues } from "@/components/features/AdminQueues";
 import { Async, Empty, PageTitle } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -24,7 +23,6 @@ export default function ReportsPage(): JSX.Element {
         title="Reports"
         subtitle="Members' reports of messages, listings, reviews and members."
       />
-      <AdminQueues current="reports" />
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) =>
           rows(d).length ? (

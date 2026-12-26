@@ -6,6 +6,12 @@ import type { OwnerSaleListing } from "@/lib/vrc";
 
 export type ListingDraft = Partial<OwnerSaleListing>;
 
+/** "14900.00" shows as 14900; a real cents amount stays as it is. */
+function plainAmount(v: string | number | null | undefined): string | number {
+  if (v === null || v === undefined) return "";
+  return typeof v === "string" ? v.replace(/^(\d+)\.0+$/, "$1") : v;
+}
+
 export function ListingForm({
   draft,
   set,
@@ -14,6 +20,9 @@ export function ListingForm({
   set: (p: ListingDraft) => void;
 }): JSX.Element {
   const currency = draft.country === "CA" ? "CAD" : "USD";
+  // Older listings hold "Automatic" with a capital; the choices are lower case.
+  const transmission = (draft.transmission ?? "").trim().toLowerCase();
+  const knownTransmission = ["", "manual", "automatic"].includes(transmission);
   return (
     <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
       <Input
@@ -39,12 +48,12 @@ export function ListingForm({
         label={`Asking price (${currency})`}
         type="number"
         min={1}
-        value={draft.asking_price ?? ""}
+        value={plainAmount(draft.asking_price)}
         onChange={(e) => set({ asking_price: e.target.value })}
         required
       />
       <Select
-        label="Price"
+        label="Price type"
         value={draft.negotiable === undefined ? "" : draft.negotiable ? "neg" : "fixed"}
         onChange={(e) => set({ negotiable: e.target.value === "neg" })}
         required
@@ -99,10 +108,11 @@ export function ListingForm({
       />
       <Select
         label="Transmission"
-        value={draft.transmission ?? ""}
+        value={transmission}
         onChange={(e) => set({ transmission: e.target.value })}
       >
         <option value="">Choose</option>
+        {knownTransmission ? null : <option value={transmission}>{draft.transmission}</option>}
         <option value="manual">Manual</option>
         <option value="automatic">Automatic</option>
       </Select>

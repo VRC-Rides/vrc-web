@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FormError, Select } from "@/components/common/Fields";
-import { AdminQueues } from "@/components/features/AdminQueues";
 import { Async, PageTitle, StatusBadge } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -78,7 +77,6 @@ export default function AdminBookingsPage(): JSX.Element {
         title="Bookings & refunds"
         subtitle="Refunds reverse the owner's transfer proportionally if it was already paid out."
       />
-      <AdminQueues />
       <div className="max-w-xs">
         <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All</option>

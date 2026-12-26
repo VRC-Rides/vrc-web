@@ -4,16 +4,16 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AdminDecision } from "@/components/features/AdminDecision";
-import { AdminQueues } from "@/components/features/AdminQueues";
-import { Async, PageTitle } from "@/components/common/States";
+import { Async, Loading, PageTitle } from "@/components/common/States";
 import { Tabs } from "@/components/ui/Tabs";
 import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
 import { bookingHref } from "@/lib/constants";
-import { localDate } from "@/lib/format";
+import { localDate, money } from "@/lib/format";
 import { admin, privateFileUrl, rows } from "@/lib/vrc";
 
 const TABS = ["Owners", "Licenses", "Owner policies", "Renter insurance"] as const;
+type Tab = (typeof TABS)[number];
 
 function DocLink({ href, label }: { href: string; label: string }): JSX.Element {
   return (
@@ -23,7 +23,7 @@ function DocLink({ href, label }: { href: string; label: string }): JSX.Element 
   );
 }
 
-function Owners(): JSX.Element {
+function Owners({ onChanged }: { onChanged: () => void }): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => admin.verifications());
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
@@ -58,10 +58,12 @@ function Owners(): JSX.Element {
                 onApprove={async () => {
                   await admin.decide("kyc", v.id, "approve");
                   await reload();
+                  onChanged();
                 }}
                 onReject={async (r) => {
                   await admin.decide("kyc", v.id, "deny", r);
                   await reload();
+                  onChanged();
                 }}
               />
             </Card>
@@ -72,7 +74,7 @@ function Owners(): JSX.Element {
   );
 }
 
-function Licenses(): JSX.Element {
+function Licenses({ onChanged }: { onChanged: () => void }): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => admin.licenses());
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
@@ -96,10 +98,12 @@ function Licenses(): JSX.Element {
                 onApprove={async () => {
                   await admin.decide("licenses", l.id, "approve");
                   await reload();
+                  onChanged();
                 }}
                 onReject={async (r) => {
                   await admin.decide("licenses", l.id, "deny", r);
                   await reload();
+                  onChanged();
                 }}
               />
             </Card>
@@ -110,7 +114,7 @@ function Licenses(): JSX.Element {
   );
 }
 
-function Policies(): JSX.Element {
+function Policies({ onChanged }: { onChanged: () => void }): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => admin.policies());
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
@@ -124,7 +128,8 @@ function Policies(): JSX.Element {
                 {p.vehicle ? `car #${p.vehicle}` : "all cars in garage"}
               </p>
               <p className="text-sm">
-                Coverage {p.coverage_amount}, {localDate(p.active_from)} – {localDate(p.active_to)}{" "}
+                Coverage {money(p.coverage_amount)}, {localDate(p.active_from)} –{" "}
+                {localDate(p.active_to)}{" "}
                 {p.has_document ? (
                   <DocLink href={`/api/policies/${p.id}/document/`} label="Document" />
                 ) : null}
@@ -134,10 +139,12 @@ function Policies(): JSX.Element {
                 onApprove={async () => {
                   await admin.decide("policies", p.id, "verify");
                   await reload();
+                  onChanged();
                 }}
                 onReject={async (r) => {
                   await admin.decide("policies", p.id, "reject", r);
                   await reload();
+                  onChanged();
                 }}
               />
             </Card>
@@ -148,7 +155,7 @@ function Policies(): JSX.Element {
   );
 }
 
-function RenterInsurance(): JSX.Element {
+function RenterInsurance({ onChanged }: { onChanged: () => void }): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => admin.bookingInsurance());
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
@@ -169,10 +176,12 @@ function RenterInsurance(): JSX.Element {
                 onApprove={async () => {
                   await admin.decide("booking-insurance", x.id, "verify");
                   await reload();
+                  onChanged();
                 }}
                 onReject={async (r) => {
                   await admin.decide("booking-insurance", x.id, "reject", r);
                   await reload();
+                  onChanged();
                 }}
               />
             </Card>
@@ -183,25 +192,59 @@ function RenterInsurance(): JSX.Element {
   );
 }
 
+/** How many items wait in each tab. A queue that cannot be loaded counts as nothing. */
+function useTabCounts(): { counts: Record<Tab, number> | null; reload: () => void } {
+  const { data, reload } = useLoad(async () => {
+    const n = async <T,>(p: Promise<{ data: T }>, f: (d: T) => number): Promise<number> =>
+      p.then((r) => f(r.data)).catch(() => 0);
+    const [a, b, c, d] = await Promise.all([
+      n(admin.verifications(), (x) => rows(x).length),
+      n(admin.licenses(), (x) => rows(x).length),
+      n(admin.policies(), (x) => rows(x).length),
+      n(admin.bookingInsurance(), (x) => rows(x).length),
+    ]);
+    const counts: Record<Tab, number> = {
+      Owners: a,
+      Licenses: b,
+      "Owner policies": c,
+      "Renter insurance": d,
+    };
+    return { data: counts };
+  });
+  return { counts: data, reload: () => void reload() };
+}
+
 export default function ApprovalsPage(): JSX.Element {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Owners");
+  const [picked, setPicked] = useState<Tab | null>(null);
+  const { counts, reload } = useTabCounts();
+  if (!counts) {
+    return (
+      <div className="space-y-fl-s">
+        <PageTitle
+          title="Approvals"
+          subtitle="Open each document before deciding. A rejection reason is sent to the member."
+        />
+        <Loading />
+      </div>
+    );
+  }
+  const tab = picked ?? TABS.find((t) => counts[t] > 0) ?? "Owners";
   return (
     <div className="space-y-fl-s">
       <PageTitle
         title="Approvals"
         subtitle="Open each document before deciding. A rejection reason is sent to the member."
       />
-      <AdminQueues current="approvals" />
       <Tabs
         label="Approval queues"
         value={tab}
-        onChange={setTab}
-        options={TABS.map((t) => ({ value: t, label: t }))}
+        onChange={setPicked}
+        options={TABS.map((t) => ({ value: t, label: counts[t] > 0 ? `${t} (${counts[t]})` : t }))}
       />
-      {tab === "Owners" ? <Owners /> : null}
-      {tab === "Licenses" ? <Licenses /> : null}
-      {tab === "Owner policies" ? <Policies /> : null}
-      {tab === "Renter insurance" ? <RenterInsurance /> : null}
+      {tab === "Owners" ? <Owners onChanged={reload} /> : null}
+      {tab === "Licenses" ? <Licenses onChanged={reload} /> : null}
+      {tab === "Owner policies" ? <Policies onChanged={reload} /> : null}
+      {tab === "Renter insurance" ? <RenterInsurance onChanged={reload} /> : null}
     </div>
   );
 }

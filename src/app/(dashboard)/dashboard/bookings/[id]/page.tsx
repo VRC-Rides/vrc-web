@@ -290,9 +290,7 @@ export default function BookingPage(): JSX.Element {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="t-h2">{b.vehicle_name}</h1>
                 {isOwner && b.status === "requested" ? (
-                  <span className="text-warning text-sm font-semibold">
-                    Waiting for your answer
-                  </span>
+                  <span className="text-warning text-sm font-semibold">Needs your answer</span>
                 ) : (
                   <StatusBadge status={b.status} />
                 )}
@@ -359,7 +357,11 @@ export default function BookingPage(): JSX.Element {
                     ...(Number(b.tax_amount)
                       ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
                       : []),
-                    { label: "Renter pays", amount: b.total_amount, strong: !isOwner },
+                    {
+                      label: role === "renter" ? "You pay" : "Renter pays",
+                      amount: b.total_amount,
+                      strong: !isOwner,
+                    },
                     ...(Number(b.deposit_amount)
                       ? [
                           {
@@ -387,8 +389,9 @@ export default function BookingPage(): JSX.Element {
                 />
                 {Number(b.deposit_amount) ? (
                   <p className="text-textMuted text-sm">
-                    The deposit is held on the renter&apos;s card about 24 hours before pickup and
-                    released after a clean return.
+                    The deposit is held on{" "}
+                    {isOwner || role === "admin" ? "the renter&apos;s" : "your"} card about 24 hours
+                    before pickup and released after a clean return.
                   </p>
                 ) : null}
                 {isOwner ? (

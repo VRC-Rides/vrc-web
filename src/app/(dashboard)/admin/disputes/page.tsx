@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FormError } from "@/components/common/Fields";
-import { AdminQueues } from "@/components/features/AdminQueues";
 import { Async, Empty, PageTitle } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -63,7 +62,6 @@ export default function DisputesPage(): JSX.Element {
         title="Disputes"
         subtitle="Card disputes from Stripe. The owner's payout is paused while a dispute is open; respond with evidence in the Stripe Dashboard. If a dispute is lost after the owner was paid, you can reverse the owner's payout here."
       />
-      <AdminQueues current="disputes" />
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) =>
           rows(d).length ? (

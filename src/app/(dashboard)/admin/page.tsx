@@ -10,7 +10,7 @@ export default function AdminHome(): JSX.Element {
         title="Admin"
         subtitle="Approvals, money and safety. Only what is waiting is shown."
       />
-      <AdminQueues variant="list" />
+      <AdminQueues />
     </div>
   );
 }

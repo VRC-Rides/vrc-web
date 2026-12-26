@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import { buttonClass } from "@/components/ui/Button";
 import { useLoad } from "@/hooks/useLoad";
-import { cn } from "@/lib/utils";
 import { admin, rows } from "@/lib/vrc";
 
 export type QueueKey = "approvals" | "refunds" | "disputes" | "claims" | "reports";
@@ -72,71 +71,38 @@ export function useAdminQueues(): { counts: Record<QueueKey, number> | null; rel
   return { counts: data, reload: () => void reload() };
 }
 
-/**
- * The admin queues with something in them, nothing for the empty ones.
- * "list": a row with a button each (the overview). "bar": one line of links at the top of a page.
- */
-export function AdminQueues({
-  variant = "bar",
-  current,
-}: {
-  variant?: "list" | "bar";
-  current?: QueueKey;
-}): JSX.Element | null {
+/** The admin queues with something in them, one row each with a button. Used on the overview. */
+export function AdminQueues(): JSX.Element | null {
   const { counts } = useAdminQueues();
   if (!counts) return null;
   const waiting = QUEUES.filter((q) => counts[q.key] > 0);
   const text = (q: (typeof QUEUES)[number]): string =>
     `${counts[q.key]} ${counts[q.key] === 1 ? q.one : q.many}`;
 
-  if (variant === "list") {
-    if (!waiting.length)
-      return (
-        <p className="text-textMuted" data-testid="queues-empty">
-          Nothing is waiting. Approvals, refunds, disputes, claims and reports will show here.
-        </p>
-      );
+  if (!waiting.length)
     return (
-      <section aria-labelledby="queues-title" data-testid="admin-queues">
-        <h2 id="queues-title" className="t-h3 mb-fl-s">
-          What needs you now
-        </h2>
-        <ul className="border-border border-t">
-          {waiting.map((q) => (
-            <li
-              key={q.key}
-              className="border-border flex flex-wrap items-center justify-between gap-3 border-b py-3"
-            >
-              <span>{text(q)}</span>
-              <Link href={q.href} className={buttonClass("primary", "sm")}>
-                {q.verb}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <p className="text-textMuted" data-testid="queues-empty">
+        Nothing is waiting. Approvals, refunds, disputes, claims and reports will show here.
+      </p>
     );
-  }
-
   return (
-    <p className="text-sm" data-testid="admin-queue-bar">
-      <span className="text-textMuted">Waiting: </span>
-      {waiting.length ? (
-        waiting.map((q, i) => (
-          <span key={q.key}>
-            {i ? ", " : ""}
-            <Link
-              href={q.href}
-              className={cn("link", current === q.key && "font-bold")}
-              aria-current={current === q.key ? "page" : undefined}
-            >
-              {text(q)}
+    <section aria-labelledby="queues-title" data-testid="admin-queues">
+      <h2 id="queues-title" className="t-h3 mb-fl-s">
+        What needs you now
+      </h2>
+      <ul className="border-border border-t">
+        {waiting.map((q) => (
+          <li
+            key={q.key}
+            className="border-border flex flex-wrap items-center justify-between gap-3 border-b py-3"
+          >
+            <span>{text(q)}</span>
+            <Link href={q.href} className={buttonClass("primary", "sm")}>
+              {q.verb}
             </Link>
-          </span>
-        ))
-      ) : (
-        <span>nothing.</span>
-      )}
-    </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

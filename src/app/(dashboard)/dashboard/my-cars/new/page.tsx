@@ -93,7 +93,7 @@ function NewCar(): JSX.Element {
         : await cars.create({ ...carPayload(car), is_active: false });
       const fresh = res.data;
       setSaved(fresh);
-      if (!saved) void refreshUser(); // you now own a garage
+      if (!saved) void refreshUser(true); // you now own a garage; keep the wizard on screen
       return fresh;
     } catch (err) {
       setError(errorMessage(err, "Could not save the car."));
