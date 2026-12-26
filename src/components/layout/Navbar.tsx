@@ -58,13 +58,13 @@ export function Navbar(): JSX.Element {
       <Link
         href={ROUTES.HOME}
         aria-label={`${APP_NAME} home`}
-        className="left-gutter absolute top-2 z-10 block [filter:drop-shadow(0_0.35rem_0.5rem_#0005)]"
+        className="left-gutter absolute top-2 z-10 block [filter:drop-shadow(0_calc(0.35*var(--u))_calc(0.5*var(--u))_#0005)]"
       >
         <BrandBadge priority />
       </Link>
 
       <nav
-        className="ml-[clamp(9rem,6.4rem+7.6vw,18rem)] hidden gap-[clamp(1.2rem,2.1vw,3.2rem)] font-medium whitespace-nowrap min-[68rem]:flex"
+        className="ml-[max(9rem,6.4rem+7.6vw)] hidden gap-[max(1.2rem,2.1vw)] font-medium whitespace-nowrap min-[68rem]:flex"
         aria-label="Main"
       >
         {MAIN_LINKS.map(({ href, label }) => (
@@ -79,7 +79,7 @@ export function Navbar(): JSX.Element {
         ))}
       </nav>
 
-      <div className="ml-auto hidden items-center gap-[clamp(1rem,1.7vw,2.4rem)] font-medium whitespace-nowrap min-[68rem]:flex">
+      <div className="ml-auto hidden items-center gap-[max(1rem,1.7vw)] font-medium whitespace-nowrap min-[68rem]:flex">
         {account ? (
           <>
             <Link href={account.href} className="hover:underline">

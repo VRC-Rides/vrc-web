@@ -38,7 +38,7 @@ export function HeroSearchForm({ className }: { className?: string }): JSX.Eleme
       onSubmit={onSubmit}
       aria-label={mode === "rent" ? "Find a car to rent" : "Find a car to buy"}
       className={cn(
-        "border-border px-gutter border-b pt-4 pb-[1.4rem] min-[56rem]:py-0",
+        "border-border px-gutter border-b pt-4 pb-[calc(1.4*var(--u))] min-[56rem]:py-0",
         stripGrid(mode),
         className,
       )}

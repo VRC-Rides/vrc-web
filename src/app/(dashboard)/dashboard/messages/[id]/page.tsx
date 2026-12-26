@@ -48,7 +48,7 @@ export default function ConversationPage(): JSX.Element {
   return (
     <Async loading={conv.loading} error={conv.error} data={conv.data} onRetry={conv.reload}>
       {(c) => (
-        <div className="gap-fl-s flex h-[calc(100dvh-var(--header-h)-7rem)] min-h-[32rem] flex-col">
+        <div className="gap-fl-s flex h-[calc(100dvh-var(--header-h)-calc(7*var(--u)))] min-h-[calc(32*var(--u))] flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h1 className="t-h3">{c.other_party?.first_name ?? "Member"}</h1>
@@ -112,7 +112,7 @@ export default function ConversationPage(): JSX.Element {
               <div
                 key={m.id}
                 className={cn(
-                  "w-fit max-w-[min(85%,36rem)] rounded-md px-4 py-2.5 text-base",
+                  "w-fit max-w-[min(85%,calc(36*var(--u)))] rounded-md px-4 py-2.5 text-base",
                   m.is_mine ? "bg-primary ml-auto text-white" : "bg-surface border-border border",
                 )}
               >

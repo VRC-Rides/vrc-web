@@ -29,7 +29,7 @@ export default function MyCarsPage(): JSX.Element {
       <Async loading={list.loading} error={list.error} data={list.data} onRetry={list.reload}>
         {(items) =>
           items.length ? (
-            <div className="gap-fl-s grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]">
+            <div className="gap-fl-s grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(22*var(--u))),1fr))]">
               {items.map((c) => (
                 <Link
                   key={c.id}

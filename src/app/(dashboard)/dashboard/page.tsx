@@ -68,7 +68,7 @@ export default function DashboardHome(): JSX.Element {
           </Link>
         </Notice>
       ) : null}
-      <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
+      <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(11*var(--u))),1fr))]">
         {[
           { label: "Upcoming trips", value: data.trips.length, href: ROUTES.RENTING },
           { label: "My cars", value: data.cars.length, href: ROUTES.MY_CARS },

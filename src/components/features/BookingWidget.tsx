@@ -78,7 +78,7 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
     : null;
 
   return (
-    <div className="border-border border border-t-[0.35rem] border-t-[hsl(var(--panel))] bg-white p-[clamp(1.2rem,1.6vw,2.2rem)]">
+    <div className="border-border border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1.2rem,1.6vw)]">
       <p className="price">
         <span className="font-serif text-[length:var(--step-3)] leading-[1.1] font-medium">
           {money(car.daily_rate, car.currency)}
@@ -90,7 +90,7 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
           {money(car.weekend_rate, car.currency)} on Saturdays and Sundays
         </p>
       ) : null}
-      <div className="border-border border-b py-[0.9rem]">
+      <div className="border-border border-b py-[calc(0.9*var(--u))]">
         <DateRangePicker
           id="book-dates"
           variant="bare"
@@ -110,7 +110,7 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
         </p>
       </div>
       {car.addons.length ? (
-        <div className="border-border border-b py-[0.9rem]">
+        <div className="border-border border-b py-[calc(0.9*var(--u))]">
           <Select
             label="Add-on (optional)"
             value={addon}
@@ -131,7 +131,7 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
         </p>
       ) : null}
       {quote ? (
-        <div className="py-[1.1rem]">
+        <div className="py-[calc(1.1*var(--u))]">
           <PriceLines
             currency={quote.currency}
             lines={[
@@ -168,7 +168,7 @@ export function BookingWidget({ car, busy }: { car: Vehicle; busy: BusyRange[] }
           />
         </div>
       ) : deposit ? (
-        <p className="py-[1.1rem]">Deposit: {deposit}</p>
+        <p className="py-[calc(1.1*var(--u))]">Deposit: {deposit}</p>
       ) : (
         <div className="py-2" />
       )}

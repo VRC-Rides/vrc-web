@@ -101,7 +101,7 @@ export function Checkout(): JSX.Element {
   return (
     <Async loading={loading} error={!booking ? error : null} data={booking} onRetry={load}>
       {(b) => (
-        <div className="gap-fl-l grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">
+        <div className="gap-fl-l grid lg:grid-cols-[minmax(0,1fr)_minmax(calc(20*var(--u)),calc(26*var(--u)))]">
           <div className="space-y-fl-s">
             <div className="flex items-center gap-3">
               <h1 className="t-h2">{b.status === "confirmed" ? "You're booked" : "Checkout"}</h1>
@@ -175,7 +175,7 @@ export function Checkout(): JSX.Element {
             )}
             {error && booking ? <ErrorBox message={error} /> : null}
           </div>
-          <Card className="space-y-fl-s h-fit rounded-md lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
+          <Card className="space-y-fl-s h-fit rounded-md lg:sticky lg:top-[calc(var(--header-h)+calc(1.5*var(--u)))]">
             <h2 className="t-h3">Price</h2>
             <PriceLines
               currency={b.currency}

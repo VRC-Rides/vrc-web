@@ -264,7 +264,7 @@ export function DateRangePicker({
               "bg-surface border-border z-50 border",
               "p-fl-m fixed inset-x-0 bottom-0 max-h-[88svh] overflow-y-auto rounded-t-2xl",
               alignEnd ? "sm:right-0 sm:left-auto" : "sm:right-auto sm:left-0",
-              "sm:absolute sm:top-[calc(100%+0.5rem)] sm:bottom-auto sm:max-h-none sm:w-[min(44rem,calc(100vw-2*var(--gutter)))] sm:rounded-md",
+              "sm:absolute sm:top-[calc(100%+calc(0.5*var(--u)))] sm:bottom-auto sm:max-h-none sm:w-[min(calc(44*var(--u)),calc(100vw-2*var(--gutter)))] sm:rounded-md",
             )}
           >
             <div className="bg-surface sticky -top-[var(--space-m)] z-10 -mx-1 mb-3 flex items-center justify-between gap-3 px-1 py-1 sm:static">
@@ -283,7 +283,7 @@ export function DateRangePicker({
             </div>
 
             <div
-              className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17.5rem),1fr))] gap-x-8 gap-y-6"
+              className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(17.5*var(--u))),1fr))] gap-x-8 gap-y-6"
               onKeyDown={onGridKey}
             >
               {months.map((m) => (

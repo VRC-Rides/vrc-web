@@ -63,7 +63,7 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
 
   return (
     <PublicLayout>
-      <div className="px-gutter flex items-end justify-between gap-4 pb-[clamp(1.1rem,1.5vw,2rem)]">
+      <div className="px-gutter flex items-end justify-between gap-4 pb-[max(1.1rem,1.5vw)]">
         <div>
           <nav aria-label="Breadcrumb" className="text-textMuted text-sm">
             <Link href="/buy" className="hover:text-text">
@@ -100,7 +100,7 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
 
       <Gallery images={listing.images} title={listing.title} />
 
-      <div className="px-gutter grid items-start gap-[clamp(2rem,5vw,8rem)] pt-[clamp(1.8rem,2.6vw,4rem)] pb-[clamp(2.5rem,3.6vw,6rem)] lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28%)]">
+      <div className="px-gutter grid items-start gap-[max(2rem,5vw)] pt-[max(1.8rem,2.6vw)] pb-[max(2.5rem,3.6vw)] lg:grid-cols-[minmax(0,1fr)_minmax(calc(20*var(--u)),28%)]">
         <div>
           <dl className="grid grid-cols-[repeat(auto-fit,minmax(8em,1fr))] gap-x-6 gap-y-5 pb-7">
             {pairs(facts).map(([k, v]) => (
@@ -118,16 +118,13 @@ export default async function ListingPage({ params }: Props): Promise<JSX.Elemen
           ]
             .filter(([, text]) => text)
             .map(([label, text]) => (
-              <section
-                key={label}
-                className="border-border border-t py-[clamp(1.4rem,1.8vw,2.6rem)]"
-              >
+              <section key={label} className="border-border border-t py-[max(1.4rem,1.8vw)]">
                 <h2 className="t-h3 mb-[0.5em]">{label}</h2>
                 <p className="measure whitespace-pre-line">{text}</p>
               </section>
             ))}
 
-          <section className="border-border border-t py-[clamp(1.4rem,1.8vw,2.6rem)]">
+          <section className="border-border border-t py-[max(1.4rem,1.8vw)]">
             <h2 className="t-h3 mb-[0.5em]">The seller</h2>
             <p className="measure">
               <strong>{listing.seller.first_name}</strong>

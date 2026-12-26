@@ -15,7 +15,7 @@ export function ListingForm({
 }): JSX.Element {
   const currency = draft.country === "CA" ? "CAD" : "USD";
   return (
-    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
       <Input
         label="Year"
         type="number"

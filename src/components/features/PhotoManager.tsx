@@ -44,7 +44,7 @@ export function PhotoManager({
 
   return (
     <div className="space-y-fl-s">
-      <div className="gap-fl-xs grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))]">
+      <div className="gap-fl-xs grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(10*var(--u))),1fr))]">
         {photos.map((p, i) => (
           <figure key={p.id} className="relative">
             <img

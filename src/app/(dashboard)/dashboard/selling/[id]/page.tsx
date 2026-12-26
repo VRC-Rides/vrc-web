@@ -51,7 +51,7 @@ function Documents({ id }: { id: number }): JSX.Element {
       </ul>
       <form
         onSubmit={submit}
-        className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] items-end"
+        className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))] items-end"
       >
         <Select label="Type" name="kind" defaultValue="title">
           <option value="title">Title</option>

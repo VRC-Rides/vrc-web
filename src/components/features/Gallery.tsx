@@ -19,11 +19,11 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
   const [open, setOpen] = useState<number | null>(null);
   const [slide, setSlide] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
-  // Shape of the first photo, kept between 1.25:1 and 2.2:1 so the whole car shows without bars.
+  // Shape of the first photo, kept between 3:2 (as in the design) and 2.2:1; photos of cars leave room above and below.
   const [ratio, setRatio] = useState(1.5);
   const measure = useCallback((img: HTMLImageElement | null) => {
     if (img?.complete && img.naturalWidth && img.naturalHeight) {
-      setRatio(Math.min(2.2, Math.max(1.25, img.naturalWidth / img.naturalHeight)));
+      setRatio(Math.min(2.2, Math.max(1.5, img.naturalWidth / img.naturalHeight)));
     }
   }, []);
 
@@ -73,10 +73,10 @@ export function Gallery({ images, title }: { images: Img[]; title: string }): JS
         ) : null}
       </div>
 
-      {/* Computer: edge to edge. The main photo keeps its own shape (within 1.25:1 to 2.2:1),
+      {/* Computer: edge to edge. The main photo keeps its own shape (within 3:2 to 2.2:1),
           so the whole car shows; two more photos are stacked beside it at the same height. */}
       <div
-        className="hidden gap-[clamp(0.3rem,0.4vw,0.6rem)] bg-white md:grid"
+        className="hidden gap-[max(0.3rem,0.4vw)] bg-white md:grid"
         style={{
           gridTemplateColumns: side.length ? "minmax(0,1.62fr) minmax(0,1fr)" : "minmax(0,1fr)",
         }}

@@ -7,8 +7,8 @@
  * panels and main actions, gold only for thin rules and focus rings. Headings in Besley
  * (medium), everything else in Archivo. Nearly square corners, thin lines, no shadows.
  *
- * Everything is fluid: type, spacing, gutters, header and badge come from clamp() + rem, never
- * from per-device sizes. rem keeps it zoomable; the vw part eases the size between the ends.
+ * Every size comes from the screen width (see "Sizes come from the screen" below), never from
+ * per-device sizes.
  */
 :root {
   --bg: 0 0% 100%;
@@ -30,46 +30,80 @@
   color-scheme: light;
 }
 
-/* ---- Fluid scale (from the reference design) --------------------------------------------------- */
+/* ---- Sizes come from the screen ----------------------------------------------------------------
+ * The formulas are the design's (review/new-design/styles.css): each size is a small minimum, then
+ * grows with the screen width, with no upper limit. Because the fixed part is in rem, the reader's
+ * own text size and zoom still work on top. Nothing else on the site sets a size of its own:
+ * scripts/check-sizes.mjs fails the lint if a page writes a fixed font size.
+ */
 :root {
-  --step--2: clamp(0.875rem, 0.82rem + 0.18vw, 1.15rem); /* fine print */
-  --step--1: clamp(0.92rem, 0.84rem + 0.22vw, 1.25rem); /* labels, meta */
-  --step-0: clamp(1rem, 0.9rem + 0.28vw, 1.45rem); /* body */
-  --step-1: clamp(1.15rem, 1rem + 0.36vw, 1.6rem); /* car names, small headings */
-  --step-2: clamp(1.3rem, 1.08rem + 0.55vw, 2rem); /* sub-headings */
-  --step-3: clamp(1.45rem, 1.15rem + 0.8vw, 2.4rem); /* section headings */
-  --step-4: clamp(1.7rem, 1.3rem + 1.15vw, 3rem); /* page headings */
-  --step-5: clamp(1.9rem, 1.2rem + 1.75vw, 3.9rem); /* the home headline */
+  --h1: max(1.42rem, calc(1.1rem + 0.98vw)); /* the home headline */
+  --h1-page: max(1.3rem, calc(1.2rem + 0.5vw)); /* page headings */
+  --h2: max(1.12rem, calc(0.98rem + 0.45vw)); /* section headings */
+  --name: max(1rem, calc(0.9rem + 0.21vw)); /* car names, small headings */
+  --b: max(0.92rem, calc(0.8rem + 0.18vw)); /* body text */
+  --s: max(0.81rem, calc(0.74rem + 0.12vw)); /* labels, meta */
 
-  --space-2xs: clamp(0.25rem, 0.22rem + 0.12vw, 0.45rem);
-  --space-xs: clamp(0.5rem, 0.44rem + 0.22vw, 0.8rem);
-  --space-s: clamp(0.75rem, 0.66rem + 0.35vw, 1.25rem);
-  --space-m: clamp(1rem, 0.85rem + 0.6vw, 2rem);
-  --space-l: clamp(1.4rem, 1.1rem + 1.1vw, 3rem);
-  --space-xl: clamp(1.8rem, 3vw, 5rem);
-  --space-section: clamp(2.2rem, 3.1vw, 5.5rem);
+  /* One fluid unit for everything else: 1rem on a phone, growing in step with body text. */
+  --u: calc(var(--b) / 0.92);
+
+  --step--2: calc(var(--s) * 0.92);
+  --step--1: var(--s);
+  --step-0: var(--b);
+  --step-1: var(--name);
+  --step-2: calc((var(--name) + var(--h2)) / 2);
+  --step-3: var(--h2);
+  --step-4: var(--h1-page);
+  --step-5: var(--h1);
+
+  --space-2xs: max(0.25rem, calc(0.22rem + 0.12vw));
+  --space-xs: max(0.5rem, calc(0.44rem + 0.22vw));
+  --space-s: max(0.75rem, calc(0.66rem + 0.35vw));
+  --space-m: max(1rem, calc(0.85rem + 0.6vw));
+  --space-l: max(1.4rem, calc(1.1rem + 1.1vw));
+  --space-xl: max(1.8rem, 3vw);
+  --space-section: max(1.7rem, 2.2vw);
 
   /* Pages run edge to edge with a fluid gutter, as in the design. */
-  --gutter: clamp(1.15rem, 0.2rem + 4.4vw, 7rem);
-  --page-max: 400rem;
+  --gutter: max(1.15rem, calc(0.2rem + 4.4vw));
   --measure: 62ch;
 
-  --header-h: clamp(3.9rem, 3.3rem + 1.15vw, 5.4rem);
-  --badge-w: clamp(6.2rem, 4.3rem + 4.2vw, 11rem);
+  --header-h: max(3.4rem, calc(3.1rem + 0.6vw));
+  --badge-w: max(5rem, calc(4.1rem + 2.7vw));
   /* Room under the header for the badge that hangs over it. */
-  --badge-clear: clamp(3.6rem, 2.9rem + 2.6vw, 7rem);
+  --badge-clear: max(3.4rem, calc(2.9rem + 1.7vw));
   /* Room beside the badge, for a strip that starts right under the header. */
-  --badge-side: calc(var(--gutter) + clamp(7.4rem, 5.6rem + 4.7vw, 13rem));
+  --badge-side: calc(var(--gutter) + max(6.2rem, calc(5.2rem + 3.2vw)));
   --banner-h: 0px;
 }
-/*
- * Very large monitors: the design's tokens reach their maximum around 2500px. From 2560px
- * the root size grows with the window (24px at 3840), so everything keeps its proportions.
- * Below that the root is the browser default, and a larger default font is always respected.
- */
-html {
-  font-size: max(100%, 0.625vw);
+
+/* Tailwind's spacing and widths follow the same unit, so p-4, gap-3 or max-w-lg keep their
+   proportions on every screen. */
+@theme {
+  --spacing: calc(var(--u) * 0.25);
+  --container-3xs: calc(var(--u) * 16);
+  --container-2xs: calc(var(--u) * 18);
+  --container-xs: calc(var(--u) * 20);
+  --container-sm: calc(var(--u) * 24);
+  --container-md: calc(var(--u) * 28);
+  --container-lg: calc(var(--u) * 32);
+  --container-xl: calc(var(--u) * 36);
+  --container-2xl: calc(var(--u) * 42);
+  --container-3xl: calc(var(--u) * 48);
+  --container-4xl: calc(var(--u) * 56);
+  --container-5xl: calc(var(--u) * 64);
+  --container-6xl: calc(var(--u) * 72);
+  --container-7xl: calc(var(--u) * 80);
 }
+
+/* Text fields never below 16px, so a phone browser does not zoom in when one is tapped. Outside
+   the layers on purpose, so it wins over any text size utility. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  font-size: max(1rem, var(--b));
+}
+
 :root:has(.env-banner) {
   --banner-h: 1.75rem;
 }
@@ -102,6 +136,7 @@ html {
   .t-hero {
     font-size: var(--step-5);
     line-height: 1.06;
+    max-width: 15em;
   }
   .t-h1 {
     font-size: var(--step-4);
@@ -142,7 +177,7 @@ html {
   /* ---- Layout ----------------------------------------------------------------------------------- */
   .page-wrap {
     width: 100%;
-    max-width: calc(var(--page-max) + 2 * var(--gutter));
+    max-width: none;
     margin-inline: auto;
     padding-inline: var(--gutter);
   }
@@ -157,8 +192,8 @@ html {
   /* Car grids: three large photos per row on a computer, as many as fit on smaller screens. */
   .grid-cards {
     display: grid;
-    gap: clamp(2rem, 2.6vw, 4rem) clamp(1rem, 1.5vw, 2.2rem);
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: max(2rem, 2.6vw) max(1rem, 1.5vw);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(19 * var(--u))), 1fr));
   }
   @media (min-width: 56rem) {
     .grid-cards {
@@ -212,16 +247,14 @@ html {
   }
   .panel-copy {
     align-self: center;
-    padding: 1.6rem var(--gutter) 1.8rem;
+    padding: calc(1.6 * var(--u)) var(--gutter) calc(1.8 * var(--u));
   }
   @media (min-width: 68rem) {
     .panel-copy {
-      padding: clamp(3.8rem, 2.2rem + 3vw, 6.5rem) clamp(1.5rem, 3vw, 4rem)
-        clamp(2rem, 2.8vw, 4.5rem) var(--gutter);
+      padding: max(3.2rem, calc(2.2rem + 2vw)) max(1.5rem, 3vw) max(2rem, 2.8vw) var(--gutter);
     }
     .photo-left .panel-copy {
-      padding: clamp(1.8rem, 3vw, 5rem) var(--gutter) clamp(1.8rem, 3vw, 5rem)
-        clamp(1.5rem, 3vw, 4.5rem);
+      padding: max(1.8rem, 3vw) var(--gutter) max(1.8rem, 3vw) max(1.5rem, 3vw);
     }
   }
   .panel-copy p {
@@ -231,7 +264,7 @@ html {
   /* Numbered steps with a thin gold rule. */
   .steps {
     display: grid;
-    gap: clamp(1.2rem, 2.4vw, 4rem);
+    gap: max(1.2rem, 2.4vw);
     list-style: none;
     padding: 0;
     counter-reset: n;
@@ -244,7 +277,7 @@ html {
   .steps > li {
     counter-increment: n;
     border-top: 2px solid hsl(var(--accent));
-    padding-top: 1rem;
+    padding-top: var(--u);
   }
   .steps > li::before {
     content: counter(n);

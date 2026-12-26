@@ -66,7 +66,7 @@ export function SectionHead({
   as?: "h1" | "h2";
 }): JSX.Element {
   return (
-    <div className="mb-[clamp(1.1rem,1.6vw,2.4rem)] flex items-baseline justify-between gap-4">
+    <div className="mb-[max(1.1rem,1.6vw)] flex items-baseline justify-between gap-4">
       <Tag className="t-h2">{title}</Tag>
       {link ? (
         <Link href={link.href} className="link whitespace-nowrap">

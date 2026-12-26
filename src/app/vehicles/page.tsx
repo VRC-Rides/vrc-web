@@ -70,7 +70,7 @@ export default async function VehiclesPage({
         }
         sort={count ? <SortSelect value={params.sort} /> : null}
       />
-      <div className="px-gutter pb-[clamp(2.5rem,3.6vw,6rem)]">
+      <div className="px-gutter pb-[max(2.5rem,3.6vw)]">
         {count ? (
           <>
             <CarResults cars={cars} />

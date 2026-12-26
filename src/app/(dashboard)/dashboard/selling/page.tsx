@@ -31,7 +31,7 @@ export default function SellingPage(): JSX.Element {
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(items) =>
           items.length ? (
-            <div className="gap-fl-s grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))]">
+            <div className="gap-fl-s grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(22*var(--u))),1fr))]">
               {items.map((l) => (
                 <Link
                   key={l.id}

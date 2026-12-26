@@ -146,7 +146,7 @@ export default function BookingPage(): JSX.Element {
               </Notice>
             ) : null}
 
-            <div className="gap-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
+            <div className="gap-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(22*var(--u))),1fr))]">
               <Card className="space-y-fl-s">
                 <h2 className="t-card">{isOwner ? "Earnings" : "Price"}</h2>
                 <PriceLines

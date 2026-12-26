@@ -1,8 +1,8 @@
 import type { Config } from "tailwindcss";
 
 /*
- * Tailwind maps onto the fluid tokens in src/app/globals.css, so text-sm, text-2xl, p-section
- * and friends are all fluid. Body text is never below the browser default.
+ * Tailwind maps onto the screen-based tokens in src/app/globals.css, so text-sm, text-2xl, p-section
+ * and friends all grow with the screen; spacing and widths follow --u (set in globals.css).
  */
 const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
@@ -37,7 +37,7 @@ const config: Config = {
         header: "var(--header-h)",
       },
       maxWidth: {
-        page: "calc(var(--page-max) + 2 * var(--gutter))",
+        page: "none",
         measure: "var(--measure)",
       },
       colors: {

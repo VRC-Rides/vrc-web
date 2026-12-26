@@ -57,7 +57,7 @@ export async function HomeView(): Promise<JSX.Element> {
 
       <HeroSearchForm />
 
-      <section className="px-gutter pt-[clamp(2.2rem,3.1vw,5.5rem)] pb-[clamp(2.5rem,3.6vw,6rem)]">
+      <section className="px-gutter pt-[max(2.2rem,3.1vw)] pb-[max(2.5rem,3.6vw)]">
         <SectionHead
           title="Cars to rent"
           link={cars.length ? { href: ROUTES.VEHICLES, label: seeAll(carCount) } : undefined}
@@ -155,7 +155,7 @@ function OwnerOption({
   solid?: boolean;
 }): JSX.Element {
   return (
-    <div className="grid items-center gap-x-[clamp(1rem,2vw,3rem)] gap-y-4 border-t border-white/25 py-[clamp(1rem,1.4vw,2rem)] min-[56rem]:grid-cols-[1fr_auto]">
+    <div className="grid items-center gap-x-[max(1rem,2vw)] gap-y-4 border-t border-white/25 py-[max(1rem,1.4vw)] min-[56rem]:grid-cols-[1fr_auto]">
       <div>
         <h3 className="t-h3">{title}</h3>
         <p className="mt-[0.2em] max-w-[36ch]">{text}</p>

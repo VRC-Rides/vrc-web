@@ -26,7 +26,11 @@ export function JumpBar({
   useEffect(() => {
     const box = document.getElementById(targetId);
     if (!box) return;
-    const watch = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting));
+    // A box just below the screen edge counts as in view, so the bar does not sit over the
+    // photos on a laptop when the box is one short scroll away.
+    const watch = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting), {
+      rootMargin: "0px 0px 25% 0px",
+    });
     watch.observe(box);
     return () => watch.disconnect();
   }, [targetId]);
@@ -47,7 +51,7 @@ export function JumpBar({
       aria-hidden={!show}
       className={cn("border-border sticky bottom-0 z-30 border-t bg-white", show ? "" : "hidden")}
     >
-      <div className="px-gutter flex items-center justify-between gap-4 py-[clamp(0.55rem,0.7vw,0.9rem)]">
+      <div className="px-gutter flex items-center justify-between gap-4 py-[max(0.55rem,0.7vw)]">
         <p className="min-w-0">
           <span className="font-serif text-[length:var(--step-2)] font-medium">{price}</span>
           {note ? <span className="text-textMuted"> {note}</span> : null}

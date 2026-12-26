@@ -58,11 +58,11 @@ export function LegalPage({
           <p className="text-textMuted t-lead">{lead}</p>
           {updated ? <p className="text-textMuted text-sm">Last updated {updated}</p> : null}
         </header>
-        <div className="gap-fl-xl grid items-start lg:grid-cols-[minmax(12rem,16rem)_minmax(0,var(--measure))]">
+        <div className="gap-fl-xl grid items-start lg:grid-cols-[minmax(calc(12*var(--u)),calc(16*var(--u)))_minmax(0,var(--measure))]">
           {showToc ? (
             <nav
               aria-label="On this page"
-              className="top-[calc(var(--header-h)+1.5rem)] order-last lg:sticky lg:order-first"
+              className="top-[calc(var(--header-h)+calc(1.5*var(--u)))] order-last lg:sticky lg:order-first"
             >
               <p className="mb-2 text-sm font-semibold">On this page</p>
               <ul className="border-border space-y-1 border-l">
@@ -79,7 +79,7 @@ export function LegalPage({
               </ul>
             </nav>
           ) : null}
-          <div className="legal space-y-fl-l [&_h2]:text-text [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_li]:py-0.5 [&_p]:mt-3 [&_section]:scroll-mt-[calc(var(--header-h)+1.5rem)]">
+          <div className="legal space-y-fl-l [&_h2]:text-text [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_li]:py-0.5 [&_p]:mt-3 [&_section]:scroll-mt-[calc(var(--header-h)+calc(1.5*var(--u)))]">
             {showToc ? entries.map((e) => cloneElement(e.node, { key: e.id, id: e.id })) : children}
           </div>
         </div>

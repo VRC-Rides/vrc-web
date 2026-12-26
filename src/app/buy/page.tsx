@@ -45,7 +45,7 @@ export default async function BuyPage({
           </>
         }
       />
-      <div className="px-gutter pb-[clamp(2.5rem,3.6vw,6rem)]">
+      <div className="px-gutter pb-[max(2.5rem,3.6vw)]">
         {count ? (
           <>
             <div className="grid-cards">

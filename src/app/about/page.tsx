@@ -99,7 +99,7 @@ export default function AboutPage(): JSX.Element {
             {CHECKS.map(([title, text]) => (
               <div
                 key={title}
-                className="py-fl-s sm:gap-fl-m grid gap-1 first:pt-0 sm:grid-cols-[10rem_1fr]"
+                className="py-fl-s sm:gap-fl-m grid gap-1 first:pt-0 sm:grid-cols-[calc(10*var(--u))_1fr]"
               >
                 <dt className="font-semibold">{title}</dt>
                 <dd className="text-textMuted measure">{text}</dd>

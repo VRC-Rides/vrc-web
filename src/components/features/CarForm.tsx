@@ -50,7 +50,7 @@ interface SectionProps {
 
 export function CarBasics({ car, set }: SectionProps): JSX.Element {
   return (
-    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
       <Input
         label="Year"
         type="number"
@@ -160,7 +160,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
   const regions = useRegions();
   const country = (car.country ?? "US") as Country;
   return (
-    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
       <Select
         label="Country"
         value={country}
@@ -223,7 +223,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
 export function CarPricing({ car, set }: SectionProps): JSX.Element {
   const currency = car.country === "CA" ? "CAD" : "USD";
   return (
-    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
       <Input
         label={`Daily rate (${currency})`}
         type="number"

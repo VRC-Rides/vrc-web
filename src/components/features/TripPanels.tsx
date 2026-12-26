@@ -147,7 +147,7 @@ export function ChecksPanel({
       {nextKind ? (
         <form onSubmit={submit} className="space-y-fl-s">
           <input type="hidden" name="kind" value={nextKind} />
-          <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+          <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
             <Input label="Odometer reading" name="odometer" type="number" min={0} required />
             <Select label="Fuel level" name="fuel_level" defaultValue="100">
               {[100, 75, 50, 25, 10].map((f) => (

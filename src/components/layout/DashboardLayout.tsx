@@ -124,7 +124,7 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
       </a>
       <Navbar />
       <VerifyEmailBanner />
-      <div className="flex-1 md:grid md:grid-cols-[minmax(13rem,17rem)_minmax(0,1fr)]">
+      <div className="flex-1 md:grid md:grid-cols-[minmax(calc(13*var(--u)),calc(17*var(--u)))_minmax(0,1fr)]">
         <aside className="border-border px-gutter badge-clear border-b pb-4 md:border-r md:border-b-0 md:pr-6 md:pl-[var(--gutter)]">
           <div className="flex items-center justify-between gap-3 md:hidden">
             <span className="font-semibold">My account</span>
@@ -160,7 +160,7 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
         </aside>
         <main
           id="main"
-          className="px-gutter py-fl-l md:pt-fl-xl w-full min-w-0 flex-1 md:pl-[clamp(1.5rem,3vw,4rem)]"
+          className="px-gutter py-fl-l md:pt-fl-xl w-full min-w-0 flex-1 md:pl-[max(1.5rem,3vw)]"
         >
           {children}
         </main>

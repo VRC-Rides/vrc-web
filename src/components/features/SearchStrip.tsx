@@ -28,7 +28,7 @@ export function StripField({
   children: ReactNode;
 }): JSX.Element {
   return (
-    <div className="border-border focus-within:bg-muted/60 min-w-0 border-b py-[0.85rem] min-[56rem]:border-b-0 min-[56rem]:border-l min-[56rem]:px-[clamp(1.1rem,1.7vw,2.4rem)] min-[56rem]:py-[clamp(1rem,1.35vw,2rem)]">
+    <div className="border-border focus-within:bg-muted/60 min-w-0 border-b py-[calc(0.85*var(--u))] min-[56rem]:border-b-0 min-[56rem]:border-l min-[56rem]:px-[max(1.1rem,1.7vw)] min-[56rem]:py-[max(1rem,1.35vw)]">
       {label ? (
         <label htmlFor={htmlFor} className="block text-sm font-semibold">
           {label}
@@ -43,7 +43,7 @@ export const stripInput =
   "w-full bg-transparent text-[length:calc(var(--step-0)*1.06)] outline-none placeholder:text-textMuted";
 
 export const stripButton =
-  "bg-primary hover:bg-primaryHover mt-[1.1rem] min-h-12 rounded-md px-[2.4em] py-[1.15em] font-semibold leading-none text-white transition-colors min-[56rem]:mt-0 min-[56rem]:self-center";
+  "bg-primary hover:bg-primaryHover mt-[calc(1.1*var(--u))] min-h-12 rounded-md px-[2.4em] py-[1.15em] font-semibold leading-none text-white transition-colors min-[56rem]:mt-0 min-[56rem]:self-center";
 
 const modeItem = "border-b-[3px] py-[0.35em] transition-colors";
 const modeOn = "border-primary font-bold text-text";
@@ -65,7 +65,7 @@ export function ModeSwitch({
     <div
       role={onChange ? "radiogroup" : undefined}
       aria-label="Rent or buy"
-      className="flex items-center gap-[1.6em] pb-[0.4rem] min-[56rem]:pr-[2.4em] min-[56rem]:pb-0"
+      className="flex items-center gap-[1.6em] pb-[calc(0.4*var(--u))] min-[56rem]:pr-[2.4em] min-[56rem]:pb-0"
     >
       {items.map((it) =>
         onChange ? (

@@ -146,8 +146,9 @@ for (const [what, path, box, button] of [
     const href = await page.locator(`main a[href^='${path}/']`).first().getAttribute("href");
     await open(page, href!);
     await expect(page.locator(box)).toBeAttached();
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 520 });
     const bar = page.getByTestId("jump-bar");
-    // Box below the fold at the top of the page: the bar shows.
+    // Box well below the fold at the top of the page: the bar shows.
     await expect(page.locator(box)).not.toBeInViewport();
     await expect(bar).toBeVisible();
     // At the very bottom the bar, if shown, sits above the footer.

@@ -177,7 +177,7 @@ export function SearchFilters({
 
       <div
         className={cn(
-          "border-border px-gutter border-b pt-[3.4rem] pb-[1.4rem] min-[56rem]:py-0 min-[56rem]:pl-[var(--badge-side)]",
+          "border-border px-gutter border-b pt-[calc(3.4*var(--u))] pb-[calc(1.4*var(--u))] min-[56rem]:py-0 min-[56rem]:pl-[var(--badge-side)]",
           stripGrid(mode),
         )}
       >
@@ -220,8 +220,8 @@ export function SearchFilters({
         </button>
       </div>
 
-      <div className="px-gutter pt-[clamp(2.2rem,3.1vw,5.5rem)]">
-        <div className="mb-[clamp(1.1rem,1.6vw,2.4rem)] flex flex-wrap items-end justify-between gap-4">
+      <div className="px-gutter pt-[max(2.2rem,3.1vw)]">
+        <div className="mb-[max(1.1rem,1.6vw)] flex flex-wrap items-end justify-between gap-4">
           <div>{heading}</div>
           <div className="flex flex-wrap items-center gap-x-[1.6em] gap-y-3">
             {quick.map((q) => (
@@ -288,7 +288,7 @@ export function SearchFilters({
           aria-label="Filters"
           className={cn(
             "bg-bg absolute flex flex-col transition-transform duration-300 ease-out outline-none",
-            "inset-x-0 bottom-0 max-h-[88dvh] sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[min(100%,28rem)]",
+            "inset-x-0 bottom-0 max-h-[88dvh] sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[min(100%,calc(28*var(--u)))]",
             open
               ? "translate-y-0 sm:translate-x-0"
               : "translate-y-full sm:translate-x-full sm:translate-y-0",

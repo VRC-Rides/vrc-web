@@ -16,49 +16,61 @@ export default function GlobalError({ error, reset }: GlobalErrorProps): JSX.Ele
     captureException(error);
   }, [error]);
 
+  // The same screen-based formulas as the site's tokens (globals.css may not be loaded here).
+  const B = "max(0.92rem, calc(0.8rem + 0.18vw))";
+  const U = `calc(${B} / 0.92)`;
   return (
     <html lang="en">
       <body
         style={{
           fontFamily: "Archivo, system-ui, -apple-system, sans-serif",
+          fontSize: B,
+          lineHeight: 1.5,
           margin: 0,
           minHeight: "100vh",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          padding: "2rem",
+          padding: `calc(2 * ${U})`,
           background: "#ffffff",
-          color: "#16181d",
+          color: "#1b1715",
         }}
       >
-        <div style={{ maxWidth: 480, textAlign: "center" }}>
+        <div style={{ maxWidth: `calc(30 * ${U})`, textAlign: "center" }}>
           <h1
             style={{
-              fontSize: "clamp(1.75rem, 1.5rem + 1vw, 2.25rem)",
-              fontWeight: 600,
+              fontFamily: "Besley, Georgia, serif",
+              fontSize: "max(1.3rem, calc(1.2rem + 0.5vw))",
+              fontWeight: 500,
               margin: 0,
             }}
           >
             Something went wrong
           </h1>
-          <p style={{ marginTop: 12, color: "#454a55", fontSize: "1.0625rem" }}>
+          <p style={{ marginTop: `calc(0.75 * ${U})`, color: "#5d5551" }}>
             The site hit a serious problem. Nothing has been charged. Please try again.
           </p>
           {error.digest ? (
-            <p style={{ marginTop: 8, fontSize: "0.875rem", color: "#454a55" }}>
+            <p
+              style={{
+                marginTop: `calc(0.5 * ${U})`,
+                fontSize: "max(0.81rem, calc(0.74rem + 0.12vw))",
+                color: "#5d5551",
+              }}
+            >
               Ref: {error.digest}
             </p>
           ) : null}
           <button
             onClick={reset}
             style={{
-              marginTop: 20,
-              padding: "0.75rem 1.5rem",
-              borderRadius: 10,
+              marginTop: `calc(1.25 * ${U})`,
+              padding: "0.8em 1.35em",
+              borderRadius: "0.2rem",
               border: "none",
-              fontSize: "1rem",
+              font: "inherit",
               fontWeight: 600,
-              background: "#6f1d27",
+              background: "#7d1a20",
               color: "white",
               cursor: "pointer",
             }}

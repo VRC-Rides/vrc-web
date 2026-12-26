@@ -73,7 +73,7 @@ export default async function SellYourCarPage(): Promise<JSX.Element> {
         </ol>
       </section>
 
-      <section className="bg-muted px-gutter section-y grid gap-[clamp(1.5rem,4vw,6rem)] min-[56rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <section className="bg-muted px-gutter section-y grid gap-[max(1.5rem,4vw)] min-[56rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <h2 className="t-h2">Good to know</h2>
         <div className="faq">
           <details open>

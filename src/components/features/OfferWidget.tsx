@@ -27,7 +27,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   const loginHref = `${ROUTES.LOGIN}?next=/buy/${listing.id}`;
   if (listing.is_seller) {
     return (
-      <Card className="border-border space-y-fl-s border border-t-[0.35rem] border-t-[hsl(var(--panel))] bg-white p-[clamp(1.2rem,1.6vw,2.2rem)]">
+      <Card className="border-border space-y-fl-s border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1.2rem,1.6vw)]">
         <p className="mb-3">This is your listing.</p>
         <Link
           href={`/dashboard/selling/${listing.id}`}
@@ -67,7 +67,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   }
 
   return (
-    <Card className="border-border space-y-fl-s border border-t-[0.35rem] border-t-[hsl(var(--panel))] bg-white p-[clamp(1.2rem,1.6vw,2.2rem)]">
+    <Card className="border-border space-y-fl-s border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1.2rem,1.6vw)]">
       <p>
         <span className="price font-serif text-[length:var(--step-3)] leading-[1.1] font-medium">
           {money(listing.asking_price, listing.currency)}

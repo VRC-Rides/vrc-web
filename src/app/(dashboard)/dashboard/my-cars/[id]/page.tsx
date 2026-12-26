@@ -69,7 +69,7 @@ function CalendarTab({ car }: { car: OwnerVehicle }): JSX.Element {
         Block dates when the car isn&apos;t available (personal use, shows, repairs). Renters only
         see that the dates are unavailable.
       </p>
-      <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] items-end">
+      <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))] items-end">
         <div className="space-y-1.5">
           <span className={labelClass}>Dates (inclusive)</span>
           <DateRangePicker
@@ -132,7 +132,7 @@ function AddonsTab({ car }: { car: OwnerVehicle }): JSX.Element {
       <p className="text-textMuted">
         Optional extras renters can add, like wedding decoration or a photo shoot hour.
       </p>
-      <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] items-end">
+      <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))] items-end">
         <Input
           label="Name"
           value={form.name}
@@ -232,7 +232,7 @@ function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
       </ul>
       <form
         onSubmit={submit}
-        className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]"
+        className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]"
       >
         <Input label="Insurer" name="provider_name" required />
         <Input label="Policy number" name="policy_number" required />

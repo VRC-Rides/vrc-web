@@ -67,7 +67,7 @@ function OwnerVerificationCard(): JSX.Element {
       {!data || resubmit ? (
         <form
           onSubmit={submit}
-          className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]"
+          className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]"
         >
           {!resubmit ? (
             <>
@@ -141,7 +141,7 @@ function LicenceCard(): JSX.Element {
       {!data || resubmit ? (
         <form
           onSubmit={submit}
-          className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]"
+          className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]"
         >
           <Input label="Name on licence" name="legal_name" required />
           <Input label="Licence number" name="license_number" required />
