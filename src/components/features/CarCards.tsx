@@ -6,19 +6,11 @@ import { useState } from "react";
 import { PhotoCarousel, PhotoViewer } from "@/components/features/CarPhotos";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { BOOKING_STATUS, money, placeName } from "@/lib/format";
+import { photosOf } from "@/lib/photos";
 import { distanceText, type Unit } from "@/lib/search";
 import type { SaleListing, Vehicle, VehicleImage } from "@/lib/vrc";
 
 type AnyImage = VehicleImage | { url: string };
-
-function srcsOf(images: AnyImage[] | undefined): string[] {
-  return (images ?? [])
-    .map((img) => {
-      const i = img as VehicleImage & { url?: string };
-      return i.url ?? i.image ?? "";
-    })
-    .filter(Boolean);
-}
 
 function cap(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
@@ -78,12 +70,12 @@ function Card({
   href: string;
   eager: boolean;
 }): JSX.Element {
-  const srcs = srcsOf(images);
+  const photos = photosOf(images);
   const [viewer, setViewer] = useState<number | null>(null);
   return (
     <article className="min-w-0" data-testid="car-card">
       <PhotoCarousel
-        srcs={srcs}
+        photos={photos}
         title={title}
         eager={eager}
         onOpen={setViewer}
@@ -115,7 +107,7 @@ function Card({
       </Link>
       {viewer !== null ? (
         <PhotoViewer
-          srcs={srcs}
+          photos={photos}
           start={viewer}
           title={title}
           price={per ? `${price} ${per}` : price}

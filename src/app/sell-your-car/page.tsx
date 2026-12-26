@@ -25,7 +25,10 @@ const PHOTO = {
 };
 
 export default async function SellYourCarPage(): Promise<JSX.Element> {
-  const data = await serverGet<Paged<SaleListing>>("/api/sale-listings/?status=active", 120);
+  const data = await serverGet<Paged<SaleListing>>(
+    "/api/sale-listings/?status=active&limit=6",
+    120,
+  );
   const all = rows(data);
   const listings = all.filter((l) => photoUrl(l.images)).slice(0, 3);
   const count =

@@ -38,8 +38,8 @@ function seeAll(n: number): string {
  */
 export async function HomeView(): Promise<JSX.Element> {
   const [carData, saleData, rentOptions, buyOptions] = await Promise.all([
-    serverGet<Paged<Vehicle>>("/api/vehicles/?sort=newest", 120),
-    serverGet<Paged<SaleListing>>("/api/sale-listings/?status=active", 120),
+    serverGet<Paged<Vehicle>>("/api/vehicles/?sort=newest&limit=6", 120),
+    serverGet<Paged<SaleListing>>("/api/sale-listings/?status=active&limit=6", 120),
     serverGet<SearchSummary>("/api/search/?mode=rent", 120),
     serverGet<SearchSummary>("/api/search/?mode=buy", 120),
   ]);

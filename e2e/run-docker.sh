@@ -28,9 +28,9 @@ DB_PASSWORD="$(docker exec "$DB_CONTAINER" printenv POSTGRES_PASSWORD)"  # test 
 docker run -d --name "$API" --network "$NETWORK" \
   -v "$BACKEND_DIR:/app:ro" -w /app -e MEDIA_ROOT=/tmp/media -e PRIVATE_MEDIA_ROOT=/tmp/private_media \
   -e DEBUG=True -e E2E_FAKE_STRIPE=1 -e ALLOW_DEMO_SEED=yes -e DB_NAME=vrc_e2e -e DB_HOST="$DB_HOST" -e DB_PORT=5432 -e DB_USER="$DB_USER" -e DB_PASSWORD="$DB_PASSWORD" -e DB_CONN_MAX_AGE=0 -e THROTTLE_AUTH_REGISTER=30/min -e THROTTLE_ANON=100000/min \
-  -e CORS_ALLOWED_ORIGINS=http://localhost:3000 -e CELERY_TASK_ALWAYS_EAGER=True \
+  -e CORS_ALLOWED_ORIGINS=http://localhost:3000 -e CELERY_TASK_ALWAYS_EAGER=True -e EXTRA_CARS="${EXTRA_CARS:-}" -e EXTRA_SALES="${EXTRA_SALES:-}" \
   -e CELERY_BROKER_URL=memory:// -e CELERY_RESULT_BACKEND=cache+memory:// \
-  vrc-test:latest sh -c "python manage.py migrate --noinput >/dev/null && python manage.py seed_demo_data && python manage.py e2e_server 0.0.0.0:8000" >/dev/null
+  vrc-test:latest sh -c "python manage.py migrate --noinput >/dev/null && python manage.py seed_demo_data && ${EXTRA_CARS:+python manage.py seed_load_test --cars $EXTRA_CARS --sales ${EXTRA_SALES:-0} >/dev/null &&} python manage.py e2e_server 0.0.0.0:8000" >/dev/null
 
 mkdir -p "$SCREENS_DIR"
 docker run --rm --network "container:$API" --ipc=host \
