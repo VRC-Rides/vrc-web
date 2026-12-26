@@ -23,6 +23,33 @@ export interface SearchHelp<T> {
   other_mode: { mode: Mode; count: number } | null;
   drop: { filter: string; keys: string[]; count: number }[];
 }
+export interface EraFacet {
+  code: string;
+  label: string;
+  years: string;
+  year_min: number | null;
+  year_max: number | null;
+  count?: number;
+}
+export interface RangeFacet {
+  label: string;
+  year_min?: number;
+  year_max?: number;
+  price_min?: string;
+  price_max?: string;
+  count: number;
+}
+export interface ValueFacet {
+  value: string;
+  label: string;
+  count: number;
+}
+export interface Facets {
+  era: EraFacet[];
+  year: RangeFacet[];
+  price: RangeFacet[];
+  transmission: ValueFacet[];
+}
 export interface SearchSummary<T = unknown> {
   mode: Mode;
   total: number;
@@ -31,6 +58,8 @@ export interface SearchSummary<T = unknown> {
   terms: string[];
   makes: MakeCount[];
   cities: CityCount[];
+  make_label?: string | null;
+  facets?: Facets;
   help?: SearchHelp<T>;
 }
 
@@ -84,15 +113,25 @@ export const VALUE_LABEL: Record<string, string> = {
   vintage: "Vintage",
   classic: "Classic",
   retro: "Retro",
+  modern: "Modern",
   manual: "Manual",
   automatic: "Automatic",
 };
 
-export const ERA_HINT: Record<string, string> = {
-  vintage: "Before 1960",
-  classic: "1960 to 1979",
-  retro: "1980 to 1999",
-};
+/**
+ * The eras, as the backend defines them (vrcrides/geo.py ERAS). Search results come with the same
+ * list and counts; this copy is only for pages that have none, such as the About page.
+ */
+export const ERAS: EraFacet[] = [
+  { code: "vintage", label: "Vintage", years: "Before 1946", year_min: null, year_max: 1945 },
+  { code: "classic", label: "Classic", years: "1946 to 1979", year_min: 1946, year_max: 1979 },
+  { code: "retro", label: "Retro", years: "1980 to 2000", year_min: 1980, year_max: 2000 },
+  { code: "modern", label: "Modern", years: "2001 and newer", year_min: 2001, year_max: null },
+];
+
+export const ERA_HINT: Record<string, string> = Object.fromEntries(
+  ERAS.map((e) => [e.code, e.years]),
+);
 
 /** Common names people type, so the Make list finds them too (the API understands them as well). */
 const NICKNAMES: Record<string, string> = {
@@ -126,12 +165,13 @@ export function filterLabel(
   p: Params,
   unit: Unit | null,
   currency: string,
+  makeLabel?: string | null,
 ): string | null {
   const money = (v: string): string =>
     `${currency === "CAD" ? "CA$" : "$"}${Number(v).toLocaleString("en-US")}`;
   switch (key) {
     case "make":
-      return p.make ? p.make : null;
+      return p.make ? (makeLabel ?? p.make) : null;
     case "year":
       if (p.year_min && p.year_max) return `${p.year_min} to ${p.year_max}`;
       if (p.year_min) return `${p.year_min} or newer`;

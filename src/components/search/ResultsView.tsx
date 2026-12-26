@@ -84,10 +84,20 @@ export async function ResultsView({
     <PublicLayout clearBadge={false}>
       <div className="px-gutter pt-[max(0.9rem,1.2vw)]">
         <div className="hidden min-[56rem]:block">
-          <SearchPanel initialMode={mode} options={options} params={params} />
+          <SearchPanel
+            initialMode={mode}
+            options={options}
+            params={params}
+            makeLabel={summary?.make_label}
+          />
         </div>
         <div className="min-[56rem]:hidden">
-          <SearchSummaryBox mode={mode} options={options} params={params} />
+          <SearchSummaryBox
+            mode={mode}
+            options={options}
+            params={params}
+            makeLabel={summary?.make_label}
+          />
         </div>
         <div className="mt-[0.7em]">
           <FilterBar
@@ -96,6 +106,8 @@ export async function ResultsView({
             base={base}
             summary={{
               makes: summary?.makes ?? [],
+              facets: summary?.facets,
+              make_label: summary?.make_label,
               unit: summary?.unit ?? null,
               total: summary?.total ?? cars.length,
               place: summary?.place ?? null,
@@ -173,7 +185,9 @@ function NoMatch({
   const help = summary?.help;
   const place = summary?.place ?? null;
   const currency = place?.country === "CA" ? "CAD" : "USD";
-  const thing = summary?.terms.length ? summary.terms.join(" ") : params.make || params.q || "";
+  const thing = summary?.terms.length
+    ? summary.terms.join(" ")
+    : (params.make ? summary?.make_label || params.make : params.q) || "";
   const what = mode === "rent" ? "to rent" : "for sale";
   const lines: JSX.Element[] = [];
 
@@ -230,7 +244,7 @@ function NoMatch({
                 ? "Search everywhere"
                 : d.filter === "dates"
                   ? "Remove the dates"
-                  : `Remove ${filterLabel(d.filter, params, unit, currency) ?? "this filter"}`;
+                  : `Remove ${filterLabel(d.filter, params, unit, currency, summary?.make_label) ?? "this filter"}`;
             return (
               <Link
                 key={d.filter}

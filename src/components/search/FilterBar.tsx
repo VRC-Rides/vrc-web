@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiGet } from "@/lib/api";
 import {
   apiParams,
-  ERA_HINT,
+  ERAS,
   FILTER_KEYS,
   RADIUS_CHOICES,
   filterLabel,
@@ -14,7 +14,9 @@ import {
   hrefWithout,
   radiusIn,
   toKm,
+  type Facets,
   type MakeCount,
+  type RangeFacet,
   type Mode,
   type Params,
   type SearchSummary,
@@ -39,26 +41,22 @@ const SORTS: Record<Mode, [string, string][]> = {
   ],
 };
 
-const YEAR_QUICK: [string, Params][] = [
-  ["Before 1960", { year_min: "", year_max: "1959" }],
-  ["1960s", { year_min: "1960", year_max: "1969" }],
-  ["1970s", { year_min: "1970", year_max: "1979" }],
-  ["1980 and newer", { year_min: "1980", year_max: "" }],
-];
+/** A quick choice from the cars listed: its label, the filter it sets and how many cars it finds. */
+type Quick = { label: string; set: Params; count: number };
 
-function priceQuick(mode: Mode): [string, Params][] {
-  return mode === "rent"
-    ? [
-        ["Under $150", { price_min: "", price_max: "150" }],
-        ["$150 to $250", { price_min: "150", price_max: "250" }],
-        ["$250 and up", { price_min: "250", price_max: "" }],
-      ]
-    : [
-        ["Under $20,000", { price_min: "", price_max: "20000" }],
-        ["$20,000 to $40,000", { price_min: "20000", price_max: "40000" }],
-        ["$40,000 and up", { price_min: "40000", price_max: "" }],
-      ];
-}
+const yearQuick = (f: RangeFacet[]): Quick[] =>
+  f.map((x) => ({
+    label: x.label,
+    set: { year_min: String(x.year_min ?? ""), year_max: String(x.year_max ?? "") },
+    count: x.count,
+  }));
+
+const priceQuick = (f: RangeFacet[]): Quick[] =>
+  f.map((x) => ({
+    label: x.label,
+    set: { price_min: x.price_min ?? "", price_max: x.price_max ?? "" },
+    count: x.count,
+  }));
 
 type FilterId = "make" | "year" | "price" | "transmission" | "era" | "more";
 
@@ -177,13 +175,14 @@ function QuickRow({
   draft,
   set,
 }: {
-  items: [string, Params][];
+  items: Quick[];
   draft: Params;
   set: (p: Params) => void;
-}): JSX.Element {
+}): JSX.Element | null {
+  if (!items.length) return null;
   return (
     <div className="mt-[0.7em] flex flex-wrap gap-[0.4em]">
-      {items.map(([label, p]) => {
+      {items.map(({ label, set: p, count }) => {
         const on = Object.entries(p).every(([k, v]) => (draft[k] ?? "") === (v ?? ""));
         return (
           <button
@@ -194,6 +193,7 @@ function QuickRow({
             className={cn(pill, "min-h-[2.3em] text-sm", on ? pillOn : pillOff)}
           >
             {label}
+            <span className="tabular opacity-70">{count}</span>
           </button>
         );
       })}
@@ -208,6 +208,7 @@ function FilterBody({
   draft,
   set,
   makes,
+  facets,
   unit,
   hasPlace,
   inSheet = false,
@@ -217,6 +218,7 @@ function FilterBody({
   draft: Params;
   set: (p: Params) => void;
   makes: MakeCount[];
+  facets?: Facets;
   unit: Unit;
   hasPlace: boolean;
   /** In the phone sheet the whole sheet scrolls, so the Make list shows in full. */
@@ -258,7 +260,7 @@ function FilterBody({
               onChange={(v) => set({ year_max: v })}
             />
           </div>
-          <QuickRow items={YEAR_QUICK} draft={draft} set={set} />
+          <QuickRow items={yearQuick(facets?.year ?? [])} draft={draft} set={set} />
         </>
       );
     case "price":
@@ -281,24 +283,27 @@ function FilterBody({
               onChange={(v) => set({ price_max: v })}
             />
           </div>
-          <QuickRow items={priceQuick(mode)} draft={draft} set={set} />
+          <QuickRow items={priceQuick(facets?.price ?? [])} draft={draft} set={set} />
         </>
       );
     case "transmission":
       return (
         <>
-          {[
-            ["", "Any"],
-            ["automatic", "Automatic"],
-            ["manual", "Manual"],
-          ].map(([v, l]) => (
+          <Choice
+            name="f-trans"
+            checked={!draft.transmission}
+            onSelect={() => set({ transmission: "" })}
+          >
+            Any
+          </Choice>
+          {(facets?.transmission ?? []).map((t) => (
             <Choice
-              key={v}
+              key={t.value}
               name="f-trans"
-              checked={(draft.transmission ?? "") === v}
-              onSelect={() => set({ transmission: v })}
+              checked={draft.transmission === t.value}
+              onSelect={() => set({ transmission: t.value })}
             >
-              {l}
+              {t.label} <span className="text-textMuted tabular text-sm">{t.count}</span>
             </Choice>
           ))}
         </>
@@ -306,20 +311,21 @@ function FilterBody({
     case "era":
       return (
         <>
-          {[
-            ["", "Any era"],
-            ["vintage", "Vintage"],
-            ["classic", "Classic"],
-            ["retro", "Retro"],
-          ].map(([v, l]) => (
+          <Choice name="f-era" checked={!draft.era} onSelect={() => set({ era: "" })}>
+            Any era
+          </Choice>
+          {(facets?.era ?? ERAS).map((e) => (
             <Choice
-              key={v}
+              key={e.code}
               name="f-era"
-              checked={(draft.era ?? "") === v}
-              onSelect={() => set({ era: v })}
+              checked={draft.era === e.code}
+              onSelect={() => set({ era: e.code })}
             >
-              {l}
-              {v ? <span className="text-textMuted text-sm">{ERA_HINT[v]}</span> : null}
+              {e.label}
+              <span className="text-textMuted text-sm">{e.years}</span>
+              {typeof e.count === "number" ? (
+                <span className="text-textMuted tabular text-sm">{e.count}</span>
+              ) : null}
             </Choice>
           ))}
         </>
@@ -470,7 +476,7 @@ export function FilterBar({
 }: {
   mode: Mode;
   params: Params;
-  summary: Pick<SearchSummary, "makes" | "unit" | "total" | "place">;
+  summary: Pick<SearchSummary, "makes" | "unit" | "total" | "place" | "facets" | "make_label">;
   base: string;
 }): JSX.Element {
   const router = useRouter();
@@ -517,12 +523,18 @@ export function FilterBar({
       ].filter(Boolean);
       return parts.length ? parts.join(", ") : null;
     }
-    return filterLabel(id, params, unit, currency);
+    return filterLabel(id, params, unit, currency, summary.make_label);
   };
   const tagKeys: [string, string[]][] = [
     ...(["make", "year", "price", "transmission", "era", "instant_book", "radius"] as const)
-      .filter((k) => filterLabel(k, params, unit, currency))
-      .map((k) => [filterLabel(k, params, unit, currency)!, FILTER_KEYS[k]] as [string, string[]]),
+      .filter((k) => filterLabel(k, params, unit, currency, summary.make_label))
+      .map(
+        (k) =>
+          [filterLabel(k, params, unit, currency, summary.make_label)!, FILTER_KEYS[k]] as [
+            string,
+            string[],
+          ],
+      ),
     ...(params.drive_mode
       ? [
           [
@@ -595,6 +607,7 @@ export function FilterBar({
                     draft={draft}
                     set={set}
                     makes={summary.makes}
+                    facets={summary.facets}
                     unit={unit}
                     hasPlace={hasPlace}
                   />
@@ -792,6 +805,7 @@ export function FilterBar({
                       draft={draft}
                       set={set}
                       makes={summary.makes}
+                      facets={summary.facets}
                       unit={unit}
                       hasPlace={hasPlace}
                       inSheet

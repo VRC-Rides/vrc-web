@@ -51,7 +51,7 @@ export function ListingPhotos({
                 key={srcs[index]}
                 src={srcs[index]}
                 alt={`${title}, photo ${index + 1} of ${n}`}
-                className="h-full w-full object-contain"
+                className="h-full w-full object-cover"
               />
             </button>
           ) : (

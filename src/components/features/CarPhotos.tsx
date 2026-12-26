@@ -70,8 +70,8 @@ const arrowClass =
 
 /**
  * A car's photos on a card: one photo at a time with previous/next arrows (always shown on touch
- * screens, on hover or focus with a mouse), swipe, and a "2 / 4" count. The whole photo is shown,
- * so the whole car is visible. Only the photo on screen is loaded; the next one is fetched when
+ * screens, on hover or focus with a mouse), swipe, and a "2 / 4" count. The photo fills the frame, cropped a little at the
+ * top and bottom, and the full-screen viewer shows all of it. Only the photo on screen is loaded; the next one is fetched when
  * the pointer or focus comes near the arrows. Clicking the photo opens the viewer.
  */
 export function PhotoCarousel({
@@ -136,7 +136,7 @@ export function PhotoCarousel({
             alt={`${title}, photo ${index + 1} of ${n}`}
             loading={eager && index === 0 ? "eager" : "lazy"}
             draggable={false}
-            className="h-full w-full object-contain"
+            className="h-full w-full object-cover"
           />
         </button>
       ) : (

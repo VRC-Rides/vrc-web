@@ -17,6 +17,7 @@ const RULES = [
   [word("[Cc]ancell(?:ed|ing)"), "canceled / canceling"],
   [word("[Cc]olours?"), "color"],
   [word("[Ff]avourites?"), "favorite"],
+  [/[\u00b7\u2022\u2219]/g, "a comma or a separate line (no middle dots between words)"],
 ];
 
 function* files(dir) {
