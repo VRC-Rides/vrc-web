@@ -74,13 +74,6 @@ export const BOOKING_STATUS: Record<
   canceled: { label: "Canceled", tone: "default" },
 };
 
-export const ERA_LABEL: Record<string, string> = {
-  vintage: "Vintage (before 1946)",
-  classic: "Classic (1946–1979)",
-  retro: "Retro (1980–2000)",
-  modern: "Modern",
-};
-
 export const POLICY_TEXT: Record<string, string> = {
   flexible: "Flexible: full refund until 24 hours before pickup, then 50%. No refund after pickup.",
   strict:

@@ -5,6 +5,7 @@ import { PublicLayout } from "@/components/layout/PublicLayout";
 import { buttonClass } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { ROUTES } from "@/lib/constants";
+import { ERAS } from "@/lib/search";
 
 export const metadata = {
   title: "About",
@@ -12,11 +13,9 @@ export const metadata = {
     "VRC Rides is a marketplace for renting, buying and selling vintage, classic and retro cars in the United States and Canada.",
 };
 
-const ERAS = [
-  ["Vintage", "Cars built before 1946."],
-  ["Classic", "Cars from 1946 to 1979."],
-  ["Retro", "Cars from 1980 to 2000."],
-] as const;
+const ERA_LINES = ERAS.filter((e) => e.code !== "modern").map(
+  (e) => [e.label, `Cars from ${e.years.replace(/^Before/, "before")}.`] as const,
+);
 
 const CHECKS = [
   [
@@ -83,7 +82,7 @@ export default function AboutPage(): JSX.Element {
           <div>
             <p className="measure">We group cars by the year they were built:</p>
             <dl className="mt-fl-m gap-fl-m grid sm:grid-cols-3">
-              {ERAS.map(([name, years]) => (
+              {ERA_LINES.map(([name, years]) => (
                 <div key={name} className="border-border pt-fl-xs border-t">
                   <dt className="text-lg font-semibold">{name}</dt>
                   <dd className="text-textMuted mt-1">{years}</dd>

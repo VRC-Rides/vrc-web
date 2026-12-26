@@ -321,6 +321,17 @@ export function DateRangePicker({
         { length: PHONE_MONTHS },
         (_, i) => new Date(minDate.getFullYear(), minDate.getMonth() + i, 1),
       );
+  // The key only appears when a shown day is booked.
+  const anyBooked =
+    !!booked &&
+    months.some((m) => {
+      const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+      for (let i = 1; i <= n; i++) {
+        const d = new Date(m.getFullYear(), m.getMonth(), i);
+        if (d >= minDate && booked(toISO(d))) return true;
+      }
+      return false;
+    });
   const canGoBack =
     new Date(view.getFullYear(), view.getMonth(), 1) >
     new Date(minDate.getFullYear(), minDate.getMonth(), 1);
@@ -428,7 +439,7 @@ export function DateRangePicker({
           ))}
         </div>
 
-        {booked ? (
+        {anyBooked ? (
           <p
             className={cn(
               "text-textMuted flex items-center gap-2 text-sm",
@@ -451,7 +462,7 @@ export function DateRangePicker({
         >
           <p className="text-text min-w-0 text-sm">
             <span className="font-semibold">{summary}</span>
-            {dayCount ? <span className="text-textMuted"> · {dayCount}</span> : null}
+            {dayCount ? <span className="text-textMuted">, {dayCount}</span> : null}
           </p>
           <div className="flex shrink-0 items-center gap-2">
             <button

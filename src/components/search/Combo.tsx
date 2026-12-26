@@ -13,7 +13,7 @@ export interface ComboOption {
 
 /** The bordered field every search box uses: label on top, value below, clear hover and focus. */
 export const fieldBox =
-  "group/field relative flex min-h-[3.5em] min-w-0 flex-col justify-center rounded-md border border-border bg-white px-[0.85em] py-[0.35em] text-left transition-colors hover:border-text/45 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary";
+  "search-field group/field relative flex min-w-0 flex-col justify-center rounded-md border border-border bg-white px-[0.85em] py-[0.35em] text-left transition-colors hover:border-text/45 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary";
 export const fieldLabel = "block text-sm leading-tight font-semibold text-text";
 export const fieldInput =
   "w-full min-w-0 bg-transparent leading-snug outline-none placeholder:text-textMuted";

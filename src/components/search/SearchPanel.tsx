@@ -74,12 +74,15 @@ export function SearchPanel({
   initialMode,
   options,
   params = {},
+  makeLabel,
   className,
   onDone,
 }: {
   initialMode: Mode;
   options: ModeOptions;
   params?: Params;
+  /** The proper name of the make in the URL ("Chevrolet" for "chevy"). */
+  makeLabel?: string | null;
   className?: string;
   /** Called after searching (closes the phone sheet). */
   onDone?: () => void;
@@ -89,7 +92,7 @@ export function SearchPanel({
   const [where, setWhere] = useState(params.where ?? "");
   const [start, setStart] = useState(params.start_date ?? "");
   const [end, setEnd] = useState(params.end_date ?? "");
-  const [make, setMake] = useState(params.make ?? "");
+  const [make, setMake] = useState(makeLabel || params.make || "");
   const [q, setQ] = useState(params.q ?? "");
   const [maxPrice, setMaxPrice] = useState(params.price_max ?? "");
   const { cities, makes } = options[mode];
@@ -210,7 +213,7 @@ export function SearchPanel({
         )}
         <button
           type="submit"
-          className="bg-primary hover:bg-primaryHover focus-visible:ring-primary min-h-[3.5em] rounded-md px-[2em] font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="bg-primary hover:bg-primaryHover focus-visible:ring-primary search-field rounded-md px-[2em] font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
         >
           Search
         </button>
@@ -224,10 +227,12 @@ export function SearchSummaryBox({
   mode,
   options,
   params,
+  makeLabel,
 }: {
   mode: Mode;
   options: ModeOptions;
   params: Params;
+  makeLabel?: string | null;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -252,7 +257,7 @@ export function SearchSummaryBox({
           params.start_date && params.end_date
             ? formatRange(params.start_date, params.end_date)
             : "Any dates",
-          params.make || "Any make",
+          makeLabel || params.make || "Any make",
         ]
       : [
           params.q || "Any car",
@@ -271,7 +276,7 @@ export function SearchSummaryBox({
         aria-haspopup="dialog"
       >
         <span className={fieldLabel}>{mode === "rent" ? "Rent" : "Buy"}</span>
-        <span className="block truncate">{parts.join(" · ")}</span>
+        <span className="block truncate">{parts.join(", ")}</span>
       </button>
       {open ? (
         <div
@@ -294,6 +299,7 @@ export function SearchSummaryBox({
             initialMode={mode}
             options={options}
             params={params}
+            makeLabel={makeLabel}
             className="px-gutter pb-[2em]"
             onDone={() => setOpen(false)}
           />

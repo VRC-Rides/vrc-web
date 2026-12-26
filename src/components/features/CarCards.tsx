@@ -103,9 +103,7 @@ function Card({
             {per ? <span className="text-textMuted text-base font-normal"> {per}</span> : null}
           </span>
         </div>
-        <p className="text-textMuted mt-[0.15em]">
-          {[where, ...facts].filter(Boolean).join(" · ")}
-        </p>
+        <p className="text-textMuted mt-[0.15em]">{[where, ...facts].filter(Boolean).join(", ")}</p>
         {status ? <p className="text-primary font-semibold">{status}</p> : null}
       </Link>
       {viewer !== null ? (
