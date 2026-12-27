@@ -296,3 +296,37 @@ test("similar cars on a car page: the nearest first", async ({ page, request }) 
     .allTextContents();
   expect(titles.length).toBeGreaterThan(0);
 });
+
+async function mockPlaces(page: Page, status: number, body: unknown): Promise<void> {
+  await page.route("**/api/places/**", (route) =>
+    route.fulfill({
+      status,
+      contentType: "application/json",
+      headers: {
+        "access-control-allow-origin": route.request().headers()["origin"] ?? "*",
+        "access-control-allow-credentials": "true",
+      },
+      body: JSON.stringify(body),
+    }),
+  );
+}
+
+test("when the town lookup fails the box says so and the search still works", async ({ page }) => {
+  await mockPlaces(page, 503, { detail: "down" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("combobox", { name: "Where" }).fill("Merid");
+  const list = page.getByRole("listbox", { name: "Where" });
+  await expect(list).toContainText("Could not look up towns. You can still search.");
+  await expect(list).not.toContainText("Nothing matches");
+  await page.getByRole("button", { name: "Search" }).first().click();
+  await expect(page).toHaveURL(/\/vehicles\?.*where=Merid/);
+});
+
+test("a real empty answer from the town lookup says nothing matches", async ({ page }) => {
+  await mockPlaces(page, 200, []);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("combobox", { name: "Where" }).fill("Zzzzq");
+  const list = page.getByRole("listbox", { name: "Where" });
+  await expect(list).toContainText("Nothing matches");
+  await expect(list).not.toContainText("Could not look up towns");
+});

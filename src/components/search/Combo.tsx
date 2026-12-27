@@ -52,6 +52,8 @@ export function Combo({
   const [typed, setTyped] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const [remote, setRemote] = useState<ComboOption[] | null>(null);
+  // The lookup request itself failed. That is not the same as "nothing matches".
+  const [failed, setFailed] = useState(false);
   const asking = Boolean(suggest) && typed && value.trim().length >= 2;
   const shown = (
     (asking ? remote : null) ?? options.filter((o) => !typed || matches(o.label, value))
@@ -64,10 +66,14 @@ export function Combo({
     const timer = setTimeout(() => {
       suggest(text)
         .then((found) => {
-          if (current) setRemote(found.length ? found : null);
+          if (!current) return;
+          setFailed(false);
+          setRemote(found.length ? found : null);
         })
         .catch(() => {
-          if (current) setRemote(null);
+          if (!current) return;
+          setFailed(true);
+          setRemote(null);
         });
     }, 200);
     return () => {
@@ -142,6 +148,11 @@ export function Combo({
           aria-label={label}
           className="border-border absolute top-[calc(100%+0.35em)] left-0 z-40 max-h-[min(22em,55svh)] w-full min-w-[15em] overflow-y-auto rounded-md border bg-white py-[0.3em] shadow-lg"
         >
+          {failed && asking ? (
+            <li className="text-textMuted px-[0.85em] py-[0.45em] text-sm">
+              Could not look up towns. You can still search.
+            </li>
+          ) : null}
           {shown.length ? (
             shown.map((o, i) => (
               <li
@@ -165,7 +176,7 @@ export function Combo({
                 ) : null}
               </li>
             ))
-          ) : (
+          ) : failed && asking ? null : (
             <li className="text-textMuted px-[0.85em] py-[0.45em] text-sm">{emptyText}</li>
           )}
         </ul>
