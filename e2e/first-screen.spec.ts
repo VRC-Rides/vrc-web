@@ -52,6 +52,11 @@ for (const [width, height] of SIZES) {
       expect(hero.height, "the hero is short").toBeLessThan(height * 0.4);
       const cards = page.getByTestId("car-card");
       for (let i = 0; i < 3; i++) await inView(page, cards.nth(i), `car card ${i + 1}`);
+      const heading = (await page.getByRole("heading", { name: "Cars to rent" }).boundingBox())!;
+      expect(
+        heading.y - (panel.y + panel.height),
+        "clear space between the search box and Cars to rent",
+      ).toBeGreaterThanOrEqual(12);
     });
 
     test("results: search, filters and a whole first row of cards", async ({ page }) => {
