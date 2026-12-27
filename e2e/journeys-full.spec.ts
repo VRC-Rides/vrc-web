@@ -463,23 +463,37 @@ test("saved search: save it from the results, switch its email alerts off and on
 test("saved search keeps the distance and the trip dates, shows them and re-opens with them", async ({
   page,
 }) => {
+  // Dates 40 to 43 days ahead: inside every car's booking window, past anything other tests book.
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000);
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const shown = (d: Date) =>
+    d.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  const [from, to] = [day(40), day(43)];
   await loginPatient(page, RENTER);
-  await open(page, "/vehicles?where=Boise&radius_km=80&start_date=2099-03-04&end_date=2099-03-07");
+  await open(
+    page,
+    `/vehicles?where=Boise&radius_km=80&start_date=${iso(from)}&end_date=${iso(to)}`,
+  );
   const save = page.getByRole("button", { name: /Save search/ }).first();
-  if (!(await save.isVisible())) return; // no cars free then: nothing to save from
+  await expect(save).toBeVisible();
   await save.click();
   await expect(page.getByText(/Saved\. We.ll email you/)).toBeVisible();
   await open(page, "/dashboard/buying");
   await expect(
     page.getByTestId("saved-extra").filter({ hasText: "miles of Boise" }).first(),
   ).toBeVisible();
-  await expect(page.getByText("Mar 4, 2099 to Mar 7, 2099").first()).toBeVisible();
+  await expect(page.getByText(`${shown(from)} to ${shown(to)}`).first()).toBeVisible();
   await page
     .getByRole("link", { name: /Rent: .*Boise/ })
     .first()
     .click();
   await expect(page).toHaveURL(/where=Boise/);
-  await expect(page).toHaveURL(/start_date=2099-03-04/);
+  await expect(page).toHaveURL(new RegExp(`start_date=${iso(from)}`));
   await open(page, "/dashboard/buying");
   await page.getByRole("button", { name: "Delete" }).first().click();
 });
