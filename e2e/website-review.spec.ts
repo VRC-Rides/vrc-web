@@ -96,7 +96,9 @@ test("a sale thread has a sale line and the plain car name; a rental thread keep
   await open(page, `/dashboard/messages/${sale}`);
   await expect(page.getByText("VRC Rides takes no payment on sales.")).toBeVisible();
   await expect(page.getByText(/Never pay or share card details/)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "1979 Mercury Cougar", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "1979 Mercury Cougar XR-7", exact: true }),
+  ).toBeVisible();
 
   const trip = await paidTrip(page, request);
   const rental = await threadFor(page, { booking: trip.id });
@@ -107,11 +109,10 @@ test("a sale thread has a sale line and the plain car name; a rental thread keep
   await expect(page.getByText(/takes no payment on sales/)).toHaveCount(0);
 });
 
-test("the seller's list names a car the same way as the rest of the site", async ({ page }) => {
+test("a sale listing is named by its own title, in the seller's list too", async ({ page }) => {
   await login(page, "owner.ca@example.com");
   await open(page, "/dashboard/selling");
-  await expect(page.getByText("1979 Mercury Cougar", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("XR-7")).toHaveCount(0);
+  await expect(page.getByText("1979 Mercury Cougar XR-7", { exact: true }).first()).toBeVisible();
 });
 
 test("payouts name the car and the trip dates, not only a number", async ({ page, request }) => {

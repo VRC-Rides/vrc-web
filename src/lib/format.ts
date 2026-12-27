@@ -158,14 +158,14 @@ const REGION_NAMES: Record<string, string> = {
   YT: "Yukon",
 };
 
-/** "1979 Mercury Cougar": a car is named by year, make and model everywhere (the trim is shown beside it). */
+/** A sale listing is called by its own title ("1979 Mercury Cougar XR-7"); year, make and model only if it has none. */
 export function carName(c: {
   year?: number | null;
   make?: string | null;
   model?: string | null;
   title?: string;
 }): string {
-  return [c.year, c.make, c.model].filter(Boolean).join(" ") || (c.title ?? "");
+  return c.title || [c.year, c.make, c.model].filter(Boolean).join(" ");
 }
 
 /** "Boise, Idaho": the city and the full state or province name. */

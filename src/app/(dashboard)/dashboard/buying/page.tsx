@@ -9,18 +9,21 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
+import { carName } from "@/lib/format";
 import { cars, market, rows, saved, type Favorite } from "@/lib/vrc";
 
 /** The car's name, looked up from its id; the number until it loads. */
 function SavedName({ f }: { f: Favorite }): JSX.Element {
   const { data } = useLoad(
     async (): Promise<{
-      data: { year: number; make: string; model: string };
+      data: { title?: string; year: number; make: string; model: string };
     }> => (f.vehicle ? cars.get(f.vehicle) : market.get(f.sale_listing as number)),
   );
   const href = f.vehicle ? `/vehicles/${f.vehicle}` : `/buy/${f.sale_listing}`;
   const name = data
-    ? `${data.year} ${data.make} ${data.model}`
+    ? f.vehicle
+      ? `${data.year} ${data.make} ${data.model}`
+      : carName(data)
     : f.vehicle
       ? `Rental car #${f.vehicle}`
       : `Car for sale #${f.sale_listing}`;

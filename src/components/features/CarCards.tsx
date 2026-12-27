@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { PhotoCarousel, PhotoViewer } from "@/components/features/CarPhotos";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
-import { BOOKING_STATUS, money, placeName, seatsLabel } from "@/lib/format";
+import { BOOKING_STATUS, carName, money, placeName, seatsLabel } from "@/lib/format";
 import { photosOf } from "@/lib/photos";
 import { distanceText, type Unit } from "@/lib/search";
 import type { SaleListing, Vehicle, VehicleImage } from "@/lib/vrc";
@@ -158,7 +158,7 @@ export function ListingCard({
     <Card
       kind="listing"
       id={listing.id}
-      title={`${listing.year} ${listing.make} ${listing.model}`}
+      title={carName(listing)}
       images={listing.images}
       price={money(listing.asking_price, listing.currency)}
       where={distanceText(listing, place, unit) ?? placeName(listing.city, listing.state)}

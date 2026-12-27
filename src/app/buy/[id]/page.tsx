@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
 import { ListingJumpBar, ListingSave, OfferWidget } from "@/components/features/OfferWidget";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { BOOKING_STATUS, money, placeName } from "@/lib/format";
+import { BOOKING_STATUS, carName, money, placeName } from "@/lib/format";
 import { photosOf } from "@/lib/photos";
 import { serverGet, serverGetResult } from "@/lib/server-api";
 import { ListingCard } from "@/components/features/Cards";
@@ -87,7 +87,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
   ];
 
   const pairs = (rowsIn: [string, string | number | null][]) => rowsIn.filter(([, v]) => v);
-  const name = `${listing.year} ${listing.make} ${listing.model}`;
+  const name = carName(listing);
   const seller = [
     listing.seller.verified ? "identity verified" : null,
     listing.seller.member_since ? `on VRC Rides since ${listing.seller.member_since}` : null,
@@ -110,10 +110,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
         price={price}
       >
         <div>
-          <h1 className="t-h1">
-            {name}
-            {listing.trim ? <span className="text-textMuted"> {listing.trim}</span> : null}
-          </h1>
+          <h1 className="t-h1">{name}</h1>
           <div className="mt-[0.35em] flex items-center justify-between gap-3">
             <p className="text-textMuted">
               {placeName(listing.city, listing.state)}
