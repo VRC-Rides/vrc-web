@@ -1,5 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { makeCarFor, retireMade } from "./fixtures";
+
+test.afterEach(async ({ request }) => retireMade(request));
+
 /**
  * Car cards (photo arrows, swipe, the full-screen viewer and coming back to the same place) and
  * search (nicknames, no cars near a city, a car only for rent, miles and kilometers), against the
@@ -206,14 +210,17 @@ test("phone: Filters and Sort open full-height sheets", async ({ page }, info) =
 
 test("phone: with dates from the search, the price bar offers the total, not Choose dates", async ({
   page,
+  request,
 }, info) => {
   test.skip(!info.project.name.endsWith("phone"), "the price bar is phone only");
+  // A car of its own: other specs block days on and change the demo cars while this runs.
+  const car = await makeCarFor(request, { instant: true });
   const start = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10);
   const end = new Date(Date.now() + 43 * 864e5).toISOString().slice(0, 10);
-  await page.goto("/vehicles/2");
+  await page.goto(`/vehicles/${car.id}`);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
   await expect(page.getByTestId("jump-bar").getByRole("button")).toHaveText("Choose dates");
-  await page.goto(`/vehicles/2?start_date=${start}&end_date=${end}`);
+  await page.goto(`/vehicles/${car.id}?start_date=${start}&end_date=${end}`);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
   await expect(page.getByTestId("jump-bar").getByRole("button")).toHaveText("See the total");
 });
