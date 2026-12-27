@@ -1,5 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { makeCarFor, retireMade } from "./fixtures";
+
+test.afterEach(async ({ request }) => retireMade(request));
+
 /**
  * Car cards (photo arrows, swipe, the full-screen viewer and coming back to the same place) and
  * search (nicknames, no cars near a city, a car only for rent, miles and kilometers), against the
@@ -206,14 +210,20 @@ test("phone: Filters and Sort open full-height sheets", async ({ page }, info) =
 
 test("phone: with dates from the search, the price bar offers the total, not Choose dates", async ({
   page,
+  request,
 }, info) => {
   test.skip(!info.project.name.endsWith("phone"), "the price bar is phone only");
+  // A car of its own: other specs block days on and change the demo cars while this runs.
+  const car = await makeCarFor(request, { instant: true });
   const start = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10);
   const end = new Date(Date.now() + 43 * 864e5).toISOString().slice(0, 10);
-  await page.goto("/vehicles/2");
+  // Scroll only once the page has loaded: 60% of a half-loaded page can land on the booking box.
+  await page.goto(`/vehicles/${car.id}`, { waitUntil: "networkidle" });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
   await expect(page.getByTestId("jump-bar").getByRole("button")).toHaveText("Choose dates");
-  await page.goto(`/vehicles/2?start_date=${start}&end_date=${end}`);
+  await page.goto(`/vehicles/${car.id}?start_date=${start}&end_date=${end}`, {
+    waitUntil: "networkidle",
+  });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
   await expect(page.getByTestId("jump-bar").getByRole("button")).toHaveText("See the total");
 });
@@ -295,4 +305,38 @@ test("similar cars on a car page: the nearest first", async ({ page, request }) 
     .locator("h3")
     .allTextContents();
   expect(titles.length).toBeGreaterThan(0);
+});
+
+async function mockPlaces(page: Page, status: number, body: unknown): Promise<void> {
+  await page.route("**/api/places/**", (route) =>
+    route.fulfill({
+      status,
+      contentType: "application/json",
+      headers: {
+        "access-control-allow-origin": route.request().headers()["origin"] ?? "*",
+        "access-control-allow-credentials": "true",
+      },
+      body: JSON.stringify(body),
+    }),
+  );
+}
+
+test("when the town lookup fails the box says so and the search still works", async ({ page }) => {
+  await mockPlaces(page, 503, { detail: "down" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("combobox", { name: "Where" }).fill("Merid");
+  const list = page.getByRole("listbox", { name: "Where" });
+  await expect(list).toContainText("Could not look up towns. You can still search.");
+  await expect(list).not.toContainText("Nothing matches");
+  await page.getByRole("button", { name: "Search" }).first().click();
+  await expect(page).toHaveURL(/\/vehicles\?.*where=Merid/);
+});
+
+test("a real empty answer from the town lookup says nothing matches", async ({ page }) => {
+  await mockPlaces(page, 200, []);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("combobox", { name: "Where" }).fill("Zzzzq");
+  const list = page.getByRole("listbox", { name: "Where" });
+  await expect(list).toContainText("Nothing matches");
+  await expect(list).not.toContainText("Could not look up towns");
 });

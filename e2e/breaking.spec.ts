@@ -64,7 +64,8 @@ test("double clicks on Book, Continue to payment and Pay now make one booking an
     await expect(page.locator("#book").getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 30_000 });
   await page.locator("#book").getByRole("button", { name: "Book this car" }).dblclick();
-  await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
+  // Creating the booking and opening the payment page took over 5 s once under the full suite's load.
+  await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/, { timeout: 30_000 });
   const id = bookingIdFrom(page.url());
   expect(await myBookings(page, car.id)).toHaveLength(1);
 

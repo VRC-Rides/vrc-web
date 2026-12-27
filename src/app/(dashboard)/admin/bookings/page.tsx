@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { bookingHref } from "@/lib/constants";
-import { localDate, money } from "@/lib/format";
+import { BOOKING_STATUS, localDate, money } from "@/lib/format";
 import { admin, payments, rows, type Booking, type Payment } from "@/lib/vrc";
 
 function RefundBox({ booking }: { booking: Booking }): JSX.Element {
@@ -91,7 +91,7 @@ export default function AdminBookingsPage(): JSX.Element {
             "declined",
           ].map((s) => (
             <option key={s} value={s}>
-              {s.replace("_", " ")}
+              {BOOKING_STATUS[s]?.label ?? s}
             </option>
           ))}
         </Select>
@@ -114,9 +114,13 @@ export default function AdminBookingsPage(): JSX.Element {
                     ? `, refunded ${money(b.refund_amount, b.currency)}`
                     : ""}
                 </p>
-                {["confirmed", "in_progress", "completed", "cancelled"].includes(b.status) ? (
+                {!["confirmed", "in_progress", "completed", "cancelled"].includes(
+                  b.status,
+                ) ? null : Number(b.refund_amount) >= Number(b.total_amount) ? (
+                  <p className="text-textMuted text-sm">Fully refunded.</p>
+                ) : (
                   <RefundBox booking={b} />
-                ) : null}
+                )}
               </Card>
             ))}
           </div>

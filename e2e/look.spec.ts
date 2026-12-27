@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { makeCarFor, retireMade } from "./fixtures";
+
+test.afterEach(async ({ request }) => retireMade(request));
+
 /**
  * How the site looks: one era definition, choices that come from the cars listed (with counts),
  * proper make names, photos that fill their frame, search fields of one height, the home header
@@ -318,10 +322,12 @@ test.describe("home header", () => {
   }
 });
 
-test("the Booked key shows only when a shown day is booked", async ({ page }, info) => {
+test("the Booked key shows only when a shown day is booked", async ({ page, request }, info) => {
   test.skip(info.project.name !== "desktop", "computer calendar");
+  // A car of its own: calendar.spec blocks days on the demo cars while this runs in parallel.
+  const car = await makeCarFor(request, { instant: true });
   await page.setViewportSize({ width: 1536, height: 730 });
-  const cal = (await (await fetch(`${API}/api/vehicles/2/calendar/`)).json()) as {
+  const cal = (await (await fetch(`${API}/api/vehicles/${car.id}/calendar/`)).json()) as {
     start_date: string;
     end_date: string;
     kind: string;
@@ -330,7 +336,7 @@ test("the Booked key shows only when a shown day is booked", async ({ page }, in
   const today = new Date().toISOString().slice(0, 10);
   const isBooked = (iso: string) =>
     iso >= today && cal.some((c) => iso >= c.start_date && iso <= c.end_date);
-  await page.goto("/vehicles/2", { waitUntil: "networkidle" });
+  await page.goto(`/vehicles/${car.id}`, { waitUntil: "networkidle" });
   await page.locator("#book-dates-start").click();
   const dialog = page.getByRole("dialog", { name: /pickup and return|dates/i });
   await expect(dialog).toBeVisible();

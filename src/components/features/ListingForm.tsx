@@ -19,7 +19,7 @@ export function ListingForm({
   draft: ListingDraft;
   set: (p: ListingDraft) => void;
 }): JSX.Element {
-  const currency = draft.country === "CA" ? "CAD" : "USD";
+  const currency = draft.country === "CA" ? "CA$" : "US$";
   // Older listings hold "Automatic" with a capital; the choices are lower case.
   const transmission = (draft.transmission ?? "").trim().toLowerCase();
   const knownTransmission = ["", "manual", "automatic"].includes(transmission);
@@ -100,7 +100,7 @@ export function ListingForm({
         onChange={(e) => set({ city: e.target.value })}
       />
       <Input
-        label="Mileage"
+        label={`Mileage (${draft.country === "CA" ? "km" : "miles"})`}
         type="number"
         min={0}
         value={draft.mileage ?? ""}

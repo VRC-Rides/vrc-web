@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { FormError } from "@/components/common/Fields";
-import { Async, Empty, Notice, PageTitle, StatusBadge } from "@/components/common/States";
+import { Async, Notice, PageTitle, StatusBadge } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAction, useLoad } from "@/hooks/useLoad";
@@ -26,12 +26,22 @@ const PAYOUT_LABEL: Record<string, string> = {
   failed: "Failed (retrying)",
 };
 
+/** "1977 Chevrolet Corvette, Mar 3 to Mar 5, 2026" (the booking number when the car is not known). */
+function trip(p: Payment): string {
+  if (!p.vehicle_name) return `#${p.booking}`;
+  const dates =
+    p.trip_start && p.trip_end ? `, ${localDate(p.trip_start)} to ${localDate(p.trip_end)}` : "";
+  return `${p.vehicle_name}${dates}`;
+}
+
+const NONE = "\u2013";
+
 function refunded(p: Payment): string {
-  return Number(p.refunded_amount) ? money(p.refunded_amount, p.currency) : "None";
+  return Number(p.refunded_amount) ? money(p.refunded_amount, p.currency) : NONE;
 }
 
 function payout(p: Payment): string {
-  if (p.host_payout_amount === undefined) return "None";
+  if (p.host_payout_amount === undefined) return NONE;
   const state = p.payout_hold
     ? "On hold"
     : (PAYOUT_LABEL[p.payout_status ?? ""] ?? p.payout_status);
@@ -180,35 +190,39 @@ export default function PayoutsPage(): JSX.Element {
     return v === "return" || v === "refresh" ? v : null;
   });
 
+  // Payout setup belongs to car owners. Everyone else sees only what they paid for their trips.
+  const ownsCars = rows(settings.data).length > 0;
+  const renterOnly = !settings.loading && !settings.error && !ownsCars;
   return (
     <div className="space-y-fl-m">
       <PageTitle
-        title="Payouts"
-        subtitle="Get paid for rentals through Stripe. Payouts are sent 24 hours after each trip is completed."
-      />
-      <Async
-        loading={settings.loading}
-        error={settings.error}
-        data={settings.data}
-        onRetry={settings.reload}
-      >
-        {(d) =>
-          rows(d).length ? (
-            <div className="space-y-fl-s">
-              {rows(d).map((s) => (
-                <PayoutCard key={s.id} initial={s} autoAction={autoAction} />
-              ))}
-            </div>
-          ) : (
-            <Empty
-              message="List a car first; payouts are set up for your garage."
-              action={{ label: "List my car", href: ROUTES.MY_CARS_NEW }}
-            />
-          )
+        title={renterOnly ? "Payments" : "Payouts"}
+        subtitle={
+          renterOnly
+            ? "What you paid for your trips."
+            : "Get paid for rentals through Stripe. Payouts are sent 24 hours after each trip is completed."
         }
-      </Async>
+      />
+      {renterOnly ? null : (
+        <Async
+          loading={settings.loading}
+          error={settings.error}
+          data={settings.data}
+          onRetry={settings.reload}
+        >
+          {(d) =>
+            rows(d).length ? (
+              <div className="space-y-fl-s">
+                {rows(d).map((s) => (
+                  <PayoutCard key={s.id} initial={s} autoAction={autoAction} />
+                ))}
+              </div>
+            ) : null
+          }
+        </Async>
+      )}
       <section className="space-y-fl-s">
-        <h2 className="t-card">Payments</h2>
+        <h2 className="t-card">{renterOnly ? "Your payments" : "Payments"}</h2>
         <Async loading={list.loading} error={list.error} data={list.data} onRetry={list.reload}>
           {(d) =>
             rows(d).length ? (
@@ -221,7 +235,7 @@ export default function PayoutsPage(): JSX.Element {
                         <dt className="text-textMuted">Booking</dt>
                         <dd>
                           <Link className="link" href={bookingHref(p.booking)}>
-                            #{p.booking}
+                            {trip(p)}
                           </Link>
                         </dd>
                         <dt className="text-textMuted">Date</dt>
@@ -234,8 +248,12 @@ export default function PayoutsPage(): JSX.Element {
                         <dd>
                           <StatusBadge status={p.status} />
                         </dd>
-                        <dt className="text-textMuted">Payout</dt>
-                        <dd>{payout(p)}</dd>
+                        {renterOnly ? null : (
+                          <>
+                            <dt className="text-textMuted">Payout</dt>
+                            <dd>{payout(p)}</dd>
+                          </>
+                        )}
                       </dl>
                     </li>
                   ))}
@@ -248,7 +266,7 @@ export default function PayoutsPage(): JSX.Element {
                       <th>Charged</th>
                       <th>Refunded</th>
                       <th>Status</th>
-                      <th>Payout</th>
+                      {renterOnly ? null : <th>Payout</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -256,7 +274,7 @@ export default function PayoutsPage(): JSX.Element {
                       <tr key={p.id} className="border-border border-t">
                         <td className="py-2">
                           <Link className="link" href={bookingHref(p.booking)}>
-                            #{p.booking}
+                            {trip(p)}
                           </Link>
                         </td>
                         <td>{localDate(p.created_at)}</td>
@@ -265,7 +283,7 @@ export default function PayoutsPage(): JSX.Element {
                         <td>
                           <StatusBadge status={p.status} />
                         </td>
-                        <td>{payout(p)}</td>
+                        {renterOnly ? null : <td>{payout(p)}</td>}
                       </tr>
                     ))}
                   </tbody>
@@ -273,7 +291,9 @@ export default function PayoutsPage(): JSX.Element {
               </div>
             ) : (
               <p className="text-textMuted text-sm">
-                No payments yet. They show here after a renter books and pays.
+                {renterOnly
+                  ? "No payments yet. They show here after you book and pay."
+                  : "No payments yet. They show here after a renter books and pays."}
               </p>
             )
           }

@@ -42,8 +42,13 @@ export function JumpBar({
     check();
     window.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue);
+    // The box can appear after the page is already scrolled (slow load, or the browser restoring the
+    // place on Back); nothing scrolls after that, so check again whenever the page's layout changes.
+    const layout = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
+    layout?.observe(document.body);
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      layout?.disconnect();
       window.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
     };

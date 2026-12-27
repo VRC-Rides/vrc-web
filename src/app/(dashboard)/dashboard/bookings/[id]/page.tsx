@@ -9,6 +9,7 @@ import { PriceLines } from "@/components/features/PriceLines";
 import {
   CancelPanel,
   ChecksPanel,
+  checkInOpensAt,
   DamageClaimPanel,
   ReviewPanel,
 } from "@/components/features/TripPanels";
@@ -81,7 +82,7 @@ function nextStep(
   other: string,
 ): { text: ReactNode; button?: { label: string; href: string } } | null {
   const when = (iso: string | null | undefined): string => localDate(iso, b.timezone, true);
-  const checkOpens = new Date(b.start_at).getTime() - 24 * 3600 * 1000;
+  const checkOpens = checkInOpensAt(b);
   const checkOpen = Date.now() >= checkOpens;
   if (role === "renter") {
     switch (b.status) {
@@ -205,35 +206,36 @@ function RecentMessages({ booking, other }: { booking: Booking; other: string })
   );
 }
 
-function OtherPerson({
-  booking,
-  other,
-  onMessage,
-  busy,
-}: {
-  booking: Booking;
-  other: string;
-  onMessage: () => void;
-  busy: boolean;
-}): JSX.Element {
+function OtherPerson({ booking, other }: { booking: Booking; other: string }): JSX.Element {
   const isOwner = booking.viewer_role === "owner";
   return (
     <Card className="space-y-2">
       <h2 className="t-card">{isOwner ? "Renter" : "Owner"}</h2>
       <p>{other}</p>
-      {booking.viewer_role !== "admin" ? (
-        <Button variant="secondary" size="sm" loading={busy} onClick={onMessage}>
-          Message {other}
-        </Button>
-      ) : null}
       <h3 className="t-card mt-fl-s">{booking.pickup || !isOwner ? "Pickup" : "Times"}</h3>
       {booking.pickup ? (
         <>
-          <p>
-            {booking.pickup.address_line} {booking.pickup.postal_code}
-          </p>
-          {booking.pickup.pickup_instructions ? (
-            <p className="text-sm">{booking.pickup.pickup_instructions}</p>
+          {booking.pickup.address_line ? (
+            <p>
+              {[
+                booking.pickup.address_line,
+                booking.pickup.city,
+                [booking.pickup.state, booking.pickup.postal_code].filter(Boolean).join(" "),
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+          ) : (
+            <p className="text-textMuted text-sm">
+              {isOwner
+                ? "You have not added a pickup address to this car. Add it on the car's page."
+                : booking.viewer_role === "admin"
+                  ? "This car has no pickup address."
+                  : "The owner has not added the pickup address yet. Message them."}
+            </p>
+          )}
+          {booking.pickup.instructions ? (
+            <p className="text-sm">{booking.pickup.instructions}</p>
           ) : null}
           {isOwner && booking.user_email ? (
             <p className="text-sm">Renter email: {booking.user_email}</p>
@@ -251,21 +253,12 @@ function OtherPerson({
 
 export default function BookingPage(): JSX.Element {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const { data: b, loading, error, reload } = useLoad(() => bookings.get(id), [id]);
   const { data: req, reload: reloadReq } = useLoad(() => bookings.requirements(id), [id]);
   const { data: car } = useLoad(
     () => (b ? cars.get(b.vehicle) : Promise.reject(new Error("wait"))),
     [b?.vehicle],
   );
-  const message = useAction();
-
-  async function openChat(booking: Booking): Promise<void> {
-    await message.run(async () => {
-      const res = await inbox.start({ booking: booking.id });
-      router.push(`${ROUTES.MESSAGES}/${res.data.id}`);
-    });
-  }
 
   return (
     <Async loading={loading} error={error} data={b} onRetry={reload}>
@@ -301,7 +294,6 @@ export default function BookingPage(): JSX.Element {
               </p>
             </div>
             <TripStages booking={b} />
-            <FormError message={message.error} />
 
             {b.status === "requested" && isOwner ? (
               <OwnerRequest booking={b} onDone={reload} />
@@ -389,9 +381,8 @@ export default function BookingPage(): JSX.Element {
                 />
                 {Number(b.deposit_amount) ? (
                   <p className="text-textMuted text-sm">
-                    The deposit is held on{" "}
-                    {isOwner || role === "admin" ? "the renter&apos;s" : "your"} card about 24 hours
-                    before pickup and released after a clean return.
+                    The deposit is held on {isOwner || role === "admin" ? "the renter's" : "your"}{" "}
+                    card about 24 hours before pickup and released after a clean return.
                   </p>
                 ) : null}
                 {isOwner ? (
@@ -401,12 +392,7 @@ export default function BookingPage(): JSX.Element {
                 ) : null}
                 <p className="text-textMuted text-sm">{POLICY_TEXT[b.cancellation_policy]}</p>
               </Card>
-              <OtherPerson
-                booking={b}
-                other={other}
-                busy={message.busy}
-                onMessage={() => openChat(b)}
-              />
+              <OtherPerson booking={b} other={other} />
             </div>
 
             {role !== "admin" ? <RecentMessages booking={b} other={other} /> : null}

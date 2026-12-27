@@ -194,6 +194,8 @@ test("add a car: the preview says exactly what is missing and holds Publish back
     description: "",
     images: [],
     is_active: false,
+    is_draft: true,
+    can_publish: false,
     is_listed: false,
     checklist: [
       { code: "owner_approved", label: "Identity approved", todo: "Get approved", done: true },
@@ -205,7 +207,6 @@ test("add a car: the preview says exactly what is missing and holds Publish back
       },
       { code: "daily_rate", label: "Daily rate set", todo: "Set a daily rate", done: true },
       { code: "photo", label: "A photo", todo: "Add at least one photo", done: false },
-      { code: "active", label: "On", todo: "Turn the listing on", done: false },
     ],
   }));
   await open(page, "/dashboard/my-cars/new?id=777");
@@ -347,32 +348,67 @@ test("editing a sale listing loads the real transmission and a plain price", asy
   await expect(page.getByLabel("Price type")).toBeVisible();
 });
 
-test("a draft car cannot be turned on until it has a rate and a photo", async ({ page }) => {
+const DRAFT_CAR = {
+  id: 778,
+  name: "1966 Ford Mustang",
+  year: 1966,
+  make: "Ford",
+  model: "Mustang",
+  currency: "USD",
+  daily_rate: "120.00",
+  city: "Boise",
+  state: "ID",
+  country: "US",
+  seats: 4,
+  images: [],
+  is_active: false,
+  is_draft: true,
+  is_listed: false,
+};
+
+test("a draft car shows what is missing and never 'switched on' or 'Pause listing'", async ({
+  page,
+}) => {
   await login(page, "owner@example.com");
   await mockApi(page, "**/api/vehicles/778/", () => ({
-    id: 778,
-    name: "1966 Ford Mustang",
-    year: 1966,
-    make: "Ford",
-    model: "Mustang",
-    currency: "USD",
-    daily_rate: "120.00",
-    city: "Boise",
-    state: "ID",
-    country: "US",
-    seats: 4,
-    images: [],
-    is_active: false,
-    is_listed: false,
+    ...DRAFT_CAR,
+    can_publish: false,
     checklist: [
       { code: "daily_rate", label: "Daily rate set", todo: "Set a daily rate", done: true },
       { code: "photo", label: "A photo", todo: "Add at least one photo", done: false },
-      { code: "active", label: "On", todo: "Turn the listing on", done: false },
     ],
   }));
   await open(page, "/dashboard/my-cars/778");
-  await expect(page.getByRole("button", { name: "Turn listing on" })).toBeDisabled();
-  await expect(page.getByTestId("turn-on-blockers")).toContainText("add at least one photo");
+  await expect(page.getByLabel("Listing checklist")).toContainText("Add at least one photo");
+  await expect(page.getByText("Listing switched on")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pause listing" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Turn listing on" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
+});
+
+test("a finished draft goes live only when the owner presses Publish", async ({ page }) => {
+  await login(page, "owner@example.com");
+  let published = false;
+  const done = [
+    { code: "daily_rate", label: "Daily rate set", todo: "Set a daily rate", done: true },
+    { code: "photo", label: "A photo", todo: "Add at least one photo", done: true },
+  ];
+  await mockApi(page, "**/api/vehicles/778/publish/", () => {
+    published = true;
+    return { ...DRAFT_CAR, is_active: true, is_draft: false, is_listed: true, checklist: done };
+  });
+  await mockApi(page, "**/api/vehicles/778/", () =>
+    published
+      ? { ...DRAFT_CAR, is_active: true, is_draft: false, is_listed: true, checklist: done }
+      : { ...DRAFT_CAR, can_publish: true, checklist: done },
+  );
+  await open(page, "/dashboard/my-cars/778");
+  await expect(page.getByRole("button", { name: "Publish" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause listing" })).toHaveCount(0);
+  expect(published).toBe(false);
+  await page.getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByRole("button", { name: "Pause listing" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
 });
 
 test("the owner calendar points to the next booking when the month is empty", async ({ page }) => {
@@ -407,10 +443,10 @@ test("the owner calendar points to the next booking when the month is empty", as
   await expect(cal.getByTestId("cal-list")).toContainText("Riley");
 });
 
-test("the top menu says My cars, like the sidebar", async ({ page }) => {
+test("the top menu says My account", async ({ page }) => {
   await login(page, "owner@example.com");
   await open(page, "/");
-  await expect(page.getByRole("banner").getByText("My cars").first()).toBeVisible();
+  await expect(page.getByRole("banner").getByText("My account").first()).toBeVisible();
   await expect(page.getByText("My garage")).toHaveCount(0);
 });
 

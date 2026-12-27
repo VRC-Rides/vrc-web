@@ -3,11 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
-import { FavoriteButton } from "@/components/features/FavoriteButton";
-import { JumpBar } from "@/components/features/JumpBar";
-import { OfferWidget } from "@/components/features/OfferWidget";
+import { ListingJumpBar, ListingSave, OfferWidget } from "@/components/features/OfferWidget";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { BOOKING_STATUS, money, placeName } from "@/lib/format";
+import { BOOKING_STATUS, carName, money, placeName } from "@/lib/format";
 import { photosOf } from "@/lib/photos";
 import { serverGet, serverGetResult } from "@/lib/server-api";
 import { ListingCard } from "@/components/features/Cards";
@@ -89,7 +87,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
   ];
 
   const pairs = (rowsIn: [string, string | number | null][]) => rowsIn.filter(([, v]) => v);
-  const name = `${listing.year} ${listing.make} ${listing.model}`;
+  const name = carName(listing);
   const seller = [
     listing.seller.verified ? "identity verified" : null,
     listing.seller.member_since ? `on VRC Rides since ${listing.seller.member_since}` : null,
@@ -112,10 +110,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
         price={price}
       >
         <div>
-          <h1 className="t-h1">
-            {name}
-            {listing.trim ? <span className="text-textMuted"> {listing.trim}</span> : null}
-          </h1>
+          <h1 className="t-h1">{name}</h1>
           <div className="mt-[0.35em] flex items-center justify-between gap-3">
             <p className="text-textMuted">
               {placeName(listing.city, listing.state)}
@@ -126,7 +121,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
                 </strong>
               ) : null}
             </p>
-            <FavoriteButton listing={listing.id} />
+            <ListingSave listing={listing} />
           </div>
         </div>
         <KeyFacts
@@ -171,7 +166,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
             </p>
             {listing.vehicle ? (
               <Link href={`/vehicles/${listing.vehicle}`} className="link mt-3 inline-block">
-                Rent this car first
+                Also for rent: try it first
               </Link>
             ) : null}
           </section>
@@ -191,19 +186,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
           </div>
         </section>
       ) : null}
-      {listing.is_seller || listing.status === "active" || listing.status === "under_offer" ? (
-        <JumpBar
-          targetId="offer"
-          price={price}
-          label={
-            listing.is_seller
-              ? "Manage listing"
-              : listing.negotiable
-                ? "Make an offer"
-                : "Offer asking price"
-          }
-        />
-      ) : null}
+      <ListingJumpBar listing={listing} price={price} />
     </PublicLayout>
   );
 }

@@ -78,9 +78,10 @@ export async function HomeView(): Promise<JSX.Element> {
 
       <SearchPanel initialMode="rent" options={options} className="home-search px-gutter" />
 
-      <section className="px-gutter pt-[calc(1.3*var(--u))] pb-[max(2.5rem,3.6vw)] min-[56rem]:pt-[calc(0.1*var(--u))]">
+      <section className="px-gutter pt-[calc(1.3*var(--u))] pb-[max(2.5rem,3.6vw)] min-[56rem]:pt-[calc(0.9*var(--u))]">
         <SectionHead
           title="Cars to rent"
+          tight
           link={cars.length ? { href: ROUTES.VEHICLES, label: seeAll(carCount) } : undefined}
         />
         {cars.length ? (

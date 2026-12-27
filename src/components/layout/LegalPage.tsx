@@ -62,7 +62,7 @@ export function LegalPage({
           {showToc ? (
             <nav
               aria-label="On this page"
-              className="top-[calc(var(--header-h)+calc(1.5*var(--u)))] order-last lg:sticky lg:order-first"
+              className="top-[calc(var(--header-h)+calc(1.5*var(--u)))] lg:sticky"
             >
               <p className="mb-2 text-sm font-semibold">On this page</p>
               <ul className="border-border space-y-1 border-l">

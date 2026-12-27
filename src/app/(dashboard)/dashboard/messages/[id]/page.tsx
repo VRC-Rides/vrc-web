@@ -103,7 +103,11 @@ export default function ConversationPage(): JSX.Element {
           {reported ? (
             <Notice tone="success">Thanks. An admin will review this conversation.</Notice>
           ) : null}
-          <Notice>Never pay or share card details outside VRC Rides for a rental.</Notice>
+          <Notice>
+            {c.subject.type === "booking"
+              ? "Never pay or share card details outside VRC Rides for a rental."
+              : "VRC Rides takes no payment on sales. Check the title and VIN, meet somewhere safe, and use a secure payment method."}
+          </Notice>
           <div
             className="border-border bg-muted/50 p-fl-s space-y-fl-xs flex-1 overflow-y-auto rounded-md border"
             aria-live="polite"

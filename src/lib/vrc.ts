@@ -106,6 +106,9 @@ export interface OwnerVehicle extends Vehicle {
   pickup_instructions: string;
   checklist: ChecklistItem[];
   is_listed: boolean;
+  /** Never published: no on/off switch yet, only Publish once nothing is missing. */
+  is_draft?: boolean;
+  can_publish?: boolean;
 }
 export interface Quote {
   currency: string;
@@ -182,6 +185,7 @@ export const cars = {
   create: (body: Partial<OwnerVehicle>) => apiPost<OwnerVehicle>("/api/vehicles/", body),
   update: (id: number, body: Partial<OwnerVehicle>) =>
     apiPatch<OwnerVehicle>(`/api/vehicles/${id}/`, body),
+  publish: (id: number) => apiPost<OwnerVehicle>(`/api/vehicles/${id}/publish/`, {}),
   remove: (id: number) => apiDelete<{ detail?: string }>(`/api/vehicles/${id}/`),
   addImage: (id: number, file: File) => {
     const fd = new FormData();
@@ -267,7 +271,13 @@ export interface Booking {
   refund_amount: string;
   renter_message: string;
   viewer_role: "renter" | "owner" | "admin" | null;
-  pickup: { address_line?: string; postal_code?: string; pickup_instructions?: string } | null;
+  pickup: {
+    address_line?: string;
+    city?: string;
+    state?: string;
+    postal_code?: string;
+    instructions?: string;
+  } | null;
   can_pay: boolean;
 }
 export interface CancelPreview {
@@ -357,6 +367,9 @@ export const bookings = {
 export interface Payment {
   id: number;
   booking: number;
+  vehicle_name?: string;
+  trip_start?: string;
+  trip_end?: string;
   amount: string;
   currency: string;
   status: string;
@@ -461,6 +474,7 @@ export interface InsurancePolicy {
   policy_number: string;
   provider_name: string;
   coverage_amount: string;
+  currency?: string;
   active_from: string;
   active_to: string;
   status: "pending" | "verified" | "rejected";

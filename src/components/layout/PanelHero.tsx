@@ -60,13 +60,21 @@ export function SectionHead({
   title,
   link,
   as: Tag = "h2",
+  tight = false,
 }: {
   title: string;
   link?: { href: string; label: string };
   as?: "h1" | "h2";
+  /** On a computer, a little less space under the heading (the home page's first screen is tight). */
+  tight?: boolean;
 }): JSX.Element {
   return (
-    <div className="mb-[max(1.1rem,1.6vw)] flex items-baseline justify-between gap-4">
+    <div
+      className={cn(
+        "mb-[max(1.1rem,1.6vw)] flex items-baseline justify-between gap-4",
+        tight && "min-[56rem]:mb-[calc(max(1.1rem,1.6vw)_-_0.65*var(--u))]",
+      )}
+    >
       <Tag className="t-h2">{title}</Tag>
       {link ? (
         <Link href={link.href} className="link whitespace-nowrap">
