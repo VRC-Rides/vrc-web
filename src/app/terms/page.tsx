@@ -50,8 +50,10 @@ export default function TermsPage(): JSX.Element {
             return date and must meet the car&apos;s minimum age on the pickup day.
           </li>
           <li>
-            Each booking must have insurance in place: either the owner&apos;s verified policy or
-            proof of your own. VRC Rides does not provide insurance.
+            Each booking must have insurance on record: either the owner&apos;s policy, once an
+            admin has checked the document, or proof of your own. We check that a document is on
+            file, not what it covers. A policy may not cover rentals: owners and renters must each
+            check with their insurer before the trip. VRC Rides does not provide insurance.
           </li>
           <li>
             An owner may require a refundable security deposit. It is authorized on your card about

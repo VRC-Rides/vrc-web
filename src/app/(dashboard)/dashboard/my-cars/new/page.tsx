@@ -191,8 +191,9 @@ function NewCar(): JSX.Element {
                   : `${saved.name} is published.`}
               </Notice>
               <p className="text-textMuted">
-                Bookings also need insurance: add your policy on the car&apos;s page, or renters
-                upload their own proof.
+                Bookings also need insurance on record: add your policy on the car&apos;s page, or
+                renters upload their own proof. Check that your policy covers renting out the car;
+                VRC Rides does not provide insurance.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Link

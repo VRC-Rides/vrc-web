@@ -35,8 +35,9 @@ export function InsuranceProofForm({
   return (
     <form onSubmit={submit} className="space-y-fl-s">
       <p className="text-sm">
-        This car&apos;s owner has no verified policy on file for your dates, so add proof of your
-        own insurance that covers driving this car. An admin may review it.
+        This car&apos;s owner has no checked policy on file for your dates, so add proof of your own
+        insurance. Check with your insurer that it covers driving a rented car; many policies may
+        not. An admin may review it. VRC Rides does not provide insurance.
       </p>
       <Input label="Insurer" name="provider_name" required />
       <Input label="Policy number" name="policy_number" />

@@ -211,8 +211,10 @@ function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
   return (
     <div className="space-y-fl-s">
       <p className="text-textMuted">
-        Every booking needs insurance. Upload a policy that covers renting out this car; once an
-        admin verifies it, renters don&apos;t need their own proof for dates it covers.
+        Every booking needs insurance on record. Upload your policy; once an admin has checked the
+        document, renters don&apos;t need to upload their own for the dates it lists. Check with
+        your insurer that it covers renting out this car: many policies may not. VRC Rides does not
+        provide insurance.
       </p>
       <ul className="space-y-2">
         {policies.map((p) => (
