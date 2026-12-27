@@ -4,6 +4,7 @@
 import { useState } from "react";
 
 import { PhotoCarousel, PhotoViewer } from "@/components/features/CarPhotos";
+import type { Photo } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,28 +13,29 @@ import { cn } from "@/lib/utils";
  * a swipeable photo with a count. Any photo opens the full-screen viewer.
  */
 export function ListingPhotos({
-  srcs,
+  photos,
   title,
   price,
 }: {
-  srcs: string[];
+  photos: Photo[];
   title: string;
   price: string;
 }): JSX.Element {
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState<number | null>(null);
-  const n = srcs.length;
+  const n = photos.length;
 
   return (
     <div>
       {/* Phone and small tablets */}
       <div className="min-[56rem]:hidden">
         <PhotoCarousel
-          srcs={srcs}
+          photos={photos}
           title={title}
           eager
           onOpen={setViewer}
           className="rounded-none"
+          sizes="100vw"
         />
       </div>
 
@@ -48,8 +50,10 @@ export function ListingPhotos({
               onClick={() => setViewer(index)}
             >
               <img
-                key={srcs[index]}
-                src={srcs[index]}
+                key={photos[index].src}
+                src={photos[index].src}
+                srcSet={photos[index].srcSet}
+                sizes="(min-width: 56rem) 56vw, 100vw"
                 alt={`${title}, photo ${index + 1} of ${n}`}
                 className="h-full w-full object-cover"
               />
@@ -71,9 +75,9 @@ export function ListingPhotos({
         </div>
         {n > 1 ? (
           <div className="mt-[0.5em] flex gap-[0.5em]" role="group" aria-label="All photos">
-            {srcs.map((src, i) => (
+            {photos.map((photo, i) => (
               <button
-                key={src}
+                key={photo.src}
                 type="button"
                 onClick={() => setIndex(i)}
                 aria-label={`Show photo ${i + 1}`}
@@ -83,7 +87,12 @@ export function ListingPhotos({
                   i === index ? "border-text" : "border-transparent opacity-80 hover:opacity-100",
                 )}
               >
-                <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img
+                  src={photo.thumb}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
               </button>
             ))}
           </div>
@@ -92,7 +101,7 @@ export function ListingPhotos({
 
       {viewer !== null ? (
         <PhotoViewer
-          srcs={srcs}
+          photos={photos}
           start={viewer}
           title={title}
           price={price}

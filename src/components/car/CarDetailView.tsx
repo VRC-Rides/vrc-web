@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { AreaMap } from "@/components/features/AreaMap";
 import { BookingWidget } from "@/components/features/BookingWidget";
 import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
-import { CarCard, imageSrc } from "@/components/features/Cards";
+import { CarCard } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { JumpBar } from "@/components/features/JumpBar";
 import { MAPBOX_TOKEN } from "@/lib/env";
 import { localDate, money, placeName, POLICY_REFUND } from "@/lib/format";
 import { toArea } from "@/lib/map";
+import { photosOf } from "@/lib/photos";
 import { serverGet } from "@/lib/server-api";
 import { rows, type BusyRange, type Paged, type Review, type Vehicle } from "@/lib/vrc";
 
@@ -41,14 +42,7 @@ export async function CarDetailView({
     serverGet<Paged<Review>>(`/api/reviews/?vehicle=${id}`, 120),
   ]);
   if (!car) notFound();
-  const [sameEra, everyone] = await Promise.all([
-    serverGet<Paged<Vehicle>>(`/api/vehicles/?era=${car.era}`, 120),
-    serverGet<Paged<Vehicle>>(`/api/vehicles/`, 120),
-  ]);
-  const others = [...rows(sameEra), ...rows(everyone)].filter(
-    (c, i, all) => c.id !== car.id && all.findIndex((x) => x.id === c.id) === i,
-  );
-  const similar = others.slice(0, 4);
+  const similar = (await serverGet<Vehicle[]>(`/api/vehicles/${id}/similar/`, 120)) ?? [];
   const reviews = rows(reviewData);
   const name = `${car.make} ${car.model}`;
   const title = `${car.year} ${name}${car.trim ? ` ${car.trim}` : ""}`;
@@ -109,7 +103,7 @@ export async function CarDetailView({
           { href: "/vehicles", label: "Rent a classic" },
           { href: `/vehicles?where=${encodeURIComponent(car.city)}`, label: car.city },
         ]}
-        srcs={car.images.map(imageSrc).filter(Boolean)}
+        photos={photosOf(car.images)}
         title={title}
         price={`${price} a day`}
       >

@@ -273,6 +273,14 @@ function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
   );
 }
 
+/** What the owner must still do before the listing can be turned on (the API refuses without these). */
+function blockersOf(car: OwnerVehicle): string[] {
+  if (car.is_active) return [];
+  return car.checklist
+    .filter((i) => !i.done && (i.code === "daily_rate" || i.code === "photo"))
+    .map((i) => i.todo ?? "");
+}
+
 export default function CarPage(): JSX.Element {
   const { id } = useParams<{ id: string }>();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Listing");
@@ -316,9 +324,15 @@ export default function CarPage(): JSX.Element {
               <div className="space-y-fl-s">
                 <ListingChecklist items={car.checklist} />
                 <FormError message={toggle.error} />
+                {blockersOf(car).length ? (
+                  <p className="text-textMuted text-sm" data-testid="turn-on-blockers">
+                    Before you can turn the listing on: {blockersOf(car).join(", ").toLowerCase()}.
+                  </p>
+                ) : null}
                 <Button
                   variant={car.is_active ? "secondary" : "primary"}
                   loading={toggle.busy}
+                  disabled={blockersOf(car).length > 0}
                   onClick={() =>
                     toggle.run(async () => {
                       await cars.update(car.id, { is_active: !car.is_active });
@@ -336,6 +350,7 @@ export default function CarPage(): JSX.Element {
                 photos={car.images}
                 upload={(f) => cars.addImage(car.id, f)}
                 remove={(pid) => cars.removeImage(car.id, pid)}
+                reorder={(order) => cars.reorderImages(car.id, order)}
                 onChange={reload}
               />
             ) : null}

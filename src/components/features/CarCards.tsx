@@ -5,20 +5,12 @@ import { useState } from "react";
 
 import { PhotoCarousel, PhotoViewer } from "@/components/features/CarPhotos";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
-import { BOOKING_STATUS, money, placeName } from "@/lib/format";
+import { BOOKING_STATUS, money, placeName, seatsLabel } from "@/lib/format";
+import { photosOf } from "@/lib/photos";
 import { distanceText, type Unit } from "@/lib/search";
 import type { SaleListing, Vehicle, VehicleImage } from "@/lib/vrc";
 
 type AnyImage = VehicleImage | { url: string };
-
-function srcsOf(images: AnyImage[] | undefined): string[] {
-  return (images ?? [])
-    .map((img) => {
-      const i = img as VehicleImage & { url?: string };
-      return i.url ?? i.image ?? "";
-    })
-    .filter(Boolean);
-}
 
 function cap(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
@@ -78,12 +70,12 @@ function Card({
   href: string;
   eager: boolean;
 }): JSX.Element {
-  const srcs = srcsOf(images);
+  const photos = photosOf(images);
   const [viewer, setViewer] = useState<number | null>(null);
   return (
     <article className="min-w-0" data-testid="car-card">
       <PhotoCarousel
-        srcs={srcs}
+        photos={photos}
         title={title}
         eager={eager}
         onOpen={setViewer}
@@ -103,12 +95,19 @@ function Card({
             {per ? <span className="text-textMuted text-base font-normal"> {per}</span> : null}
           </span>
         </div>
-        <p className="text-textMuted mt-[0.15em]">{[where, ...facts].filter(Boolean).join(", ")}</p>
+        <p className="text-textMuted mt-[0.15em]" data-testid="card-where">
+          {where}
+        </p>
+        {facts.some(Boolean) ? (
+          <p className="text-textMuted" data-testid="card-facts">
+            {facts.filter(Boolean).join(", ")}
+          </p>
+        ) : null}
         {status ? <p className="text-primary font-semibold">{status}</p> : null}
       </Link>
       {viewer !== null ? (
         <PhotoViewer
-          srcs={srcs}
+          photos={photos}
           start={viewer}
           title={title}
           price={per ? `${price} ${per}` : price}
@@ -138,7 +137,7 @@ export function CarCard({
       price={money(car.daily_rate, car.currency)}
       per="a day"
       where={distanceText(car, place, unit) ?? placeName(car.city, car.state)}
-      facts={[cap(car.transmission), car.seats ? `${car.seats} seats` : ""]}
+      facts={[cap(car.transmission), seatsLabel(car.seats)]}
       href={href ?? withFrom(`/vehicles/${car.id}`, from, true)}
       eager={eager}
     />

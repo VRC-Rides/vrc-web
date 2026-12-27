@@ -11,9 +11,17 @@ import { inbox, rows } from "@/lib/vrc";
 
 export default function MessagesPage(): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => inbox.list());
+  const unread = rows(data).reduce((n, c) => n + c.unread_count, 0);
   return (
     <div>
-      <PageTitle title="Messages" subtitle="Conversations about your bookings and sale listings." />
+      <PageTitle
+        title="Messages"
+        subtitle={
+          unread
+            ? `${unread} unread. Open a conversation to answer.`
+            : "Conversations about your bookings and sale listings."
+        }
+      />
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) =>
           rows(d).length ? (

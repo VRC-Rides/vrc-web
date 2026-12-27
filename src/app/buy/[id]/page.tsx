@@ -3,16 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
-import { imageSrc } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { JumpBar } from "@/components/features/JumpBar";
 import { OfferWidget } from "@/components/features/OfferWidget";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { BOOKING_STATUS, money, placeName } from "@/lib/format";
-import { serverGet } from "@/lib/server-api";
-import { serverGet as get } from "@/lib/server-api";
+import { photosOf } from "@/lib/photos";
+import { serverGet, serverGetResult } from "@/lib/server-api";
 import { ListingCard } from "@/components/features/Cards";
-import { rows, type Paged, type SaleListing } from "@/lib/vrc";
+import type { SaleListing } from "@/lib/vrc";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -30,24 +29,45 @@ const TITLE_LABEL: Record<string, string> = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const listing = await serverGet<SaleListing>(`/api/sale-listings/${id}/`, 60);
+  const { data: listing, notFound: missing } = await serverGetResult<SaleListing>(
+    `/api/sale-listings/${id}/`,
+    60,
+  );
+  if (missing) notFound(); // search engines get a real 404 (metadata is resolved before the page streams)
   if (!listing) return { title: "Listing not found" };
-  return { title: `${listing.title} for sale`, description: listing.description?.slice(0, 160) };
+  const title = `${listing.title} for sale`;
+  const description = listing.description?.slice(0, 160);
+  const photo = photosOf(listing.images)[0]?.large;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: photo ? [{ url: photo }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: photo ? [photo] : undefined,
+    },
+  };
 }
 
 export default async function ListingPage({ params, searchParams }: Props): Promise<JSX.Element> {
   const { id } = await params;
   const sp = (await searchParams) ?? {};
   const from = typeof sp.from === "string" ? sp.from : undefined;
-  const [listing, othersData] = await Promise.all([
-    serverGet<SaleListing>(`/api/sale-listings/${id}/`, 30),
-    get<Paged<SaleListing>>("/api/sale-listings/", 120),
+  const [{ data: listing, notFound: missing }, similarData] = await Promise.all([
+    serverGetResult<SaleListing>(`/api/sale-listings/${id}/`, 30),
+    serverGet<SaleListing[]>(`/api/sale-listings/${id}/similar/`, 120),
   ]);
-  if (!listing) notFound();
-  const similar = rows(othersData)
-    .filter((l) => l.id !== listing.id)
-    .sort((a, b) => Number(b.era === listing.era) - Number(a.era === listing.era))
-    .slice(0, 3);
+  if (missing) notFound();
+  // The API is busy and there is no recent copy: the error page offers to try again.
+  if (!listing) throw new Error("The listing could not be loaded just now.");
+  const similar = (similarData ?? []).slice(0, 3);
   const price = money(listing.asking_price, listing.currency);
   const facts: [string, string | number | null][] = [
     ["Year", listing.year],
@@ -87,7 +107,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
             ? [{ href: `/buy?where=${encodeURIComponent(listing.city)}`, label: listing.city }]
             : []),
         ]}
-        srcs={listing.images.map(imageSrc).filter(Boolean)}
+        photos={photosOf(listing.images)}
         title={listing.title}
         price={price}
       >

@@ -30,7 +30,8 @@ export default function PrivacyPage(): JSX.Element {
             as the last four digits and payment status.
           </li>
           <li>
-            Device and usage data (pages visited, errors) to keep the service working and secure.
+            Device and usage data (pages visited, errors) to keep the service working and secure. If
+            you allow notifications in the app, a device token so we can send them.
           </li>
         </ul>
       </section>

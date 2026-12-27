@@ -206,7 +206,7 @@ test("near a city from the search box, with distance in More filters, and no map
   page,
 }, info) => {
   test.skip(
-    info.project.name === "phone",
+    info.project.name.endsWith("phone"),
     "the phone uses the summary box and sheets, tested in cards-search",
   );
   await open(page, "/vehicles");

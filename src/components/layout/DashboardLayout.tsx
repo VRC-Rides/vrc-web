@@ -18,7 +18,7 @@ type NavItem = { href: string; label: string; exact?: boolean; badge?: number };
 
 const MEMBER_NAV: NavItem[] = [
   { href: ROUTES.DASHBOARD, label: "Overview", exact: true },
-  { href: ROUTES.RENTING, label: "Renting" },
+  { href: ROUTES.RENTING, label: "Trips" },
   { href: ROUTES.MY_CARS, label: "My cars" },
   { href: ROUTES.SELLING, label: "Selling" },
   { href: ROUTES.BUYING, label: "Buying" },

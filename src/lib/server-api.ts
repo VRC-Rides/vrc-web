@@ -15,16 +15,28 @@ const cachedGet = createServerGet({ fetch: (url, init) => fetch(url, init) });
  * carries the visitor's address so rate limits count visitors, not this server. Returns null when
  * the API cannot answer and there is no recent answer to show, so pages can show an empty state.
  */
-export async function serverGet<T>(path: string, revalidate = 60): Promise<T | null> {
+async function requestInit(): Promise<RequestInit> {
   const forwarded = VISITOR_KEY ? (await headers()).get("x-forwarded-for") : null;
   const address = visitorAddress(forwarded, PROXY_HOPS);
-  return cachedGet<T>(`${API_BASE_URL}${path}`, revalidate, {
+  return {
     cache: "no-store",
     headers: {
       ...STAGING_HEADERS,
       ...(address ? { "X-VRC-Visitor-IP": address, "X-VRC-Visitor-Key": VISITOR_KEY } : {}),
     },
-  });
+  };
+}
+
+export async function serverGet<T>(path: string, revalidate = 60): Promise<T | null> {
+  return cachedGet<T>(`${API_BASE_URL}${path}`, revalidate, await requestInit());
+}
+
+/** Same as serverGet, plus whether the API said "not found" (not just busy), for real 404 pages. */
+export async function serverGetResult<T>(
+  path: string,
+  revalidate = 60,
+): Promise<{ data: T | null; notFound: boolean }> {
+  return cachedGet.result<T>(`${API_BASE_URL}${path}`, revalidate, await requestInit());
 }
 
 export function toQuery(params: Record<string, string | string[] | undefined>): string {

@@ -64,6 +64,20 @@ async function tryRefreshAccessToken(): Promise<"ok" | "expired" | "busy"> {
   }
 }
 
+/** What people read when the browser could not reach the service at all. */
+export const OFFLINE_MESSAGE = "No connection. Check your internet and try again.";
+
+/** fetch, but a lost connection becomes a plain message instead of "Failed to fetch". */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    const offline: ApiError = { message: OFFLINE_MESSAGE, status: 0 };
+    throw offline;
+  }
+}
+
 /** Thrown when the session could not be renewed because the API was busy, not because it ended. */
 const BUSY_ERROR: ApiError = { message: "The service is busy. Try again.", status: 503 };
 
@@ -110,7 +124,7 @@ async function request<T>(
   const { method = "GET", body, headers, ...rest } = config;
   const url = `${API_BASE_URL}${path}`;
 
-  const response = await fetch(url, {
+  const response = await send(url, {
     method,
     credentials: "include",
     headers: {
@@ -174,7 +188,7 @@ export function apiPost<T, B = unknown>(
  * Throws the same normalized error as other calls.
  */
 export async function apiGetBlob(path: string): Promise<{ blob: Blob; filename: string | null }> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await send(`${API_BASE_URL}${path}`, {
     credentials: "include",
     headers: STAGING_HEADERS,
   });
@@ -207,7 +221,7 @@ export async function apiPostFormData<T>(
 ): Promise<ApiResponse<T>> {
   const { headers, ...rest } = config ?? {};
   const url = `${API_BASE_URL}${path}`;
-  const response = await fetch(url, {
+  const response = await send(url, {
     method: "POST",
     credentials: "include",
     headers: {

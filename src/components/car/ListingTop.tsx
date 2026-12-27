@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ListingPhotos } from "@/components/features/ListingPhotos";
+import type { Photo } from "@/lib/photos";
 import { safeBack } from "@/lib/search";
 
 /**
@@ -12,7 +13,7 @@ import { safeBack } from "@/lib/search";
 export function ListingTop({
   from,
   crumbs,
-  srcs,
+  photos,
   title,
   price,
   children,
@@ -20,7 +21,7 @@ export function ListingTop({
   from?: string;
   /** Shown when there are no results to go back to. */
   crumbs: { href: string; label: string }[];
-  srcs: string[];
+  photos: Photo[];
   title: string;
   price: string;
   children: ReactNode;
@@ -46,7 +47,7 @@ export function ListingTop({
       </nav>
       <div className="grid items-start gap-[max(1.1rem,2.4vw)] min-[56rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="-mx-gutter min-[56rem]:mx-0">
-          <ListingPhotos srcs={srcs} title={title} price={price} />
+          <ListingPhotos photos={photos} title={title} price={price} />
         </div>
         <div className="min-w-0 space-y-[calc(0.8*var(--u))]">{children}</div>
       </div>

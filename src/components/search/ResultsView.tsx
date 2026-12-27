@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { CarResults } from "@/components/features/CarResults";
 import { ListingCard } from "@/components/features/Cards";
+import { ListingResults } from "@/components/features/ListingResults";
+import { startingCount } from "@/lib/paging";
 import { SaveSearchButton } from "@/components/features/SaveSearchButton";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { FilterBar } from "@/components/search/FilterBar";
@@ -21,7 +23,7 @@ import {
   type Unit,
 } from "@/lib/search";
 import { serverGet, toQuery } from "@/lib/server-api";
-import type { SaleListing, Vehicle } from "@/lib/vrc";
+import { rows as pageRows, type Paged, type SaleListing, type Vehicle } from "@/lib/vrc";
 
 type Row = Vehicle | SaleListing;
 
@@ -48,18 +50,22 @@ export async function ResultsView({
   mode: Mode;
   searchParams: Record<string, string | string[] | undefined>;
 }): Promise<JSX.Element> {
-  const params = flatten(searchParams);
+  // `shown` only says how many cars a shared link opens with; it is not a search filter.
+  const { shown, ...params } = flatten(searchParams);
+  const first = startingCount(shown);
   const api = apiParams(params);
   const other: Mode = mode === "rent" ? "buy" : "rent";
   const [rows, summary, otherSummary] = await Promise.all([
-    serverGet<Row[]>(
-      `${mode === "rent" ? "/api/vehicles/" : "/api/sale-listings/"}${toQuery(api)}`,
+    serverGet<Paged<Row>>(
+      `${mode === "rent" ? "/api/vehicles/" : "/api/sale-listings/"}${toQuery({ ...api, limit: String(first) })}`,
       30,
     ),
     serverGet<SearchSummary<Row>>(`/api/search/${toQuery({ ...api, mode })}`, 30),
     serverGet<SearchSummary>(`/api/search/?mode=${other}`, 120),
   ]);
-  const cars = rows ?? [];
+  const cars = pageRows(rows);
+  const matches =
+    rows && !Array.isArray(rows) && typeof rows.count === "number" ? rows.count : cars.length;
   const failed = summary === null && rows === null;
   const place = summary?.place && !summary.place.unknown ? summary.place : null;
   const unit: Unit = summary?.unit ?? "mi";
@@ -74,7 +80,7 @@ export async function ResultsView({
   const what = mode === "rent" ? "to rent" : "for sale";
   const heading = failed
     ? "Search is unavailable right now"
-    : `${cars.length ? plural(cars.length) : "No cars"} ${what}${
+    : `${cars.length ? plural(matches) : "No cars"} ${what}${
         place
           ? place.kind === "state"
             ? ` in ${placeTitle(place)}`
@@ -106,6 +112,7 @@ export async function ResultsView({
             options={options}
             params={params}
             makeLabel={summary?.make_label}
+            qLabel={summary?.q_label}
           />
         </div>
         <div className="mt-[0.7em]">
@@ -118,7 +125,7 @@ export async function ResultsView({
               facets: summary?.facets,
               make_label: summary?.make_label,
               unit: summary?.unit ?? null,
-              total: summary?.total ?? cars.length,
+              total: summary?.total ?? matches,
               place: summary?.place ?? null,
             }}
           />
@@ -136,20 +143,25 @@ export async function ResultsView({
         {cars.length ? (
           <>
             {mode === "rent" ? (
-              <CarResults cars={cars as Vehicle[]} place={place} unit={unit} from={from} />
+              <CarResults
+                key={JSON.stringify(api)}
+                cars={cars as Vehicle[]}
+                total={matches}
+                query={api}
+                place={place}
+                unit={unit}
+                from={from}
+              />
             ) : (
-              <div className="grid-cards">
-                {(cars as SaleListing[]).map((listing, i) => (
-                  <ListingCard
-                    key={listing.id}
-                    listing={listing}
-                    eager={i < 3}
-                    place={place}
-                    unit={unit}
-                    from={from}
-                  />
-                ))}
-              </div>
+              <ListingResults
+                key={JSON.stringify(api)}
+                listings={cars as SaleListing[]}
+                total={matches}
+                query={api}
+                place={place}
+                unit={unit}
+                from={from}
+              />
             )}
             <div className="mt-fl-l">
               <SaveSearchButton kind={mode} params={params} />
@@ -225,9 +237,8 @@ function NoMatch({
   const help = summary?.help;
   const place = summary?.place ?? null;
   const currency = place?.country === "CA" ? "CAD" : "USD";
-  const thing = summary?.terms.length
-    ? summary.terms.join(" ")
-    : (params.make ? summary?.make_label || params.make : params.q) || "";
+  const thing =
+    summary?.q_label || (params.make ? summary?.make_label || params.make : params.q) || "";
   const what = mode === "rent" ? "to rent" : "for sale";
   const lines: JSX.Element[] = [];
 

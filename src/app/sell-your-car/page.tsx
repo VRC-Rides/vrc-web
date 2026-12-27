@@ -25,7 +25,10 @@ const PHOTO = {
 };
 
 export default async function SellYourCarPage(): Promise<JSX.Element> {
-  const data = await serverGet<Paged<SaleListing>>("/api/sale-listings/?status=active", 120);
+  const data = await serverGet<Paged<SaleListing>>(
+    "/api/sale-listings/?status=active&limit=6",
+    120,
+  );
   const all = rows(data);
   const listings = all.filter((l) => photoUrl(l.images)).slice(0, 3);
   const count =
@@ -33,7 +36,7 @@ export default async function SellYourCarPage(): Promise<JSX.Element> {
 
   return (
     <PublicLayout clearBadge={false}>
-      <PanelHero photo={PHOTO} ratio="2.3 / 1" phoneRatio="2.3 / 1" priority>
+      <PanelHero photo={PHOTO} ratio="2.5 / 1" phoneRatio="2.3 / 1" priority>
         <h1 className="t-hero">Find its next keeper.</h1>
         <p className="mt-[0.95em] max-w-[40ch] text-[length:calc(var(--step-0)*1.1)] text-balance">
           List your classic for free and deal directly with people who want it.

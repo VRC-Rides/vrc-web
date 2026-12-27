@@ -76,6 +76,8 @@ export interface SearchSummary<T = unknown> {
   makes: MakeCount[];
   cities: CityCount[];
   make_label?: string | null;
+  /** What was typed in the q field, with makes and models spelled properly. */
+  q_label?: string | null;
   facets?: Facets;
   help?: SearchHelp<T>;
 }
@@ -188,6 +190,7 @@ export function filterLabel(
   unit: Unit | null,
   currency: string,
   makeLabel?: string | null,
+  qLabel?: string | null,
 ): string | null {
   const money = (v: string): string =>
     `${currency === "CAD" ? "CA$" : "$"}${Number(v).toLocaleString("en-US")}`;
@@ -215,7 +218,7 @@ export function filterLabel(
     case "dates":
       return p.start_date && p.end_date ? "Dates" : null;
     case "q":
-      return p.q ? `“${p.q}”` : null;
+      return p.q ? `“${qLabel || p.q}”` : null;
     case "where":
       return p.where || p.near ? `${p.where || p.near}` : null;
     default:

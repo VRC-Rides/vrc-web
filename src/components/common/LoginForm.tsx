@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { OFFLINE_MESSAGE } from "@/lib/api";
 import { ROUTES } from "@/lib/constants";
 import { useAuth } from "@/providers/AuthProvider";
 import type { UserRole } from "@/types/user";
@@ -39,13 +40,25 @@ export function LoginForm({
       const redirectPath = safeNextPath ?? getRouteForRole(user.role);
       // A full page load: the router may hold a login redirect it prefetched while logged out.
       window.location.replace(redirectPath);
-    } catch {
-      setError("Invalid email or password. Please try again.");
+    } catch (err) {
+      const status = (err as { status?: number } | null)?.status;
+      setError(
+        status === 0
+          ? OFFLINE_MESSAGE
+          : status === 429
+            ? "Too many sign-in attempts. Wait a minute and try again."
+            : "Invalid email or password. Please try again.",
+      );
     }
   };
 
   return (
     <form className="space-y-fl-s" onSubmit={onSubmit}>
+      {searchParams.get("reason") === "expired" ? (
+        <p role="status" className="text-sm font-medium" data-testid="session-ended">
+          Your session ended. Sign in again to carry on where you were.
+        </p>
+      ) : null}
       <Input
         label="Email"
         type="email"

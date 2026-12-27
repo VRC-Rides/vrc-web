@@ -176,6 +176,7 @@ export function DateRangePicker({
   }, [open]);
 
   // Place the popover beside its field, fully inside the window and the page margins.
+  const adjusted = useRef(false);
   const place = useCallback((): void => {
     const panel = panelRef.current;
     const anchor = anchorRef.current;
@@ -191,20 +192,38 @@ export function DateRangePicker({
     );
     const left = Math.max(edge, Math.min(r.left, vw - edge - width));
     const natural = panel.scrollHeight;
+    // Never cover the header, the page heading or anything marked data-keep-clear (the price)
+    // that sits above the field in the same columns as the popup.
+    let floor = 8;
+    for (const el of document.querySelectorAll("header, h1, [data-keep-clear]")) {
+      const k = el.getBoundingClientRect();
+      if (k.bottom > 0 && k.bottom <= r.top + 1 && k.right > left && k.left < left + width) {
+        floor = Math.max(floor, k.bottom + gap);
+      }
+    }
     const below = vh - r.bottom - gap - 8;
-    const above = r.top - gap - 8;
+    const above = r.top - gap - floor;
+    if (natural > below && natural > above && !adjusted.current) {
+      // Not enough room either way: bring the field to the top of the window and open below it.
+      adjusted.current = true;
+      const dy = r.top - 16;
+      if (dy > 0 && window.scrollY + window.innerHeight < document.documentElement.scrollHeight) {
+        window.scrollBy(0, dy);
+        return;
+      }
+    }
     let top: number;
     let maxHeight: number | undefined;
     if (natural <= below) top = r.bottom + gap;
     else if (natural <= above) top = r.top - gap - natural;
     else if (below >= above) {
       top = r.bottom + gap;
-      maxHeight = Math.max(160, below);
+      maxHeight = Math.max(120, below);
     } else {
-      maxHeight = Math.max(160, above);
+      maxHeight = Math.max(120, above);
       top = r.top - gap - maxHeight;
     }
-    top = Math.max(8, Math.min(top, vh - 8 - Math.min(natural, maxHeight ?? natural)));
+    top = Math.max(floor, Math.min(top, vh - 8 - Math.min(natural, maxHeight ?? natural)));
     setPos((p) =>
       p && p.left === left && p.top === top && p.width === width && p.maxHeight === maxHeight
         ? p
@@ -213,6 +232,7 @@ export function DateRangePicker({
   }, [desktop]);
 
   useLayoutEffect(() => {
+    if (!open) adjusted.current = false;
     if (open) place();
   }, [open, place, view, phase, start, end]);
 
@@ -544,7 +564,9 @@ export function DateRangePicker({
           }
           className={cn(
             "group w-full text-left",
-            variant === "field" ? fieldBase : "flex h-full items-center gap-3 outline-none",
+            variant === "field"
+              ? fieldBase
+              : "flex h-full items-center gap-3 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--accent))] focus-visible:outline-solid",
           )}
         >
           {variant === "field" ? (
@@ -693,9 +715,9 @@ function Month({
                       onMouseEnter={() => onHover(d)}
                       onFocus={() => onFocusDay(d)}
                       className={cn(
-                        "tabular relative z-10 mx-auto flex aspect-square w-full items-center justify-center rounded-md text-base outline-none",
+                        "tabular relative z-10 mx-auto flex aspect-square w-full items-center justify-center rounded-md text-base outline-hidden",
                         compact ? "max-h-10 min-h-9 max-w-10" : "min-h-11 max-w-12 min-w-11",
-                        "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-[hsl(var(--accent))]",
+                        "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-[hsl(var(--accent))] focus-visible:outline-solid",
                         past && "text-textMuted/40 cursor-default",
                         isBooked && cn("text-textMuted cursor-not-allowed", HATCH),
                         unavailable && !isBooked && !past && "text-textMuted/50 cursor-not-allowed",

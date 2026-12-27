@@ -55,7 +55,7 @@ test("body, small, name, h2 and h1 grow at every width", async ({ page }, info) 
 test("typing fields stay at least 16px on phones so the browser does not zoom", async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== "phone", "phone only");
+  test.skip(!info.project.name.endsWith("phone"), "phone only");
   await page.goto("/login");
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 800 });

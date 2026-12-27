@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { CARD_SIZES, type Photo } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 
 /** Remembers which photos were already asked for, so the next one is fetched once, just before it is needed. */
@@ -75,39 +76,42 @@ const arrowClass =
  * the pointer or focus comes near the arrows. Clicking the photo opens the viewer.
  */
 export function PhotoCarousel({
-  srcs,
+  photos,
   title,
   eager = false,
   onOpen,
   overlay,
   className,
+  sizes = CARD_SIZES,
 }: {
-  srcs: string[];
+  photos: Photo[];
   title: string;
   eager?: boolean;
   onOpen: (index: number) => void;
   /** Shown in the top right corner, e.g. the save heart. */
   overlay?: ReactNode;
   className?: string;
+  /** The width the photo takes on screen, for the browser's choice of copy. */
+  sizes?: string;
 }): JSX.Element {
   const [index, setIndex] = useState(0);
-  const n = srcs.length;
+  const n = photos.length;
   const go = useCallback(
     (step: number) =>
       setIndex((i) => {
         const next = (i + step + n) % n;
-        prefetch(srcs[(next + step + n) % n]);
+        prefetch(photos[(next + step + n) % n]?.src);
         return next;
       }),
-    [n, srcs],
+    [n, photos],
   );
   const { takeSwipe, handlers } = useSwipe(
     () => go(-1),
     () => go(1),
   );
   const warm = (): void => {
-    prefetch(srcs[(index + 1) % n]);
-    prefetch(srcs[(index - 1 + n) % n]);
+    prefetch(photos[(index + 1) % n]?.src);
+    prefetch(photos[(index - 1 + n) % n]?.src);
   };
 
   return (
@@ -131,8 +135,10 @@ export function PhotoCarousel({
           {...handlers}
         >
           <img
-            key={srcs[index]}
-            src={srcs[index]}
+            key={photos[index].src}
+            src={photos[index].src}
+            srcSet={photos[index].srcSet}
+            sizes={photos[index].srcSet ? sizes : undefined}
             alt={`${title}, photo ${index + 1} of ${n}`}
             loading={eager && index === 0 ? "eager" : "lazy"}
             draggable={false}
@@ -187,14 +193,14 @@ export function PhotoCarousel({
  * page behind never moves, so the list is exactly where it was.
  */
 export function PhotoViewer({
-  srcs,
+  photos,
   start,
   title,
   price,
   href,
   onClose,
 }: {
-  srcs: string[];
+  photos: Photo[];
   start: number;
   title: string;
   price?: string;
@@ -203,7 +209,7 @@ export function PhotoViewer({
   onClose: () => void;
 }): JSX.Element | null {
   const [index, setIndex] = useState(start);
-  const n = srcs.length;
+  const n = photos.length;
   const go = useCallback((step: number) => setIndex((i) => (i + step + n) % n), [n]);
   const closeRef = useRef<HTMLButtonElement>(null);
   const thumbs = useRef<HTMLDivElement>(null);
@@ -273,8 +279,8 @@ export function PhotoViewer({
 
       <div className="relative min-h-0 flex-1" {...handlers}>
         <img
-          key={srcs[index]}
-          src={srcs[index]}
+          key={photos[index].large}
+          src={photos[index].large}
           alt={`${title}, photo ${index + 1} of ${n}`}
           className="h-full w-full object-contain select-none"
           draggable={false}
@@ -306,9 +312,9 @@ export function PhotoViewer({
           {index + 1} / {n}
         </span>
         <div ref={thumbs} className="no-scrollbar flex min-w-0 gap-[0.5em] overflow-x-auto">
-          {srcs.map((src, i) => (
+          {photos.map((photo, i) => (
             <button
-              key={src}
+              key={photo.src}
               type="button"
               data-index={i}
               aria-label={`Photo ${i + 1}`}
@@ -319,7 +325,7 @@ export function PhotoViewer({
                 i === index ? "border-white" : "border-transparent opacity-70 hover:opacity-100",
               )}
             >
-              <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <img src={photo.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

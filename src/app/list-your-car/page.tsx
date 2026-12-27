@@ -49,7 +49,7 @@ const FAQ = [
 export default function RentOutYourCarPage(): JSX.Element {
   return (
     <PublicLayout clearBadge={false}>
-      <PanelHero photo={PHOTO} ratio="2.05 / 1" phoneRatio="2.05 / 1" priority>
+      <PanelHero photo={PHOTO} ratio="2.5 / 1" phoneRatio="2.05 / 1" priority>
         <h1 className="t-hero">Rent out your classic.</h1>
         <p className="mt-[0.95em] max-w-[40ch] text-[length:calc(var(--step-0)*1.1)] text-balance">
           Rent it to license-checked drivers on the dates you choose, at the price you set.

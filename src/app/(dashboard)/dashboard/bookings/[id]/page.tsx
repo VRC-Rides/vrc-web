@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
@@ -14,12 +14,13 @@ import {
 } from "@/components/features/TripPanels";
 import { FormError, TextArea } from "@/components/common/Fields";
 import { Async, Notice, StatusBadge } from "@/components/common/States";
-import { Button } from "@/components/ui/Button";
+import { TripStages } from "@/components/features/TripStages";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
 import { localDate, money, POLICY_TEXT } from "@/lib/format";
-import { bookings, inbox, type Booking } from "@/lib/vrc";
+import { bookings, cars, inbox, type Booking } from "@/lib/vrc";
 
 function OwnerRequest({ booking, onDone }: { booking: Booking; onDone: () => void }): JSX.Element {
   const [reason, setReason] = useState("");
@@ -69,11 +70,194 @@ function OwnerRequest({ booking, onDone }: { booking: Booking; onDone: () => voi
   );
 }
 
+function firstName(full: string | undefined | null): string {
+  return (full ?? "").trim().split(/\s+/)[0] ?? "";
+}
+
+/** What happens next, in one sentence, with the one button that does it. */
+function nextStep(
+  b: Booking,
+  role: Booking["viewer_role"],
+  other: string,
+): { text: ReactNode; button?: { label: string; href: string } } | null {
+  const when = (iso: string | null | undefined): string => localDate(iso, b.timezone, true);
+  const checkOpens = new Date(b.start_at).getTime() - 24 * 3600 * 1000;
+  const checkOpen = Date.now() >= checkOpens;
+  if (role === "renter") {
+    switch (b.status) {
+      case "requested":
+        return {
+          text: `Waiting for ${other} to accept, by ${when(b.expires_at)}. You have not been charged.`,
+        };
+      case "awaiting_payment":
+      case "created":
+        return {
+          text: `Pay by ${when(b.expires_at)} to confirm the trip. Your dates are held until then.`,
+          button: b.can_pay
+            ? { label: "Go to checkout", href: `${ROUTES.BOOKING_PAYMENT}?bookingId=${b.id}` }
+            : undefined,
+        };
+      case "confirmed":
+        return {
+          text: checkOpen
+            ? `Pick up on ${when(b.start_at)}. Record the pickup check with the owner.`
+            : `Pickup is on ${when(b.start_at)}. The pickup check opens ${when(new Date(checkOpens).toISOString())}.`,
+          button: checkOpen ? { label: "Record pickup check", href: "#checks" } : undefined,
+        };
+      case "in_progress":
+        return {
+          text: `Return the car by ${when(b.end_at)}. Record the return check when you hand it back.`,
+          button: { label: "Record return check", href: "#checks" },
+        };
+      case "completed":
+        return {
+          text: "Trip finished. A short review helps the next renter and the owner.",
+          button: { label: "Write a review", href: "#review" },
+        };
+      default:
+        return null;
+    }
+  }
+  if (role === "owner") {
+    switch (b.status) {
+      case "requested":
+        return null; // the accept and decline box says it
+      case "awaiting_payment":
+      case "created":
+        return { text: `Waiting for ${other} to pay, by ${when(b.expires_at)}.` };
+      case "confirmed":
+        return {
+          text: checkOpen
+            ? `Hand over the car on ${when(b.start_at)}. Record the pickup check with the renter.`
+            : `${other} picks up on ${when(b.start_at)}. The pickup check opens 24 hours before.`,
+          button: checkOpen ? { label: "Record pickup check", href: "#checks" } : undefined,
+        };
+      case "in_progress":
+        return {
+          text: `${other} returns the car by ${when(b.end_at)}. Record the return check when it is back; that completes the trip.`,
+          button: { label: "Record return check", href: "#checks" },
+        };
+      case "completed":
+        return {
+          text: "Trip finished. You are paid 24 hours after the return. Report damage within 48 hours, and review the renter.",
+          button: { label: "Review the renter", href: "#review" },
+        };
+      default:
+        return null;
+    }
+  }
+  return null;
+}
+
+function RecentMessages({ booking, other }: { booking: Booking; other: string }): JSX.Element {
+  const router = useRouter();
+  const { data } = useLoad(async () => {
+    const list = await inbox.list();
+    const all = Array.isArray(list.data) ? list.data : list.data.results;
+    const conv = all.find((c) => c.booking === booking.id);
+    if (!conv) return { data: null };
+    const msgs = await inbox.messages(conv.id);
+    return { data: { id: conv.id, last: msgs.data.slice(-3), unread: conv.unread_count } };
+  }, [booking.id]);
+  const start = useAction();
+  return (
+    <Card className="space-y-2" data-testid="trip-messages">
+      <h2 className="t-card">Messages</h2>
+      {data?.last.length ? (
+        <>
+          <ul className="space-y-1.5">
+            {data.last.map((m) => (
+              <li key={m.id} className="text-sm">
+                <span className="font-semibold">{m.is_mine ? "You" : m.sender_name}</span>
+                <span className="text-textMuted">
+                  , {localDate(m.created_at, booking.timezone, true)}
+                </span>
+                <p className="break-words">{m.body}</p>
+              </li>
+            ))}
+          </ul>
+          <Link className="link" href={`${ROUTES.MESSAGES}/${data.id}`}>
+            Open the conversation{data.unread ? ` (${data.unread} unread)` : ""}
+          </Link>
+        </>
+      ) : (
+        <>
+          <p className="text-textMuted text-sm">No messages yet.</p>
+          {booking.viewer_role !== "admin" ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={start.busy}
+              onClick={() =>
+                start.run(async () => {
+                  const res = await inbox.start({ booking: booking.id });
+                  router.push(`${ROUTES.MESSAGES}/${res.data.id}`);
+                })
+              }
+            >
+              Message {other}
+            </Button>
+          ) : null}
+        </>
+      )}
+      <FormError message={start.error} />
+    </Card>
+  );
+}
+
+function OtherPerson({
+  booking,
+  other,
+  onMessage,
+  busy,
+}: {
+  booking: Booking;
+  other: string;
+  onMessage: () => void;
+  busy: boolean;
+}): JSX.Element {
+  const isOwner = booking.viewer_role === "owner";
+  return (
+    <Card className="space-y-2">
+      <h2 className="t-card">{isOwner ? "Renter" : "Owner"}</h2>
+      <p>{other}</p>
+      {booking.viewer_role !== "admin" ? (
+        <Button variant="secondary" size="sm" loading={busy} onClick={onMessage}>
+          Message {other}
+        </Button>
+      ) : null}
+      <h3 className="t-card mt-fl-s">{booking.pickup || !isOwner ? "Pickup" : "Times"}</h3>
+      {booking.pickup ? (
+        <>
+          <p>
+            {booking.pickup.address_line} {booking.pickup.postal_code}
+          </p>
+          {booking.pickup.pickup_instructions ? (
+            <p className="text-sm">{booking.pickup.pickup_instructions}</p>
+          ) : null}
+          {isOwner && booking.user_email ? (
+            <p className="text-sm">Renter email: {booking.user_email}</p>
+          ) : null}
+        </>
+      ) : isOwner ? null : (
+        <p className="text-textMuted text-sm">
+          The exact address appears here once the booking is confirmed. Area: {booking.city}.
+        </p>
+      )}
+      <p className="text-textMuted text-sm">Times are local to the car ({booking.timezone}).</p>
+    </Card>
+  );
+}
+
 export default function BookingPage(): JSX.Element {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { data: b, loading, error, reload } = useLoad(() => bookings.get(id), [id]);
   const { data: req, reload: reloadReq } = useLoad(() => bookings.requirements(id), [id]);
+  const { data: car } = useLoad(
+    () => (b ? cars.get(b.vehicle) : Promise.reject(new Error("wait"))),
+    [b?.vehicle],
+  );
   const message = useAction();
 
   async function openChat(booking: Booking): Promise<void> {
@@ -88,54 +272,53 @@ export default function BookingPage(): JSX.Element {
       {(b) => {
         const role = b.viewer_role;
         const isOwner = role === "owner";
+        const other = isOwner
+          ? firstName(b.renter_name) || "the renter"
+          : firstName(car?.owner?.name) || "the owner";
         const cancellable =
           ["requested", "awaiting_payment", "confirmed"].includes(b.status) ||
           (role === "admin" && b.status === "in_progress");
         const tripStarted = ["confirmed", "in_progress", "completed"].includes(b.status);
+        const step = nextStep(b, role, other);
+        const days = `${b.days} day${b.days === 1 ? "" : "s"}`;
         return (
           <div className="space-y-fl-m">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-textMuted text-sm">
-                  {isOwner ? `Booking of your car, renter ${b.renter_name}` : "Your trip"}
-                </p>
+            <div>
+              <p className="text-textMuted text-sm">
+                {isOwner ? `Booking of your car, renter ${other}` : "Your trip"}
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="t-h2">{b.vehicle_name}</h1>
-                <p className="text-textMuted">
-                  {localDate(b.start_at, b.timezone, true)} to{" "}
-                  {localDate(b.end_at, b.timezone, true)}
-                </p>
+                {isOwner && b.status === "requested" ? (
+                  <span className="text-warning text-sm font-semibold">Needs your answer</span>
+                ) : (
+                  <StatusBadge status={b.status} />
+                )}
               </div>
-              <div className="flex items-center gap-2">
-                <StatusBadge status={b.status} />
-                {role !== "admin" ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={message.busy}
-                    onClick={() => openChat(b)}
-                  >
-                    Message {isOwner ? "renter" : "owner"}
-                  </Button>
-                ) : null}
-              </div>
+              <p className="text-textMuted">
+                {localDate(b.start_at, b.timezone, true)} to {localDate(b.end_at, b.timezone, true)}
+                , {days}
+              </p>
             </div>
+            <TripStages booking={b} />
             <FormError message={message.error} />
 
             {b.status === "requested" && isOwner ? (
               <OwnerRequest booking={b} onDone={reload} />
             ) : null}
-            {b.status === "requested" && role === "renter" ? (
-              <Notice>
-                Waiting for the owner to accept (by {localDate(b.expires_at, b.timezone, true)}).
-                You haven&apos;t been charged.
-              </Notice>
-            ) : null}
-            {b.can_pay ? (
+            {step ? (
               <Notice tone="warning">
-                Pay by {localDate(b.expires_at, b.timezone, true)} to confirm.{" "}
-                <Link className="link" href={`${ROUTES.BOOKING_PAYMENT}?bookingId=${b.id}`}>
-                  Go to checkout
-                </Link>
+                <div
+                  className="flex flex-wrap items-center justify-between gap-3"
+                  data-testid="next-step"
+                >
+                  <p className="min-w-0 flex-1">{step.text}</p>
+                  {step.button ? (
+                    <Link href={step.button.href} className={buttonClass("primary", "sm")}>
+                      {step.button.label}
+                    </Link>
+                  ) : null}
+                </div>
               </Notice>
             ) : null}
             {b.status === "cancelled" ? (
@@ -145,6 +328,18 @@ export default function BookingPage(): JSX.Element {
                 {b.cancellation_reason}
               </Notice>
             ) : null}
+            {b.status === "declined" ? (
+              <Notice>
+                The owner declined this request. You were not charged. Pick other dates or another
+                car.
+              </Notice>
+            ) : null}
+            {b.status === "expired" ? (
+              <Notice>
+                This request ran out of time before it was {b.accepted_at ? "paid" : "answered"}.
+                You were not charged.
+              </Notice>
+            ) : null}
 
             <div className="gap-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(22*var(--u))),1fr))]">
               <Card className="space-y-fl-s">
@@ -152,17 +347,30 @@ export default function BookingPage(): JSX.Element {
                 <PriceLines
                   currency={b.currency}
                   lines={[
-                    {
-                      label: `Rental, ${b.days} day${b.days === 1 ? "" : "s"}`,
-                      amount: b.subtotal,
-                    },
+                    { label: `Rental, ${days}`, amount: b.subtotal },
                     ...(Number(b.addon_amount)
                       ? [{ label: "Add-on", amount: b.addon_amount }]
+                      : []),
+                    ...(Number(b.service_fee) && !isOwner
+                      ? [{ label: "Service fee", amount: b.service_fee }]
                       : []),
                     ...(Number(b.tax_amount)
                       ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
                       : []),
-                    { label: "Renter pays", amount: b.total_amount, strong: !isOwner },
+                    {
+                      label: role === "renter" ? "You pay" : "Renter pays",
+                      amount: b.total_amount,
+                      strong: !isOwner,
+                    },
+                    ...(Number(b.deposit_amount)
+                      ? [
+                          {
+                            label: "Deposit, held not charged",
+                            amount: b.deposit_amount,
+                            muted: true,
+                          },
+                        ]
+                      : []),
                     ...(isOwner || role === "admin"
                       ? [
                           {
@@ -179,6 +387,13 @@ export default function BookingPage(): JSX.Element {
                       : []),
                   ]}
                 />
+                {Number(b.deposit_amount) ? (
+                  <p className="text-textMuted text-sm">
+                    The deposit is held on{" "}
+                    {isOwner || role === "admin" ? "the renter&apos;s" : "your"} card about 24 hours
+                    before pickup and released after a clean return.
+                  </p>
+                ) : null}
                 {isOwner ? (
                   <p className="text-textMuted text-sm">
                     Paid out 24 hours after the trip is completed.
@@ -186,28 +401,15 @@ export default function BookingPage(): JSX.Element {
                 ) : null}
                 <p className="text-textMuted text-sm">{POLICY_TEXT[b.cancellation_policy]}</p>
               </Card>
-              <Card className="space-y-2">
-                <h2 className="t-card">Pickup</h2>
-                {b.pickup ? (
-                  <>
-                    <p>
-                      {b.pickup.address_line} {b.pickup.postal_code}
-                    </p>
-                    {b.pickup.pickup_instructions ? (
-                      <p className="text-sm">{b.pickup.pickup_instructions}</p>
-                    ) : null}
-                    {isOwner && b.user_email ? (
-                      <p className="text-sm">Renter email: {b.user_email}</p>
-                    ) : null}
-                  </>
-                ) : (
-                  <p className="text-textMuted text-sm">
-                    The exact address appears here once the booking is confirmed. Area: {b.city}.
-                  </p>
-                )}
-                <p className="text-textMuted text-sm">Times are local to the car ({b.timezone}).</p>
-              </Card>
+              <OtherPerson
+                booking={b}
+                other={other}
+                busy={message.busy}
+                onMessage={() => openChat(b)}
+              />
             </div>
+
+            {role !== "admin" ? <RecentMessages booking={b} other={other} /> : null}
 
             {role === "renter" &&
             req &&
@@ -230,11 +432,19 @@ export default function BookingPage(): JSX.Element {
                 )}
               </Card>
             ) : null}
-            {tripStarted && role !== "admin" ? <ChecksPanel booking={b} onDone={reload} /> : null}
+            {tripStarted && role !== "admin" ? (
+              <div id="checks" className="scroll-mt-24">
+                <ChecksPanel booking={b} onDone={reload} />
+              </div>
+            ) : null}
             {isOwner && ["in_progress", "completed"].includes(b.status) ? (
               <DamageClaimPanel booking={b} />
             ) : null}
-            {b.status === "completed" ? <ReviewPanel booking={b} /> : null}
+            {b.status === "completed" ? (
+              <div id="review" className="scroll-mt-24">
+                <ReviewPanel booking={b} />
+              </div>
+            ) : null}
             {cancellable ? <CancelPanel booking={b} onDone={reload} /> : null}
           </div>
         );

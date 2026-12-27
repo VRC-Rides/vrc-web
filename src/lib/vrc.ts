@@ -26,6 +26,11 @@ export interface VehicleImage {
   id: number;
   url?: string;
   image?: string;
+  /** Smaller copies the API makes (480, 960 and 1600 px wide); the original when none exist. */
+  thumb?: string;
+  medium?: string;
+  large?: string;
+  srcset?: string;
   position: number;
 }
 export interface OwnerSummary {
@@ -131,8 +136,47 @@ export interface BusyRange {
 }
 export type SearchParams = Record<string, string | undefined>;
 
+/* ---------- What needs me now, owner calendar ---------- */
+export interface TodoItem {
+  kind: string;
+  count: number;
+  label: string;
+  ids: number[];
+  web_path: string;
+  app_path: string;
+  due_at?: string;
+}
+export interface OwnerCalendarEntry {
+  vehicle_id: number;
+  kind: "booking" | "blocked";
+  start_date: string;
+  end_date: string;
+  status?: string;
+  booking_id?: number;
+  renter_first_name?: string;
+  block_id?: number;
+}
+export interface OwnerCalendar {
+  cars: { id: number; name: string; timezone: string }[];
+  entries: OwnerCalendarEntry[];
+}
+export const todo = {
+  mine: () => apiGet<{ items: TodoItem[] }>("/api/me/todo/"),
+};
+
+export interface MapPin {
+  id: number;
+  name: string;
+  daily_rate: string | null;
+  currency: string;
+  approx_latitude: string | null;
+  approx_longitude: string | null;
+}
+
 export const cars = {
   search: (p: SearchParams) => apiGet<Paged<Vehicle>>(`/api/vehicles/${qs(p)}`),
+  /** Every car matching a search as light map pins (no photos), however many pages the list has. */
+  pins: (p: SearchParams) => apiGet<MapPin[]>(`/api/vehicles/pins/${qs(p)}`),
   get: (id: number | string) => apiGet<Vehicle | OwnerVehicle>(`/api/vehicles/${id}/`),
   mine: () => apiGet<OwnerVehicle[]>("/api/vehicles/mine/"),
   create: (body: Partial<OwnerVehicle>) => apiPost<OwnerVehicle>("/api/vehicles/", body),
@@ -147,6 +191,10 @@ export const cars = {
   removeImage: (id: number, imageId: number) =>
     apiPost(`/api/vehicles/${id}/images/${imageId}/remove/`),
   calendar: (id: number | string) => apiGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`),
+  ownerCalendar: (start: string, end: string) =>
+    apiGet<OwnerCalendar>(`/api/vehicles/owner_calendar/${qs({ start, end })}`),
+  reorderImages: (id: number, order: number[]) =>
+    apiPost<VehicleImage[]>(`/api/vehicles/${id}/images/reorder/`, { order }),
   blockedDates: (id: number) =>
     apiGet<{ id: number; start_date: string; end_date: string; reason: string }[]>(
       `/api/vehicles/${id}/blocked_dates/`,
@@ -167,7 +215,7 @@ export const cars = {
     package?: string;
   }) => apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
   regions: () =>
-    apiGet<Record<Country, { code: string; name: string; timezone: string }[]>>(
+    apiGet<{ regions: Record<Country, { code: string; name: string; timezone: string }[]> }>(
       "/api/meta/regions/",
     ),
 };
@@ -209,6 +257,11 @@ export interface Booking {
   cancellation_policy: CancellationPolicy;
   instant_book: boolean;
   expires_at: string | null;
+  accepted_at?: string | null;
+  confirmed_at?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  cancelled_at?: string | null;
   cancelled_by: string;
   cancellation_reason: string;
   refund_amount: string;
@@ -445,7 +498,15 @@ export interface SaleListing {
   service_history: string;
   status: ListingStatus;
   published_at: string | null;
-  images: { id: number; url: string; position: number }[];
+  images: {
+    id: number;
+    url: string;
+    thumb?: string;
+    medium?: string;
+    large?: string;
+    srcset?: string;
+    position: number;
+  }[];
   vehicle: number | null;
   seller: {
     first_name: string;
@@ -501,6 +562,11 @@ export const market = {
   },
   removeImage: (id: number, imageId: number) =>
     apiPost(`/api/sale-listings/${id}/images/${imageId}/remove/`),
+  reorderImages: (id: number, order: number[]) =>
+    apiPost<{ id: number; url: string; position: number }[]>(
+      `/api/sale-listings/${id}/images/reorder/`,
+      { order },
+    ),
   documents: (id: number) =>
     apiGet<{ id: number; kind: string; label: string; created_at: string }[]>(
       `/api/sale-listings/${id}/documents/`,
@@ -537,6 +603,8 @@ export const saved = {
   removeFavorite: (id: number) => apiDelete(`/api/favorites/${id}/`),
   searches: () => apiGet<Paged<SavedSearch>>("/api/saved-searches/"),
   addSearch: (body: Omit<SavedSearch, "id">) => apiPost<SavedSearch>("/api/saved-searches/", body),
+  setSearchAlerts: (id: number, alerts_enabled: boolean) =>
+    apiPatch<SavedSearch>(`/api/saved-searches/${id}/`, { alerts_enabled }),
   removeSearch: (id: number) => apiDelete(`/api/saved-searches/${id}/`),
 };
 

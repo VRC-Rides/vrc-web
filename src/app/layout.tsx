@@ -36,7 +36,9 @@ export const metadata: Metadata = {
     title: "VRC Rides - Vintage-Retro-Classic",
     description: "Rent, buy and sell collector cars from verified owners in the US and Canada.",
     type: "website",
+    images: [{ url: "/images/photos/share-home.jpg", width: 1200, height: 630 }],
   },
+  twitter: { card: "summary_large_image", images: ["/images/photos/share-home.jpg"] },
   robots: IS_PRODUCTION
     ? { index: true, follow: true }
     : { index: false, follow: false, nocache: true }, // emits noindex,nofollow

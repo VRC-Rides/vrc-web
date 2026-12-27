@@ -3,21 +3,48 @@
 import Link from "next/link";
 
 import { OfferItem } from "@/components/features/OfferItem";
+import { TodoList, useTodo } from "@/components/features/TodoList";
 import { Async, Empty, PageTitle } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
-import { market, rows, saved } from "@/lib/vrc";
+import { cars, market, rows, saved, type Favorite } from "@/lib/vrc";
+
+/** The car's name, looked up from its id; the number until it loads. */
+function SavedName({ f }: { f: Favorite }): JSX.Element {
+  const { data } = useLoad(
+    async (): Promise<{
+      data: { year: number; make: string; model: string };
+    }> => (f.vehicle ? cars.get(f.vehicle) : market.get(f.sale_listing as number)),
+  );
+  const href = f.vehicle ? `/vehicles/${f.vehicle}` : `/buy/${f.sale_listing}`;
+  const name = data
+    ? `${data.year} ${data.make} ${data.model}`
+    : f.vehicle
+      ? `Rental car #${f.vehicle}`
+      : `Car for sale #${f.sale_listing}`;
+  return (
+    <Link className="link" href={href}>
+      {name}
+      <span className="text-textMuted no-underline">{f.vehicle ? ", to rent" : ", for sale"}</span>
+    </Link>
+  );
+}
 
 export default function BuyingPage(): JSX.Element {
+  const { items } = useTodo();
   const offers = useLoad(() => market.myOffers("buyer"));
   const favs = useLoad(() => saved.favorites());
   const searches = useLoad(() => saved.searches());
 
   return (
     <div className="space-y-fl-l">
-      <PageTitle title="Buying" subtitle="Your offers, saved cars and saved searches." />
+      <PageTitle
+        title="Buying"
+        subtitle="Your offers, the cars you saved, and searches that email you."
+      />
+      <TodoList items={items} kinds={["counter_to_answer", "unread_messages"]} />
       <section className="space-y-fl-s">
         <h2 className="t-h3">My offers</h2>
         <Async
@@ -53,12 +80,7 @@ export default function BuyingPage(): JSX.Element {
                     key={f.id}
                     className="border-border flex min-h-12 items-center justify-between gap-3 border-b"
                   >
-                    <Link
-                      className="link"
-                      href={f.vehicle ? `/vehicles/${f.vehicle}` : `/buy/${f.sale_listing}`}
-                    >
-                      {f.vehicle ? `Rental car #${f.vehicle}` : `Car for sale #${f.sale_listing}`}
-                    </Link>
+                    <SavedName f={f} />
                     <Button
                       size="sm"
                       variant="ghost"
@@ -101,9 +123,19 @@ export default function BuyingPage(): JSX.Element {
                       {s.kind === "rent" ? "Rent" : "Buy"}: {s.name}
                     </Link>
                     <span className="flex items-center gap-2">
-                      {s.alerts_enabled ? (
-                        <span className="text-textMuted">Email alerts on</span>
-                      ) : null}
+                      <span className="text-textMuted" data-testid="alerts-state">
+                        {s.alerts_enabled ? "Email alerts on" : "Email alerts off"}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          await saved.setSearchAlerts(s.id, !s.alerts_enabled);
+                          await searches.reload();
+                        }}
+                      >
+                        {s.alerts_enabled ? "Turn alerts off" : "Turn alerts on"}
+                      </Button>
                       <Button
                         size="sm"
                         variant="ghost"

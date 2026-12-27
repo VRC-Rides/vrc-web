@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { isoDay, login, mockStripe, open, pickDates } from "./fixtures";
+import { API_URL, isoDay, login, mockStripe, open, pickDates } from "./fixtures";
 
 // Journeys run once (desktop); screens.spec.ts covers both sizes.
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 800, "journeys run on desktop only");
@@ -18,7 +18,17 @@ test("rent a 1977 car: dates, price breakdown, book, pay with (fake) Stripe, con
   await expect(page.getByRole("heading", { name: /1977 Chevrolet Corvette/ })).toBeVisible();
   await page.waitForLoadState("networkidle");
 
-  const start = isoDay(21 + Math.floor(Math.random() * 200));
+  // A random start, moved on past any days this car already has taken (earlier runs book it too).
+  const carId = page.url().match(/\/vehicles\/(\d+)/)![1];
+  const taken = (await (await fetch(`${API_URL}/api/vehicles/${carId}/calendar/`)).json()) as {
+    start_date: string;
+    end_date: string;
+  }[];
+  let offset = 21 + Math.floor(Math.random() * 200);
+  const clashes = (o: number) =>
+    taken.some((t) => isoDay(o) <= t.end_date && isoDay(o + 2) >= t.start_date);
+  while (clashes(offset)) offset += 1;
+  const start = isoDay(offset);
   const end = new Date(`${start}T12:00:00Z`);
   end.setUTCDate(end.getUTCDate() + 2);
   // Retry until the quote shows: a click that lands before hydration finishes is lost.

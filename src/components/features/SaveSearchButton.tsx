@@ -34,6 +34,7 @@ export function SaveSearchButton({
   const { user } = useAuth();
   const [state, setState] = useState<"idle" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   if (!user) {
     return (
       <Link
@@ -45,6 +46,8 @@ export function SaveSearchButton({
     );
   }
   async function save(): Promise<void> {
+    if (busy) return;
+    setBusy(true);
     const clean: Record<string, string> = {};
     KEYS.forEach((k) => {
       if (params[k]) clean[k] = params[k] as string;
@@ -58,13 +61,15 @@ export function SaveSearchButton({
     } catch (err) {
       setState("error");
       setMessage(errorMessage(err));
+    } finally {
+      setBusy(false);
     }
   }
   if (state === "saved")
     return <p className="text-success text-sm">Saved. We&apos;ll email you when new cars match.</p>;
   return (
     <div className="flex items-center gap-3">
-      <Button variant="secondary" size="sm" onClick={save}>
+      <Button variant="secondary" size="sm" loading={busy} onClick={save}>
         Save search &amp; get alerts
       </Button>
       {state === "error" ? <span className="text-danger text-sm">{message}</span> : null}

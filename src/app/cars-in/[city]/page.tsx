@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { CarCard } from "@/components/features/Cards";
+import { CityCars } from "@/components/features/CityCars";
+import { startingCount } from "@/lib/paging";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -11,6 +12,7 @@ import { rows, type Paged, type Vehicle } from "@/lib/vrc";
 
 interface CityPageProps {
   params: Promise<{ city: string }>;
+  searchParams: Promise<{ shown?: string }>;
 }
 
 function cityFromSlug(slug: string): string {
@@ -30,14 +32,22 @@ export async function generateMetadata({ params }: CityPageProps): Promise<Metad
 // Rendered per visit: the API call carries the visitor's address, and answers are cached briefly in memory.
 export const dynamic = "force-dynamic";
 
-export default async function CityPage({ params }: CityPageProps): Promise<JSX.Element> {
+export default async function CityPage({
+  params,
+  searchParams,
+}: CityPageProps): Promise<JSX.Element> {
   const { city } = await params;
+  const { shown } = await searchParams;
   const cityDisplay = cityFromSlug(city);
   const data = await serverGet<Paged<Vehicle>>(
-    `/api/vehicles/?city=${encodeURIComponent(cityDisplay)}`,
+    `/api/vehicles/?city=${encodeURIComponent(cityDisplay)}&limit=${startingCount(shown)}`,
     300,
   );
   const activeVehicles = rows(data);
+  const matches =
+    data && !Array.isArray(data) && typeof data.count === "number"
+      ? data.count
+      : activeVehicles.length;
   const otherCities = CURATED_CITIES.filter((slug) => slug !== city).slice(0, 8);
 
   return (
@@ -54,15 +64,11 @@ export default async function CityPage({ params }: CityPageProps): Promise<JSX.E
         <section className="space-y-fl-m" aria-labelledby="city-cars">
           <h2 id="city-cars" className="t-h2">
             {activeVehicles.length > 0
-              ? `${activeVehicles.length} ${activeVehicles.length === 1 ? "car" : "cars"} available`
+              ? `${matches} ${matches === 1 ? "car" : "cars"} available`
               : "Available cars"}
           </h2>
           {activeVehicles.length > 0 ? (
-            <div className="grid-cards">
-              {activeVehicles.map((vehicle) => (
-                <CarCard key={vehicle.id} car={vehicle} />
-              ))}
-            </div>
+            <CityCars cars={activeVehicles} total={matches} city={cityDisplay} />
           ) : (
             <EmptyState
               message={`No cars are listed in ${cityDisplay} yet. Try another city or search everywhere.`}

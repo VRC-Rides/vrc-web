@@ -22,6 +22,21 @@ invalid-link paths are tested. Demo users are verified; new sign-ups are not. Fo
 rate limited (5 per hour), so keep those calls few. `PW_ARGS="--project=desktop e2e/account.spec.ts"`
 narrows a Docker run.
 
+## Full journeys and breaking it
+
+`journeys-full.spec.ts` runs each journey start to finish at computer and phone size: instant booking,
+request/accept/pay, decline, cancel by each side (refund shown = policy = email), check-in and return with
+photos, reviews, damage claim and admin decision, sale offer/counter/accept/sold, question to a seller,
+saved search alerts, password reset, delete account. `breaking.spec.ts` tries to break them: double clicks,
+back and refresh while paying, an ended login, a lost connection, two people booking the same days,
+last-minute dates, a Canadian car over the March clock change, 60-character names, no photos, 20 photos.
+PAYMENT IS SIMULATED in all of them (fake Stripe on the API, stand-in Stripe.js in the browser).
+
+The e2e API (`e2e_server`, dev only) adds routes under `/__e2e__/` (see `vrc-backend/vrcrides/e2e_urls.py`):
+`outbox` (emails the API "sent"), `make-car`, `make-listing`, `verify-user`, `shift-booking` (move a pickup
+so the check-in window opens) and `run-jobs`. Each test makes its own car or listing, so none shares dates
+with another. Sign-in is limited to 10 a minute, so `loginPatient` waits and retries.
+
 ## Playwright in CI (one-time setup)
 
 The `e2e` job in `.github/workflows/ci.yml` checks out `VRC-Rides/vrc-backend` over SSH and runs these

@@ -38,8 +38,8 @@ function seeAll(n: number): string {
  */
 export async function HomeView(): Promise<JSX.Element> {
   const [carData, saleData, rentOptions, buyOptions] = await Promise.all([
-    serverGet<Paged<Vehicle>>("/api/vehicles/?sort=newest", 120),
-    serverGet<Paged<SaleListing>>("/api/sale-listings/?status=active", 120),
+    serverGet<Paged<Vehicle>>("/api/vehicles/?sort=newest&limit=6", 120),
+    serverGet<Paged<SaleListing>>("/api/sale-listings/?status=active&limit=6", 120),
     serverGet<SearchSummary>("/api/search/?mode=rent", 120),
     serverGet<SearchSummary>("/api/search/?mode=buy", 120),
   ]);
@@ -78,7 +78,7 @@ export async function HomeView(): Promise<JSX.Element> {
 
       <SearchPanel initialMode="rent" options={options} className="home-search px-gutter" />
 
-      <section className="px-gutter pt-[calc(1.3*var(--u))] pb-[max(2.5rem,3.6vw)]">
+      <section className="px-gutter pt-[calc(1.3*var(--u))] pb-[max(2.5rem,3.6vw)] min-[56rem]:pt-[calc(0.1*var(--u))]">
         <SectionHead
           title="Cars to rent"
           link={cars.length ? { href: ROUTES.VEHICLES, label: seeAll(carCount) } : undefined}

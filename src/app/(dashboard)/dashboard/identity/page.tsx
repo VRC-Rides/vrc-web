@@ -180,8 +180,29 @@ function LicenceCard(): JSX.Element {
   );
 }
 
+function whatNext(
+  license: DriverLicence | null | undefined,
+  owner: OwnerVerification | null | undefined,
+): string[] {
+  const lines: string[] = [];
+  if (!license) lines.push("To pay for a self-drive car, add your driver's license.");
+  else if (license.status === "pending")
+    lines.push("Your driver's license is being checked. We will email you.");
+  else if (license.status === "rejected")
+    lines.push("Your driver's license was not approved. Send it again below.");
+  if (!owner) lines.push("To rent out or sell a car, send your ID and proof of ownership.");
+  else if (owner.status === "pending")
+    lines.push("Your ID and proof of ownership are being checked. We will email you.");
+  else if (owner.status === "rejected")
+    lines.push("Your ID and proof of ownership were not approved. Send them again below.");
+  return lines;
+}
+
 function IdentityContent(): JSX.Element {
   const next = useSearchParams().get("next");
+  const license = useOptional<DriverLicence | null>(() => identity.myLicence());
+  const owner = useOptional<OwnerVerification | null>(() => identity.myVerification());
+  const lines = license.loading || owner.loading ? [] : whatNext(license.data, owner.data);
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
   return (
     <div className="space-y-fl-m max-w-3xl">
@@ -193,6 +214,17 @@ function IdentityContent(): JSX.Element {
         <Link className="link text-sm" href={safeNext}>
           ← Back to checkout
         </Link>
+      ) : null}
+      {lines.length ? (
+        <Notice tone="warning">
+          <div data-testid="identity-next" className="space-y-1">
+            {lines.map((l) => (
+              <p key={l}>{l}</p>
+            ))}
+          </div>
+        </Notice>
+      ) : !license.loading && !owner.loading ? (
+        <Notice tone="success">Nothing needed. Your documents are approved.</Notice>
       ) : null}
       <LicenceCard />
       <OwnerVerificationCard />
