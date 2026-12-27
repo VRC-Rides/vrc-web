@@ -27,9 +27,10 @@ export default function HelpPage(): JSX.Element {
             approved, valid through the return date, and you must meet the car&apos;s minimum age.
           </li>
           <li>
-            Insurance is required for each booking. If the owner has a verified policy, you&apos;re
-            covered by it for the trip dates; otherwise upload proof of your own insurance at
-            checkout.
+            Every booking needs insurance on record: the owner&apos;s policy, once an admin has
+            checked the document, or proof of your own insurance at checkout. A policy may not cover
+            rentals, so check with the insurer before you drive. VRC Rides does not provide
+            insurance.
           </li>
           <li>
             Some cars have a refundable deposit, held on your card about 24 hours before pickup and
@@ -66,7 +67,9 @@ export default function HelpPage(): JSX.Element {
             up, it has a price and at least one photo.
           </li>
           <li>
-            Add your insurance policy on the car&apos;s page so renters don&apos;t need their own.
+            Add your insurance policy on the car&apos;s page so renters don&apos;t need to upload
+            their own. Check with your insurer that it covers renting the car out: many policies do
+            not.
           </li>
           <li>
             VRC Rides keeps 15% of the rental price. Your payout is sent 24 hours after the trip is

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { ROUTES } from "@/lib/constants";
+import { savedRentParams } from "@/lib/search";
 import { errorMessage, saved } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
 
@@ -52,9 +53,18 @@ export function SaveSearchButton({
     KEYS.forEach((k) => {
       if (params[k]) clean[k] = params[k] as string;
     });
+    if (kind === "rent") {
+      // Rent keeps the place + distance and the trip dates; the place filter replaces a bare city.
+      const extra = savedRentParams(params);
+      if (extra.near) delete clean.city;
+      Object.entries(extra).forEach(([k, v]) => {
+        if (v) clean[k] = v;
+      });
+    }
     const name =
-      [clean.era, clean.make, clean.city ?? clean.q, clean.state].filter(Boolean).join(" ") ||
-      "All cars";
+      [clean.era, clean.make, clean.near ?? clean.city ?? clean.q, clean.state]
+        .filter(Boolean)
+        .join(" ") || "All cars";
     try {
       await saved.addSearch({ kind, name, params: clean, alerts_enabled: true });
       setState("saved");

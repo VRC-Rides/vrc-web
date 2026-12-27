@@ -30,7 +30,7 @@ const FAQ = [
   ],
   [
     "Do I need special insurance?",
-    "A booking needs valid insurance. Add your own policy on your car's page, or renters upload proof of their own cover before the trip.",
+    "A booking needs insurance on record. Add your policy on your car's page, or renters upload proof of their own. Check with your insurer that it covers renting out your car: many policies may not cover rentals. VRC Rides does not provide insurance.",
   ],
   [
     "When do I get paid?",

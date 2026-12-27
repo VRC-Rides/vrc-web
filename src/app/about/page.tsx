@@ -28,7 +28,7 @@ const CHECKS = [
   ],
   [
     "Insurance",
-    "Every booking needs insurance: the owner's verified policy for the trip dates, or proof of the renter's own insurance at checkout.",
+    "Every booking needs insurance on record: the owner's policy, or proof of the renter's own at checkout. A policy may not cover rentals, so check with the insurer. VRC Rides does not provide insurance.",
   ],
   [
     "Payments",

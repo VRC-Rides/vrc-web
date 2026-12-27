@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
 import { carName } from "@/lib/format";
+import { savedExtras, savedSearchHref } from "@/lib/search";
 import { cars, market, rows, saved, type Favorite } from "@/lib/vrc";
 
 /** The car's name, looked up from its id; the number until it loads. */
@@ -119,12 +120,16 @@ export default function BuyingPage(): JSX.Element {
               <div className="space-y-2">
                 {rows(d).map((s) => (
                   <Card key={s.id} className="flex items-center justify-between p-3 text-sm">
-                    <Link
-                      className="link"
-                      href={`${s.kind === "rent" ? "/vehicles" : "/buy"}?${new URLSearchParams(s.params)}`}
-                    >
-                      {s.kind === "rent" ? "Rent" : "Buy"}: {s.name}
-                    </Link>
+                    <span>
+                      <Link className="link" href={savedSearchHref(s.kind, s.params)}>
+                        {s.kind === "rent" ? "Rent" : "Buy"}: {s.name}
+                      </Link>
+                      {savedExtras(s.params, s.dates_passed).map((line) => (
+                        <span key={line} className="text-textMuted block" data-testid="saved-extra">
+                          {line}
+                        </span>
+                      ))}
+                    </span>
                     <span className="flex items-center gap-2">
                       <span className="text-textMuted" data-testid="alerts-state">
                         {s.alerts_enabled ? "Email alerts on" : "Email alerts off"}
