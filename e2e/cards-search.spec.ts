@@ -217,10 +217,13 @@ test("phone: with dates from the search, the price bar offers the total, not Cho
   const car = await makeCarFor(request, { instant: true });
   const start = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10);
   const end = new Date(Date.now() + 43 * 864e5).toISOString().slice(0, 10);
-  await page.goto(`/vehicles/${car.id}`);
+  // Scroll only once the page has loaded: 60% of a half-loaded page can land on the booking box.
+  await page.goto(`/vehicles/${car.id}`, { waitUntil: "networkidle" });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
   await expect(page.getByTestId("jump-bar").getByRole("button")).toHaveText("Choose dates");
-  await page.goto(`/vehicles/${car.id}?start_date=${start}&end_date=${end}`);
+  await page.goto(`/vehicles/${car.id}?start_date=${start}&end_date=${end}`, {
+    waitUntil: "networkidle",
+  });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
   await expect(page.getByTestId("jump-bar").getByRole("button")).toHaveText("See the total");
 });
