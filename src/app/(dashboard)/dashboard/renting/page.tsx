@@ -9,7 +9,7 @@ import { Async, Empty, Loading, PageTitle } from "@/components/common/States";
 import { Tabs } from "@/components/ui/Tabs";
 import { useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
-import { bookings, rows, type Booking, type Paged } from "@/lib/vrc";
+import { bookings, cars, rows, type Booking, type Paged } from "@/lib/vrc";
 
 const TRIP_KINDS = [
   "booking_request",
@@ -26,7 +26,10 @@ const TRIP_KINDS = [
 function Trips(): JSX.Element {
   const router = useRouter();
   const params = useSearchParams();
-  const side = params.get("as") === "owner" ? "owner" : "renter";
+  // The "Bookings of my cars" list is only for people who have cars.
+  const myCars = useLoad(() => cars.mine());
+  const hasCars = (myCars.data?.length ?? 0) > 0;
+  const side = params.get("as") === "owner" && hasCars ? "owner" : "renter";
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
   const { items } = useTodo();
   const { data, loading, error, reload } = useLoad(
@@ -41,20 +44,26 @@ function Trips(): JSX.Element {
     <div className="space-y-fl-m">
       <PageTitle
         title="Trips"
-        subtitle="Cars you have booked, bookings of your cars, and what to do next."
+        subtitle={
+          hasCars
+            ? "Cars you have booked, bookings of your cars, and what to do next."
+            : "Cars you have booked, and what to do next."
+        }
       />
       <TodoList items={items} kinds={TRIP_KINDS} />
-      <Tabs
-        label="Whose trips"
-        value={side}
-        onChange={(v) =>
-          router.replace(v === "owner" ? `${ROUTES.RENTING}?as=owner` : ROUTES.RENTING)
-        }
-        options={[
-          { value: "renter", label: "My trips" },
-          { value: "owner", label: "Bookings of my cars" },
-        ]}
-      />
+      {hasCars ? (
+        <Tabs
+          label="Whose trips"
+          value={side}
+          onChange={(v) =>
+            router.replace(v === "owner" ? `${ROUTES.RENTING}?as=owner` : ROUTES.RENTING)
+          }
+          options={[
+            { value: "renter", label: "My trips" },
+            { value: "owner", label: "Bookings of my cars" },
+          ]}
+        />
+      ) : null}
       <div>
         <Tabs
           className="mb-fl-m"

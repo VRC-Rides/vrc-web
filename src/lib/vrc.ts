@@ -271,7 +271,7 @@ export interface Booking {
   refund_amount: string;
   renter_message: string;
   viewer_role: "renter" | "owner" | "admin" | null;
-  pickup: { address_line?: string; postal_code?: string; pickup_instructions?: string } | null;
+  pickup: { address_line?: string; postal_code?: string; instructions?: string } | null;
   can_pay: boolean;
 }
 export interface CancelPreview {
@@ -468,6 +468,7 @@ export interface InsurancePolicy {
   policy_number: string;
   provider_name: string;
   coverage_amount: string;
+  currency?: string;
   active_from: string;
   active_to: string;
   status: "pending" | "verified" | "rejected";

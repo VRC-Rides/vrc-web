@@ -9,6 +9,7 @@ import { PriceLines } from "@/components/features/PriceLines";
 import {
   CancelPanel,
   ChecksPanel,
+  checkInOpensAt,
   DamageClaimPanel,
   ReviewPanel,
 } from "@/components/features/TripPanels";
@@ -81,7 +82,7 @@ function nextStep(
   other: string,
 ): { text: ReactNode; button?: { label: string; href: string } } | null {
   const when = (iso: string | null | undefined): string => localDate(iso, b.timezone, true);
-  const checkOpens = new Date(b.start_at).getTime() - 24 * 3600 * 1000;
+  const checkOpens = checkInOpensAt(b);
   const checkOpen = Date.now() >= checkOpens;
   if (role === "renter") {
     switch (b.status) {
@@ -214,11 +215,21 @@ function OtherPerson({ booking, other }: { booking: Booking; other: string }): J
       <h3 className="t-card mt-fl-s">{booking.pickup || !isOwner ? "Pickup" : "Times"}</h3>
       {booking.pickup ? (
         <>
-          <p>
-            {booking.pickup.address_line} {booking.pickup.postal_code}
-          </p>
-          {booking.pickup.pickup_instructions ? (
-            <p className="text-sm">{booking.pickup.pickup_instructions}</p>
+          {booking.pickup.address_line ? (
+            <p>
+              {booking.pickup.address_line} {booking.pickup.postal_code}
+            </p>
+          ) : (
+            <p className="text-textMuted text-sm">
+              {isOwner
+                ? "You have not added a pickup address to this car. Add it on the car's page."
+                : booking.viewer_role === "admin"
+                  ? "This car has no pickup address."
+                  : "The owner has not added the pickup address yet. Message them."}
+            </p>
+          )}
+          {booking.pickup.instructions ? (
+            <p className="text-sm">{booking.pickup.instructions}</p>
           ) : null}
           {isOwner && booking.user_email ? (
             <p className="text-sm">Renter email: {booking.user_email}</p>
@@ -364,9 +375,8 @@ export default function BookingPage(): JSX.Element {
                 />
                 {Number(b.deposit_amount) ? (
                   <p className="text-textMuted text-sm">
-                    The deposit is held on{" "}
-                    {isOwner || role === "admin" ? "the renter&apos;s" : "your"} card about 24 hours
-                    before pickup and released after a clean return.
+                    The deposit is held on {isOwner || role === "admin" ? "the renter's" : "your"}{" "}
+                    card about 24 hours before pickup and released after a clean return.
                   </p>
                 ) : null}
                 {isOwner ? (

@@ -19,7 +19,7 @@ export function ListingForm({
   draft: ListingDraft;
   set: (p: ListingDraft) => void;
 }): JSX.Element {
-  const currency = draft.country === "CA" ? "CAD" : "USD";
+  const currency = draft.country === "CA" ? "CA$" : "US$";
   // Older listings hold "Automatic" with a capital; the choices are lower case.
   const transmission = (draft.transmission ?? "").trim().toLowerCase();
   const knownTransmission = ["", "manual", "automatic"].includes(transmission);

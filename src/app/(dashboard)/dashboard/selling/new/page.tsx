@@ -11,15 +11,20 @@ import { Card } from "@/components/ui/Card";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
 import { cars, market } from "@/lib/vrc";
+import { useAuth } from "@/providers/AuthProvider";
 
 function NewListing(): JSX.Element {
   const router = useRouter();
   const params = useSearchParams();
   const { data: myCars } = useLoad(() => cars.mine());
-  const [draft, setDraft] = useState<ListingDraft>({ country: "US" });
+  const { user } = useAuth();
+  const [draft, setDraft] = useState<ListingDraft>({ country: user?.country ?? "US" });
   const [missing, setMissing] = useState<string | null>(null);
   const { busy, error, run } = useAction();
-  const set = (p: ListingDraft): void => setDraft((d) => ({ ...d, ...p }));
+  const set = (p: ListingDraft): void => {
+    if (p.country) setCountryTouched(true);
+    setDraft((d) => ({ ...d, ...p }));
+  };
 
   function linkCar(id: string): void {
     const car = myCars?.find((c) => String(c.id) === id);
@@ -38,6 +43,12 @@ function NewListing(): JSX.Element {
     });
   }
 
+  // The account may load after this page: start from the account's country until the owner picks one.
+  const [countryTouched, setCountryTouched] = useState(false);
+  useEffect(() => {
+    if (user?.country && !countryTouched) setDraft((d) => ({ ...d, country: user.country }));
+  }, [user?.country, countryTouched]);
+
   useEffect(() => {
     const v = params.get("vehicle");
     if (v && myCars) linkCar(v);
@@ -46,7 +57,10 @@ function NewListing(): JSX.Element {
 
   return (
     <div className="space-y-fl-s max-w-3xl">
-      <PageTitle title="Sell a car" subtitle="Saved as a draft. Add photos, then publish." />
+      <PageTitle
+        title="Sell a car"
+        subtitle="Fill in the car, save a draft, then add photos and publish."
+      />
       <Card className="space-y-fl-m rounded-md">
         {myCars?.length ? (
           <Select

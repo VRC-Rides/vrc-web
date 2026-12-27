@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 
 import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
-import { JumpBar } from "@/components/features/JumpBar";
-import { OfferWidget } from "@/components/features/OfferWidget";
+import { ListingJumpBar, OfferWidget } from "@/components/features/OfferWidget";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { BOOKING_STATUS, money, placeName } from "@/lib/format";
 import { photosOf } from "@/lib/photos";
@@ -171,7 +170,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
             </p>
             {listing.vehicle ? (
               <Link href={`/vehicles/${listing.vehicle}`} className="link mt-3 inline-block">
-                Rent this car first
+                Also for rent: try it first
               </Link>
             ) : null}
           </section>
@@ -191,19 +190,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
           </div>
         </section>
       ) : null}
-      {listing.is_seller || listing.status === "active" || listing.status === "under_offer" ? (
-        <JumpBar
-          targetId="offer"
-          price={price}
-          label={
-            listing.is_seller
-              ? "Manage listing"
-              : listing.negotiable
-                ? "Make an offer"
-                : "Offer asking price"
-          }
-        />
-      ) : null}
+      <ListingJumpBar listing={listing} price={price} />
     </PublicLayout>
   );
 }

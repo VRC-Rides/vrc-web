@@ -1,18 +1,23 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import {
+  API_URL,
   apiAs,
   bookFromCarPage,
   bookingIdFrom,
   freshDates,
+  isoDay,
   login,
   loginPatient,
   makeCarFor,
+  makeListingFor,
   mockStripe,
   open,
   payWithTestCard,
+  personPage,
   retireMade,
   signupFresh,
+  testHelper,
 } from "./fixtures";
 
 test.setTimeout(180_000);
@@ -204,6 +209,218 @@ test("forgot password: heading and the line under it have a gap", async ({ page 
   const gap =
     (line as { y: number }).y - ((head as { y: number }).y + (head as { height: number }).height);
   expect(gap).toBeGreaterThanOrEqual(3);
+});
+
+/* ---------- Second review (W2) ---------- */
+
+test("a buyer's open offer shows on the sale page, with no second Make an offer", async ({
+  page,
+  request,
+  browser,
+}) => {
+  const listing = await makeListingFor(request, { price: "30000" });
+  await login(page, "renter@example.com");
+  const made = await apiAs<{ id: number }>(
+    page,
+    "POST",
+    `/api/sale-listings/${listing.id}/offers/`,
+    { amount: "27000", message: "" },
+  );
+  expect(made.status).toBe(201);
+  await open(page, `/buy/${listing.id}`);
+  const box = page.locator("#offer");
+  await expect(box.getByText("Your offer of $27,000 is waiting for the seller.")).toBeVisible();
+  await expect(box.getByRole("button", { name: "Withdraw" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Make an offer" })).toHaveCount(0);
+
+  const seller = await personPage(browser, page, "owner@example.com");
+  const countered = await apiAs(seller, "POST", `/api/offers/${made.data.id}/counter/`, {
+    amount: "29000",
+    message: "",
+  });
+  expect(countered.status).toBe(200);
+  await seller.context().close();
+
+  await open(page, `/buy/${listing.id}`);
+  await expect(box.getByText("The seller countered: $29,000.")).toBeVisible();
+  await expect(box.getByRole("link", { name: "Answer" })).toHaveAttribute(
+    "href",
+    "/dashboard/buying",
+  );
+  await expect(page.getByRole("button", { name: "Make an offer" })).toHaveCount(0);
+});
+
+test("the seller on their own sale page sees their listing, not buyer buttons", async ({
+  page,
+  request,
+}) => {
+  const listing = await makeListingFor(request);
+  await login(page, "owner@example.com");
+  await open(page, `/buy/${listing.id}`);
+  const box = page.locator("#offer");
+  await expect(box.getByText("This is your listing.")).toBeVisible();
+  await expect(box.getByRole("link", { name: /^Manage listing/ })).toHaveAttribute(
+    "href",
+    `/dashboard/selling/${listing.id}`,
+  );
+  await expect(page.getByRole("button", { name: "Make an offer" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ask a question" })).toHaveCount(0);
+});
+
+test("a sale car that is also for rent says so plainly", async ({ page }) => {
+  await open(page, "/buy");
+  const ids = await page.evaluate(async (api) => {
+    const res = await fetch(`${api}/api/sale-listings/`);
+    const data = (await res.json()) as { results?: { id: number; vehicle: number | null }[] };
+    return (data.results ?? []).filter((l) => l.vehicle).map((l) => l.id);
+  }, API_URL);
+  expect(ids.length, "a demo car is for sale and for rent").toBeGreaterThan(0);
+  await open(page, `/buy/${ids[0]}`);
+  await expect(page.getByRole("link", { name: "Also for rent: try it first" })).toBeVisible();
+  await expect(page.getByText("Rent this car first")).toHaveCount(0);
+});
+
+test("a confirmed trip shows the pickup address and notes; the owner sees the renter's card text", async ({
+  page,
+  request,
+}) => {
+  const car = await makeCarFor(request, { instant: true, deposit: "500" });
+  await login(page, "owner@example.com");
+  const patched = await apiAs(page, "PATCH", `/api/vehicles/${car.id}/`, {
+    address_line: "42 Maple Street",
+    postal_code: "83702",
+    pickup_instructions: "Ring the bell at the side gate.",
+  });
+  expect(patched.status).toBe(200);
+  await mockStripe(page);
+  await loginPatient(page, "renter@example.com");
+  await bookFromCarPage(page, car.id, freshDates(page), "Book this car");
+  await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
+  const id = bookingIdFrom(page.url());
+  await payWithTestCard(page);
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByText("42 Maple Street 83702")).toBeVisible();
+  await expect(page.getByText("Ring the bell at the side gate.")).toBeVisible();
+  await expect(page.getByText("The owner has not added the pickup address yet")).toHaveCount(0);
+
+  await login(page, "owner@example.com");
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByText(/held on the renter's card/)).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("&apos;");
+});
+
+test("a confirmed trip with no address says so; check-in opens only 24 hours before pickup", async ({
+  page,
+  request,
+}) => {
+  const trip = await paidTrip(page, request);
+  await open(page, `/dashboard/bookings/${trip.id}`);
+  await expect(
+    page.getByText("The owner has not added the pickup address yet. Message them."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Odometer reading")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Record check-in" })).toHaveCount(0);
+  await expect(page.getByText(/Check-in opens /).first()).toBeVisible();
+
+  await testHelper(request, "shift-booking", { booking_id: trip.id, hours_until_pickup: 5 });
+  await open(page, `/dashboard/bookings/${trip.id}`);
+  await expect(page.getByLabel("Odometer reading")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record check-in" })).toBeVisible();
+});
+
+test("selling form: honest subtitle, and Canada defaults for a Canadian owner", async ({
+  page,
+}) => {
+  await login(page, "owner.ca@example.com");
+  await open(page, "/dashboard/selling/new");
+  await expect(
+    page.getByText("Fill in the car, save a draft, then add photos and publish."),
+  ).toBeVisible();
+  await expect(page.getByText("Saved as a draft.")).toHaveCount(0);
+  await expect(page.getByLabel("Country")).toHaveValue("CA");
+  await expect(page.getByLabel(/^Asking price/)).toBeVisible();
+  await expect(page.getByText("Asking price (CA$)")).toBeVisible();
+  await page.getByLabel("Country").selectOption("US");
+  await expect(page.getByText("Asking price (US$)")).toBeVisible();
+
+  await login(page, "owner@example.com");
+  await open(page, "/dashboard/selling/new");
+  await expect(page.getByLabel("Country")).toHaveValue("US");
+});
+
+test("payouts: dashes for empty cells; a renter sees Your payments and no payout setup", async ({
+  page,
+  request,
+}) => {
+  await paidTrip(page, request);
+  await login(page, "owner@example.com");
+  await open(page, "/dashboard/payouts");
+  await expect(page.getByText("None", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Payments", exact: true })).toBeVisible();
+
+  await login(page, "renter@example.com");
+  await open(page, "/dashboard/payouts");
+  await expect(page.getByRole("heading", { name: "Your payments" })).toBeVisible();
+  await expect(page.getByText("List a car first")).toHaveCount(0);
+  await expect(page.getByText("None", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Payout" })).toHaveCount(0);
+});
+
+test("trips: the 'Bookings of my cars' tab shows only for people with cars", async ({ page }) => {
+  await login(page, "renter@example.com");
+  await open(page, "/dashboard/renting");
+  await expect(page.getByRole("heading", { name: "Trips" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Bookings of my cars" })).toHaveCount(0);
+  await open(page, "/dashboard/renting?as=owner");
+  await expect(page.getByRole("tab", { name: "Bookings of my cars" })).toHaveCount(0);
+
+  await login(page, "owner@example.com");
+  await open(page, "/dashboard/renting");
+  await expect(page.getByRole("tab", { name: "Bookings of my cars" })).toBeVisible();
+});
+
+test("admin bookings: filter words are the same as the card words", async ({ page }) => {
+  test.skip(isPhone(test.info().project.use as never), "desktop layout");
+  await login(page, "admin@example.com");
+  await open(page, "/admin/bookings");
+  const options = await page.getByLabel("Status").locator("option").allTextContents();
+  expect(options).toEqual([
+    "All",
+    "Waiting for owner",
+    "Awaiting payment",
+    "Confirmed",
+    "On trip",
+    "Completed",
+    "Canceled",
+    "Expired",
+    "Declined",
+  ]);
+});
+
+test("admin approvals: a Canadian policy shows its cover in CA$", async ({ page }) => {
+  test.skip(isPhone(test.info().project.use as never), "desktop layout");
+  await login(page, "owner.ca@example.com");
+  const mine = await apiAs<{ id: number }[]>(page, "GET", "/api/vehicles/mine/");
+  const car = (Array.isArray(mine.data) ? mine.data : list(mine.data as never))[0] as {
+    id: number;
+  };
+  const number = `CA-W2-${Date.now()}`;
+  const made = await apiAs<{ id: number }>(page, "POST", "/api/policies/", {
+    vehicle: car.id,
+    policy_number: number,
+    provider_name: "Maple Mutual",
+    coverage_amount: "100000",
+    active_from: isoDay(-5),
+    active_to: isoDay(300),
+  });
+  expect(made.status).toBe(201);
+  await login(page, "admin@example.com");
+  await open(page, "/admin/approvals");
+  await page.getByRole("tab", { name: /^Owner policies/ }).click();
+  await expect(page.getByText(number)).toBeVisible();
+  const row = page.locator("div", { hasText: number }).last();
+  await expect(row.getByText(/Coverage CA\$100,000/)).toBeVisible();
+  await apiAs(page, "POST", `/api/policies/${made.data.id}/reject/`, { reason: "Test policy" });
 });
 
 test.describe("phone", () => {

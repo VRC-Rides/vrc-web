@@ -78,6 +78,11 @@ export function CancelPanel({
   );
 }
 
+/** The backend lets check-in start 24 hours before pickup (trips.services.record_check). */
+export function checkInOpensAt(booking: Pick<Booking, "start_at">): number {
+  return new Date(booking.start_at).getTime() - 24 * 3600 * 1000;
+}
+
 export function ChecksPanel({
   booking,
   onDone,
@@ -88,7 +93,12 @@ export function ChecksPanel({
   const { data: checks, reload } = useLoad(() => bookings.checks(booking.id), [booking.id]);
   const { busy, error, run } = useAction();
   const mine = booking.viewer_role === "owner" ? "owner" : "renter";
-  const canCheckIn = ["confirmed", "in_progress"].includes(booking.status);
+  const checkInOpens = checkInOpensAt(booking);
+  const [now] = useState(() => Date.now());
+  // A confirmed trip waits for the window; once it is on the road the check-in is always open.
+  const canCheckIn =
+    booking.status === "in_progress" || (booking.status === "confirmed" && now >= checkInOpens);
+  const waitingForWindow = booking.status === "confirmed" && !canCheckIn;
   const canCheckOut = ["in_progress", "completed"].includes(booking.status);
   const done = (kind: string) => checks?.some((c) => c.kind === kind && c.party === mine);
   const nextKind =
@@ -143,6 +153,12 @@ export function ChecksPanel({
             </li>
           ))}
         </ul>
+      ) : null}
+      {waitingForWindow ? (
+        <p className="text-sm">
+          Check-in opens {localDate(new Date(checkInOpens).toISOString(), booking.timezone, true)},
+          24 hours before pickup.
+        </p>
       ) : null}
       {nextKind ? (
         <form onSubmit={submit} className="space-y-fl-s">

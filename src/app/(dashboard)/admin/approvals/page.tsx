@@ -128,7 +128,7 @@ function Policies({ onChanged }: { onChanged: () => void }): JSX.Element {
                 {p.vehicle ? `car #${p.vehicle}` : "all cars in garage"}
               </p>
               <p className="text-sm">
-                Coverage {money(p.coverage_amount)}, {localDate(p.active_from)} –{" "}
+                Coverage {money(p.coverage_amount, p.currency)}, {localDate(p.active_from)} –{" "}
                 {localDate(p.active_to)}{" "}
                 {p.has_document ? (
                   <DocLink href={`/api/policies/${p.id}/document/`} label="Document" />
