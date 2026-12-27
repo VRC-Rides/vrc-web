@@ -10,16 +10,21 @@ const LINKS: Record<string, string> = {
 
 export function ListingChecklist({ items }: { items: ChecklistItem[] }): JSX.Element {
   return (
-    <ul className="space-y-2" aria-label="Listing checklist">
+    <ul className="space-y-1" aria-label="Listing checklist">
       {items.map((item) => (
-        <li key={item.code} className="flex items-center gap-2 text-sm">
-          <span aria-hidden className={item.done ? "text-success" : "text-textMuted"}>
-            {item.done ? "✓" : "○"}
+        <li key={item.code} className="flex min-h-10 flex-wrap items-center gap-x-2.5">
+          <span
+            aria-hidden
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-sm ${item.done ? "border-success bg-success text-white" : "border-border text-textMuted"}`}
+          >
+            {item.done ? "✓" : ""}
           </span>
-          <span className={item.done ? "text-textMuted line-through" : ""}>{item.label}</span>
+          <span className={item.done ? "text-textMuted" : ""}>
+            {item.done ? item.label : (item.todo ?? item.label)}
+          </span>
           <span className="sr-only">{item.done ? "done" : "to do"}</span>
           {!item.done && LINKS[item.code] ? (
-            <Link href={LINKS[item.code]} className="text-primary underline">
+            <Link href={LINKS[item.code]} className="link">
               Do this
             </Link>
           ) : null}

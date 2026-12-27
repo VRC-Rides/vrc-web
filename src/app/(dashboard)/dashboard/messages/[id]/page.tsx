@@ -8,6 +8,7 @@ import { FormError, Select } from "@/components/common/Fields";
 import { Async, Notice } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { controlClass } from "@/components/ui/control";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { bookingHref } from "@/lib/constants";
 import { localDate } from "@/lib/format";
@@ -47,12 +48,12 @@ export default function ConversationPage(): JSX.Element {
   return (
     <Async loading={conv.loading} error={conv.error} data={conv.data} onRetry={conv.reload}>
       {(c) => (
-        <div className="flex h-[calc(100vh-10rem)] flex-col gap-3">
+        <div className="gap-fl-s flex h-[calc(100dvh-var(--header-h)-calc(7*var(--u)))] min-h-[calc(32*var(--u))] flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h1 className="text-xl font-semibold">{c.other_party?.first_name ?? "Member"}</h1>
+              <h1 className="t-h3">{c.other_party?.first_name ?? "Member"}</h1>
               <Link
-                className="text-primary text-sm underline"
+                className="link text-sm"
                 href={
                   c.subject.type === "booking" ? bookingHref(c.subject.id) : `/buy/${c.subject.id}`
                 }
@@ -77,7 +78,7 @@ export default function ConversationPage(): JSX.Element {
             </div>
           </div>
           {reporting && !reported ? (
-            <Card className="flex flex-wrap items-end gap-2 p-3">
+            <Card className="flex flex-wrap items-end gap-2">
               <form
                 className="flex flex-wrap items-end gap-2"
                 onSubmit={async (e) => {
@@ -104,21 +105,19 @@ export default function ConversationPage(): JSX.Element {
           ) : null}
           <Notice>Never pay or share card details outside VRC Rides for a rental.</Notice>
           <div
-            className="border-border flex-1 space-y-2 overflow-y-auto rounded-lg border p-3"
+            className="border-border bg-muted/50 p-fl-s space-y-fl-xs flex-1 overflow-y-auto rounded-md border"
             aria-live="polite"
           >
             {msgs.data?.map((m) => (
               <div
                 key={m.id}
                 className={cn(
-                  "max-w-[80%] rounded-lg px-3 py-2 text-sm",
-                  m.is_mine ? "bg-primary ml-auto text-white" : "bg-muted",
+                  "w-fit max-w-[min(85%,calc(36*var(--u)))] rounded-md px-4 py-2.5 text-base",
+                  m.is_mine ? "bg-primary ml-auto text-white" : "bg-surface border-border border",
                 )}
               >
                 <p className="whitespace-pre-line">{m.body}</p>
-                <p
-                  className={cn("mt-1 text-[10px]", m.is_mine ? "text-white/80" : "text-textMuted")}
-                >
+                <p className={cn("mt-1 text-sm", m.is_mine ? "text-white/80" : "text-textMuted")}>
                   {localDate(m.created_at, undefined, true)}
                 </p>
               </div>
@@ -128,7 +127,7 @@ export default function ConversationPage(): JSX.Element {
           {c.blocked ? (
             <Notice tone="warning">Messaging is blocked in this conversation.</Notice>
           ) : (
-            <form onSubmit={onSend} className="flex gap-2">
+            <form onSubmit={onSend} className="flex items-end gap-2">
               <label htmlFor="msg" className="sr-only">
                 Message
               </label>
@@ -137,8 +136,9 @@ export default function ConversationPage(): JSX.Element {
                 value={body}
                 maxLength={4000}
                 onChange={(e) => setBody(e.target.value)}
-                className="border-border bg-surface flex-1 rounded-md border px-3 py-2 text-sm"
+                className={`${controlClass} flex-1`}
                 rows={2}
+                placeholder="Write a message"
               />
               <Button type="submit" loading={send.busy} disabled={!body.trim()}>
                 Send

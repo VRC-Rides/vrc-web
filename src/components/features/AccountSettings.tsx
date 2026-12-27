@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { FormError } from "@/components/common/Fields";
@@ -42,9 +41,9 @@ function ChangePassword(): JSX.Element {
 
   return (
     <Card>
-      <H2 className="mb-1 text-xl">Change password</H2>
+      <H2 className="t-h3 mb-1">Change password</H2>
       <Muted className="mb-4">Changing your password signs out your other devices.</Muted>
-      <form className="max-w-md space-y-4" onSubmit={(e) => void submit(e)}>
+      <form className="space-y-fl-s max-w-md" onSubmit={(e) => void submit(e)}>
         <Input
           label="Current password"
           type="password"
@@ -73,7 +72,7 @@ function ChangePassword(): JSX.Element {
         <FormError message={error} />
         {done ? (
           <Notice tone="success">
-            <p data-testid="password-changed">Password changed. Other devices were signed out.</p>
+            <p data-testid="password-changed">Password changed. Other devices were logged out.</p>
           </Notice>
         ) : null}
         <Button type="submit" loading={busy}>
@@ -124,7 +123,7 @@ function Notifications(): JSX.Element {
 
   return (
     <Card>
-      <H2 className="mb-1 text-xl">Notifications</H2>
+      <H2 className="t-h3 mb-1">Notifications</H2>
       <Muted className="mb-4">Choose which push notifications the mobile app may send you.</Muted>
       <Async
         loading={load.loading}
@@ -140,7 +139,7 @@ function Notifications(): JSX.Element {
                 <li key={t.key} className="flex items-center justify-between gap-4 py-3">
                   <label htmlFor={`n-${t.key}`} className="flex-1 cursor-pointer">
                     <span className="block text-sm font-medium">{t.label}</span>
-                    <span className="text-textMuted block text-xs">{t.hint}</span>
+                    <span className="text-textMuted block text-sm">{t.hint}</span>
                   </label>
                   <input
                     id={`n-${t.key}`}
@@ -195,7 +194,7 @@ function MyData(): JSX.Element {
 
   return (
     <Card>
-      <H2 className="mb-1 text-xl">Download my data</H2>
+      <H2 className="t-h3 mb-1">Download my data</H2>
       <Muted className="mb-4">
         Get a copy of your profile, cars, bookings, messages and other information as a JSON file.
       </Muted>
@@ -215,7 +214,6 @@ function MyData(): JSX.Element {
 }
 
 function DeleteAccount(): JSX.Element {
-  const router = useRouter();
   const { logout } = useAuth();
   const check = useLoad(() => account.deletionCheck());
   const [open, setOpen] = useState(false);
@@ -226,20 +224,12 @@ function DeleteAccount(): JSX.Element {
   async function confirmDelete(e: FormEvent): Promise<void> {
     e.preventDefault();
     const ok = await run(() => account.deleteAccount(password, typed));
-    if (ok) {
-      // Leave first, so the dashboard guard does not send us to the login page.
-      router.replace(ROUTES.HOME);
-      try {
-        await logout();
-      } catch {
-        // The server already cleared the session; local state is reset either way.
-      }
-    }
+    if (ok) await logout(ROUTES.HOME);
   }
 
   return (
     <Card className="border-danger/30">
-      <H2 className="mb-1 text-xl">Delete my account</H2>
+      <H2 className="t-h3 mb-1">Delete my account</H2>
       <Muted className="mb-4">
         This removes your personal information and uploaded documents. Booking and payment records
         we must keep by law stay, without your personal details. It cannot be undone.
@@ -251,7 +241,7 @@ function DeleteAccount(): JSX.Element {
         onRetry={() => void check.reload()}
       >
         {(c) => (
-          <div className="space-y-3">
+          <div className="space-y-fl-s">
             {!c.can_delete ? (
               <Notice tone="warning">
                 <p className="mb-2 font-medium">
@@ -283,7 +273,7 @@ function DeleteAccount(): JSX.Element {
           setError(null);
         }}
       >
-        <form className="space-y-4" onSubmit={(e) => void confirmDelete(e)}>
+        <form className="space-y-fl-s" onSubmit={(e) => void confirmDelete(e)}>
           <p className="text-sm">
             This permanently deletes your account and personal data. Enter your password and type{" "}
             <strong>DELETE</strong> to confirm.
@@ -326,7 +316,7 @@ function DeleteAccount(): JSX.Element {
 export function AccountSettings(): JSX.Element {
   const { user } = useAuth();
   return (
-    <div className="space-y-6">
+    <div className="space-y-fl-m">
       <PageTitle title="Account settings" subtitle={user?.email} />
       {user && user.email_verified === false ? (
         <Notice tone="warning">

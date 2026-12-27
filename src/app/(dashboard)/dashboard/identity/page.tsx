@@ -44,9 +44,9 @@ function OwnerVerificationCard(): JSX.Element {
   }
 
   return (
-    <Card className="space-y-4">
+    <Card className="space-y-fl-s">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Owner verification</h2>
+        <h2 className="t-card">Owner verification</h2>
         {data ? <StatusBadge status={data.status} /> : null}
       </div>
       <p className="text-textMuted text-sm">
@@ -65,12 +65,15 @@ function OwnerVerificationCard(): JSX.Element {
         </Notice>
       ) : null}
       {!data || resubmit ? (
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <form
+          onSubmit={submit}
+          className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]"
+        >
           {!resubmit ? (
             <>
               <Input label="Legal name" name="legal_name" required />
               <Select label="ID type" name="document_type" defaultValue="drivers_license">
-                <option value="drivers_license">Driver&apos;s licence</option>
+                <option value="drivers_license">Driver&apos;s license</option>
                 <option value="passport">Passport</option>
                 <option value="state_id">State / provincial ID</option>
               </Select>
@@ -90,7 +93,7 @@ function OwnerVerificationCard(): JSX.Element {
             required={!resubmit}
           />
           <FormError message={error} />
-          <div className="sm:col-span-2">
+          <div className="col-span-full">
             <Button type="submit" loading={busy}>
               {resubmit ? "Resubmit" : "Submit for review"}
             </Button>
@@ -115,19 +118,19 @@ function LicenceCard(): JSX.Element {
   }
 
   return (
-    <Card className="space-y-4">
+    <Card className="space-y-fl-s">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Driving licence</h2>
+        <h2 className="t-card">Driving license</h2>
         {data ? <StatusBadge status={data.status} /> : null}
       </div>
       <p className="text-textMuted text-sm">
         Needed to drive a self-drive car yourself. You must meet the car&apos;s minimum age on the
-        pickup day and your licence must be valid through the return date.
+        pickup day and your license must be valid through the return date.
       </p>
       {data && !resubmit ? (
         <p className="text-sm">
-          {data.legal_name} · {data.license_number_masked} · {data.issuing_region},{" "}
-          {data.issuing_country} · expires {localDate(data.expiry_date)}
+          {data.legal_name}, {data.license_number_masked}, {data.issuing_region},{" "}
+          {data.issuing_country}, expires {localDate(data.expiry_date)}
         </p>
       ) : null}
       {resubmit ? (
@@ -136,9 +139,12 @@ function LicenceCard(): JSX.Element {
         </Notice>
       ) : null}
       {!data || resubmit ? (
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-          <Input label="Name on licence" name="legal_name" required />
-          <Input label="Licence number" name="license_number" required />
+        <form
+          onSubmit={submit}
+          className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]"
+        >
+          <Input label="Name on license" name="legal_name" required />
+          <Input label="License number" name="license_number" required />
           <Select label="Issuing country" name="issuing_country" defaultValue="US">
             <option value="US">United States</option>
             <option value="CA">Canada</option>
@@ -152,20 +158,20 @@ function LicenceCard(): JSX.Element {
           <Input label="Expiry date" name="expiry_date" type="date" required />
           <Input label="Date of birth" name="date_of_birth" type="date" required />
           <FileInput
-            label="Front of licence"
+            label="Front of license"
             name="front_image"
             accept="image/jpeg,image/png,image/webp,image/heic"
             required
           />
           <FileInput
-            label="Back of licence"
+            label="Back of license"
             name="back_image"
             accept="image/jpeg,image/png,image/webp,image/heic"
           />
           <FormError message={error} />
-          <div className="sm:col-span-2">
+          <div className="col-span-full">
             <Button type="submit" loading={busy}>
-              {resubmit ? "Resubmit" : "Submit licence"}
+              {resubmit ? "Resubmit" : "Submit license"}
             </Button>
           </div>
         </form>
@@ -178,13 +184,13 @@ function IdentityContent(): JSX.Element {
   const next = useSearchParams().get("next");
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-fl-m max-w-3xl">
       <PageTitle
         title="Identity"
         subtitle="Documents are stored privately and seen only by you and VRC Rides admins."
       />
       {safeNext ? (
-        <Link className="text-primary text-sm underline" href={safeNext}>
+        <Link className="link text-sm" href={safeNext}>
           ← Back to checkout
         </Link>
       ) : null}

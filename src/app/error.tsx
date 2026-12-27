@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { ROUTES } from "@/lib/constants";
 import { captureException } from "@/lib/sentry";
 
@@ -24,19 +24,26 @@ export default function GlobalRouteError({ error, reset }: ErrorPageProps): JSX.
   return (
     <main
       id="main-content"
-      className="bg-bg flex min-h-[60vh] items-center justify-center px-6 py-20"
+      className="bg-bg px-gutter py-section flex min-h-[60vh] items-center justify-center"
     >
-      <div className="max-w-md space-y-4 text-center">
-        <h1 className="text-3xl font-semibold">Something went wrong</h1>
-        <p className="text-textMuted">
-          We hit an unexpected error loading this page. You can retry, or head back to browse
-          vehicles.
+      <div className="max-w-xl text-center">
+        <h1 className="t-h1 text-balance">Something went wrong</h1>
+        <p className="text-textMuted t-lead mt-3">
+          We hit an unexpected problem loading this page. Nothing has been charged or changed. You
+          can try again, or go back to searching.
         </p>
-        {error.digest ? <p className="text-textMuted text-xs">Reference: {error.digest}</p> : null}
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button onClick={reset}>Try again</Button>
-          <Link href={ROUTES.VEHICLES}>
-            <Button variant="secondary">Browse vehicles</Button>
+        {error.digest ? (
+          <p className="text-textMuted mt-3 text-sm">Reference: {error.digest}</p>
+        ) : null}
+        <div className="mt-fl-m flex flex-wrap justify-center gap-3">
+          <Button size="lg" onClick={reset}>
+            Try again
+          </Button>
+          <Link href={ROUTES.VEHICLES} className={buttonClass("secondary", "lg")}>
+            Search cars to rent
+          </Link>
+          <Link href={ROUTES.HOME} className={buttonClass("ghost", "lg")}>
+            Home
           </Link>
         </div>
       </div>

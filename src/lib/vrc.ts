@@ -87,7 +87,10 @@ export interface Vehicle {
 }
 export interface ChecklistItem {
   code: string;
+  /** True when ticked, e.g. "Daily rate set". */
   label: string;
+  /** What to do (or why the car is held back) while not done. */
+  todo?: string;
   done: boolean;
 }
 export interface OwnerVehicle extends Vehicle {
@@ -588,7 +591,7 @@ export interface FailedRefund {
 export const admin = {
   verifications: (status = "pending") =>
     apiGet<Paged<OwnerVerification>>(`/api/kyc/${qs({ status })}`),
-  licences: (status = "pending") => apiGet<Paged<DriverLicence>>(`/api/licenses/${qs({ status })}`),
+  licenses: (status = "pending") => apiGet<Paged<DriverLicence>>(`/api/licenses/${qs({ status })}`),
   policies: (status = "pending") =>
     apiGet<Paged<InsurancePolicy>>(`/api/policies/${qs({ scope: "all", status })}`),
   bookingInsurance: (status = "submitted") =>

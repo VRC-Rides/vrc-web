@@ -2,8 +2,7 @@ import type { HTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils";
 
+/** Page width: fluid gutters, and a maximum that keeps growing on large monitors. */
 export function Container({ className, ...props }: HTMLAttributes<HTMLDivElement>): JSX.Element {
-  return (
-    <div className={cn("mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8", className)} {...props} />
-  );
+  return <div className={cn("page-wrap", className)} {...props} />;
 }

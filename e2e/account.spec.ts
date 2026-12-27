@@ -43,12 +43,13 @@ test("new account sees the verify banner, can resend, and is gated from making o
 
   await open(page, "/buy");
   await page
-    .getByRole("link", { name: /1977 Ford Bronco/ })
+    .getByRole("link", { name: /1977 Cadillac DeVille/ })
     .first()
     .click();
   await page.waitForLoadState("networkidle");
-  await page.getByLabel(/Your offer/).fill("35000");
-  await page.getByRole("button", { name: "Make an offer" }).click();
+  await page.locator("#offer").getByRole("button", { name: "Make an offer" }).click();
+  await page.getByLabel(/Your offer/).fill("14000");
+  await page.locator("#offer").getByRole("button", { name: "Send offer" }).click();
   const dialog = page.getByRole("dialog", { name: /Verify your email/ });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Resend email" })).toBeVisible();
@@ -69,7 +70,7 @@ test("change password signs out other devices, then sign in with the new one", a
   await page.getByLabel("New password", { exact: true }).fill(next);
   await page.getByLabel("Confirm new password").fill(next);
   await page.getByRole("button", { name: "Change password" }).click();
-  await expect(page.getByTestId("password-changed")).toContainText("Other devices were signed out");
+  await expect(page.getByTestId("password-changed")).toContainText("Other devices were logged out");
 
   await page.context().clearCookies();
   await loginWith(page, email, FRESH_PASSWORD);
@@ -107,7 +108,13 @@ test("notification settings toggles are saved", async ({ page }) => {
   await open(page, "/dashboard/settings");
   const messages = page.locator("#n-push_messages");
   await expect(messages).toBeChecked();
+  // Wait for the save itself before reloading, or the reload can cancel it.
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().includes("/api/account/notification-settings/") && r.request().method() === "PATCH",
+  );
   await messages.uncheck();
+  expect((await saved).ok()).toBe(true);
   await expect(messages).not.toBeChecked();
   await open(page, "/dashboard/settings");
   await expect(page.locator("#n-push_messages")).not.toBeChecked();
@@ -135,6 +142,45 @@ test("delete account: needs password and DELETE, signs out, and the login stops 
   await expect(page.getByText("Invalid email or password")).toBeVisible();
 });
 
+test("a moment when the API is busy does not sign you out", async ({ page }) => {
+  // The account check once failed mid-run (the test API ran out of database connections) and the
+  // dashboard sent a signed-in person to the login page. A busy answer is tried again instead.
+  // An existing account: sign-ups are rate-limited, and this suite already makes several.
+  await loginWith(page, "renter@example.com", "Demo@1977");
+  await expect(page).toHaveURL(/\/dashboard/);
+  let meCalls = 0;
+  await page.route("**/api/auth/me/", async (route) => {
+    meCalls += 1;
+    if (meCalls === 1) await route.fulfill({ status: 503, body: "busy" });
+    else await route.continue();
+  });
+  await open(page, "/dashboard/settings");
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/settings$/);
+  expect(meCalls).toBeGreaterThan(1);
+});
+
+test("a busy session refresh does not sign you out either", async ({ page }) => {
+  // An existing account: sign-ups are rate-limited, and this suite already makes several.
+  await loginWith(page, "renter@example.com", "Demo@1977");
+  await expect(page).toHaveURL(/\/dashboard/);
+  let meCalls = 0;
+  let refreshCalls = 0;
+  await page.route("**/api/auth/me/", async (route) => {
+    meCalls += 1;
+    if (meCalls === 1) await route.fulfill({ status: 401, json: { detail: "expired" } });
+    else await route.continue();
+  });
+  await page.route("**/api/auth/refresh/", async (route) => {
+    refreshCalls += 1;
+    if (refreshCalls === 1) await route.fulfill({ status: 429, json: { detail: "slow down" } });
+    else await route.continue();
+  });
+  await open(page, "/dashboard/settings");
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/settings$/);
+});
+
 test("delete account is blocked while a trip is open", async ({ page }) => {
   // The demo renter has bookings from other journeys, or none; the page must show either the
   // blockers list or an enabled button, and never both a blocker list and an enabled button.
@@ -148,26 +194,37 @@ test("delete account is blocked while a trip is open", async ({ page }) => {
   else await expect(button).toBeEnabled();
 });
 
-test("distance search shows how far each car is", async ({ page }) => {
+test("a link with a point and distance still filters by distance", async ({ page }) => {
+  // The search box works by city; links made with a point (lat, lng) keep working.
   await open(page, "/vehicles?lat=43.6150&lng=-116.2023&radius_km=50");
-  await expect(page.getByText(/km away/).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /1977 Chevrolet Corvette/ }).first()).toBeVisible();
-  // A far-away point finds nothing and says so.
-  await open(page, "/vehicles?lat=25.7617&lng=-80.1918&radius_km=10");
-  await expect(page.getByText(/No cars match/)).toBeVisible();
+  await open(page, "/vehicles?lat=61.2181&lng=-149.9003&radius_km=10"); // Anchorage: no demo cars
+  await expect(page.getByRole("heading", { name: /^No cars/ })).toBeVisible();
 });
 
-test("near a city works from the filter form, and there is no map without a key", async ({
+test("near a city from the search box, with distance in More filters, and no map without a key", async ({
   page,
-}) => {
+}, info) => {
+  test.skip(
+    info.project.name === "phone",
+    "the phone uses the summary box and sheets, tested in cards-search",
+  );
   await open(page, "/vehicles");
-  await page.getByLabel("Near (city)").fill("Boise");
-  await page.getByLabel("Distance").selectOption("50");
-  await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page).toHaveURL(/near=Boise/);
-  await expect(page.getByText(/km away/).first()).toBeVisible();
+  await page.getByRole("combobox", { name: "Where" }).fill("Boise");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/where=Boise/);
+  await page
+    .getByRole("group", { name: "Filters" })
+    .getByRole("button", { name: "More filters" })
+    .click();
+  const panel = page.getByRole("dialog", { name: "More filters" });
+  await panel.getByLabel("Within 50 mi").check();
+  await panel.getByRole("button", { name: /Show \d+ cars?/ }).click();
+  await expect(page).toHaveURL(/radius_km=80/);
+  await expect(page.getByRole("heading", { name: /near Boise/ })).toBeVisible();
+  await expect(page.getByText("Within 50 miles of Boise")).toBeVisible();
+  await expect(page.getByText(/In Boise/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Map", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
 });
 
 test("this build is a test environment: banner, noindex, closed robots.txt", async ({

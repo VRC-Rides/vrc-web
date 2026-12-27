@@ -15,28 +15,28 @@ export function BookingList({
   side: "renter" | "owner";
 }): JSX.Element {
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-fl-s">
       {items.map((b) => (
         <li key={b.id}>
           <Link href={bookingHref(b.id)} className="block">
-            <Card className="hover:border-primary/40 flex items-center gap-4 p-4">
+            <Card className="hover:border-text/40 flex items-center gap-4 transition-colors">
               {b.vehicle_image ? (
                 <img
                   src={b.vehicle_image}
                   alt=""
-                  className="hidden h-16 w-24 rounded-md object-cover sm:block"
+                  className="hidden aspect-[4/3] w-28 rounded-md object-cover sm:block"
                 />
               ) : null}
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{b.vehicle_name}</p>
+                <p className="t-card break-words">{b.vehicle_name}</p>
                 <p className="text-textMuted text-sm">
-                  {localDate(b.start_at, b.timezone)} → {localDate(b.end_at, b.timezone)}
-                  {side === "owner" ? ` · ${b.renter_name}` : ` · ${b.city}`}
+                  {localDate(b.start_at, b.timezone)} to {localDate(b.end_at, b.timezone)}
+                  {side === "owner" ? `, ${b.renter_name}` : `, ${b.city}`}
                 </p>
               </div>
               <div className="text-right">
                 <StatusBadge status={b.status} />
-                <p className="mt-1 text-sm font-medium">
+                <p className="price mt-1 font-semibold">
                   {money(
                     side === "owner" ? (b.owner_payout_amount ?? b.total_amount) : b.total_amount,
                     b.currency,

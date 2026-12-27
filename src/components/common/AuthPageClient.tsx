@@ -1,15 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import { LoginForm } from "@/components/common/LoginForm";
 import { SignupForm } from "@/components/common/SignupForm";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
-import { H2, Muted } from "@/components/ui/Typography";
-import { cn } from "@/lib/utils";
+import { Tabs } from "@/components/ui/Tabs";
 
 export function AuthPageClient(): JSX.Element {
   const router = useRouter();
@@ -31,62 +29,38 @@ export function AuthPageClient(): JSX.Element {
   }, [router]);
 
   return (
-    <Container className="py-14">
-      <Card className="mx-auto max-w-md">
-        <CardHeader>
-          <div className="mb-5 flex justify-center">
-            <Image
-              src="/images/brand/logo.png"
-              alt="VRC Rides logo"
-              width={220}
-              height={220}
-              className="h-auto w-44"
-              priority
-            />
-          </div>
-          <div className="border-border mb-4 flex rounded-lg border p-1">
-            <button
-              type="button"
-              onClick={switchToLogin}
-              className={cn(
-                "flex-1 rounded-md py-2 text-sm font-medium transition",
-                activeTab === "login" ? "bg-primary text-white" : "text-textMuted hover:text-text",
-              )}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              onClick={switchToSignup}
-              className={cn(
-                "flex-1 rounded-md py-2 text-sm font-medium transition",
-                activeTab === "signup" ? "bg-primary text-white" : "text-textMuted hover:text-text",
-              )}
-            >
-              Sign up
-            </button>
-          </div>
+    <Container className="py-fl-xl">
+      <Card className="p-fl-m sm:p-fl-l mx-auto max-w-lg rounded-md">
+        <Tabs
+          className="mb-fl-m flex w-full [&>button]:flex-1"
+          label="Log in or create an account"
+          value={activeTab}
+          onChange={(v) => (v === "login" ? switchToLogin() : switchToSignup())}
+          options={[
+            { value: "login", label: "Log in" },
+            { value: "signup", label: "Sign up" },
+          ]}
+        />
+        <div className="mb-fl-s space-y-1">
           {activeTab === "login" ? (
             <>
-              <H2>Sign in</H2>
-              <Muted>
-                Sign in to manage your bookings, list your ride, or access the dashboard.
-              </Muted>
+              <h1 className="t-h2">Welcome back</h1>
+              <p className="text-textMuted">
+                Log in to manage your trips, your cars and your messages.
+              </p>
             </>
           ) : (
             <>
-              <H2>Create account</H2>
-              <Muted>One account to rent, list your car, sell and buy.</Muted>
+              <h1 className="t-h2">Create your account</h1>
+              <p className="text-textMuted">One account to rent, list your car, sell and buy.</p>
             </>
           )}
-        </CardHeader>
-        <CardBody>
-          {activeTab === "login" ? (
-            <LoginForm onSwitchToSignup={switchToSignup} />
-          ) : (
-            <SignupForm onSwitchToLogin={switchToLogin} />
-          )}
-        </CardBody>
+        </div>
+        {activeTab === "login" ? (
+          <LoginForm onSwitchToSignup={switchToSignup} />
+        ) : (
+          <SignupForm onSwitchToLogin={switchToLogin} />
+        )}
       </Card>
     </Container>
   );

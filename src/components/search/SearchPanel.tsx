@@ -1,0 +1,310 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+
+import { Combo, fieldBox, fieldInput, fieldLabel } from "@/components/search/Combo";
+import { DateRangePicker, formatRange } from "@/components/ui/DateRangePicker";
+import { apiGet } from "@/lib/api";
+import {
+  cityLabel,
+  hrefWith,
+  type CityCount,
+  type MakeCount,
+  type Mode,
+  type Params,
+} from "@/lib/search";
+import { cn } from "@/lib/utils";
+
+interface PlaceSuggestion {
+  label: string;
+  near: string;
+  count: number;
+}
+
+export type ModeOptions = Record<Mode, { cities: CityCount[]; makes: MakeCount[] }>;
+
+/** Filters that live under the results, kept when the search box is used again in the same mode. */
+const KEPT = [
+  "year_min",
+  "year_max",
+  "price_min",
+  "transmission",
+  "era",
+  "instant_book",
+  "sort",
+  "radius_km",
+];
+
+const tabClass =
+  "relative -mb-px rounded-t-md border border-b-0 px-[1.3em] py-[0.5em] font-semibold transition-colors";
+
+function Tabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }): JSX.Element {
+  return (
+    <div role="tablist" aria-label="Rent or buy" className="flex gap-[0.3em]">
+      {(["rent", "buy"] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          role="tab"
+          id={`search-tab-${m}`}
+          aria-selected={mode === m}
+          aria-controls="search-panel"
+          onClick={() => onChange(m)}
+          className={cn(
+            tabClass,
+            mode === m
+              ? "border-border text-text z-10 bg-white"
+              : "bg-muted text-textMuted hover:text-text border-transparent",
+          )}
+        >
+          {m === "rent" ? "Rent" : "Buy"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The search box on the home page and above the results: a white panel with Rent and Buy tabs
+ * attached, and bordered fields of equal height. Rent: Where, Pickup date, Return date, Make.
+ * Buy: Make or model, Where, Maximum price. On a phone the fields stack, dates side by side.
+ */
+export function SearchPanel({
+  initialMode,
+  options,
+  params = {},
+  makeLabel,
+  className,
+  onDone,
+}: {
+  initialMode: Mode;
+  options: ModeOptions;
+  params?: Params;
+  /** The proper name of the make in the URL ("Chevrolet" for "chevy"). */
+  makeLabel?: string | null;
+  className?: string;
+  /** Called after searching (closes the phone sheet). */
+  onDone?: () => void;
+}): JSX.Element {
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [where, setWhere] = useState(params.where ?? "");
+  const [start, setStart] = useState(params.start_date ?? "");
+  const [end, setEnd] = useState(params.end_date ?? "");
+  const [make, setMake] = useState(makeLabel || params.make || "");
+  const [q, setQ] = useState(params.q ?? "");
+  const [maxPrice, setMaxPrice] = useState(params.price_max ?? "");
+  const { cities, makes } = options[mode];
+
+  const suggestPlaces = useCallback(
+    async (typed: string) => {
+      const { data } = await apiGet<PlaceSuggestion[]>(
+        `/api/places/?q=${encodeURIComponent(typed)}&mode=${mode}`,
+      );
+      return data.map((s) => ({ value: s.near, label: s.label, count: s.count }));
+    },
+    [mode],
+  );
+  const cityOptions = cities.map((c) => ({ value: c.city, label: cityLabel(c), count: c.count }));
+  const makeOptions = makes.map((m) => ({ value: m.make, label: m.make, count: m.count }));
+
+  function onSubmit(e: FormEvent): void {
+    e.preventDefault();
+    const kept: Params = {};
+    if (mode === initialMode) for (const k of KEPT) kept[k] = params[k];
+    const next: Params =
+      mode === "rent"
+        ? {
+            ...kept,
+            where: where.trim(),
+            start_date: start && end ? start : "",
+            end_date: start && end ? end : "",
+            make: make.trim(),
+          }
+        : { ...kept, q: q.trim(), where: where.trim(), price_max: maxPrice.replace(/[^\d]/g, "") };
+    router.push(hrefWith(mode === "rent" ? "/vehicles" : "/buy", {}, next));
+    onDone?.();
+  }
+
+  return (
+    <div className={className}>
+      <Tabs mode={mode} onChange={setMode} />
+      <form
+        id="search-panel"
+        role="tabpanel"
+        aria-labelledby={`search-tab-${mode}`}
+        onSubmit={onSubmit}
+        className={cn(
+          "border-border grid gap-[0.5em] rounded-tr-lg rounded-b-lg border bg-white p-[0.55em] shadow-[0_0.6em_1.6em_-0.8em_rgb(0_0_0/0.35)]",
+          mode === "rent"
+            ? "min-[56rem]:grid-cols-[minmax(0,1.35fr)_minmax(0,2fr)_minmax(0,1fr)_auto]"
+            : "min-[56rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_auto]",
+        )}
+      >
+        {mode === "rent" ? (
+          <>
+            <Combo
+              id="search-where"
+              label="Where"
+              value={where}
+              onChange={setWhere}
+              options={cityOptions}
+              suggest={suggestPlaces}
+              placeholder="City, such as Boise or Toronto"
+            />
+            <DateRangePicker
+              id="search-dates"
+              variant="split"
+              labels={{ start: "Pickup date", end: "Return date" }}
+              placeholder="Add date"
+              start={start}
+              end={end}
+              onChange={(s, e2) => {
+                setStart(s);
+                setEnd(e2);
+              }}
+              className="gap-[0.5em]"
+              fieldClassName={cn(
+                fieldBox,
+                "w-full focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary outline-none",
+              )}
+            />
+            <Combo
+              id="search-make"
+              label="Make"
+              value={make}
+              onChange={setMake}
+              options={makeOptions}
+              placeholder="Any make"
+            />
+          </>
+        ) : (
+          <>
+            <Combo
+              id="search-q"
+              label="Make or model"
+              value={q}
+              onChange={setQ}
+              options={makeOptions}
+              placeholder="Mustang, Cadillac"
+            />
+            <Combo
+              id="search-where"
+              label="Where"
+              value={where}
+              onChange={setWhere}
+              options={cityOptions}
+              suggest={suggestPlaces}
+              placeholder="Anywhere"
+            />
+            <label htmlFor="search-price" className={fieldBox}>
+              <span className={fieldLabel}>Maximum price</span>
+              <input
+                id="search-price"
+                inputMode="numeric"
+                className={fieldInput}
+                placeholder="Any price"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+              />
+            </label>
+          </>
+        )}
+        <button
+          type="submit"
+          className="bg-primary hover:bg-primaryHover focus-visible:ring-primary search-field rounded-md px-[2em] font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+        >
+          Search
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/** Phone results: one bordered box saying what is searched; it opens the full search in a sheet. */
+export function SearchSummaryBox({
+  mode,
+  options,
+  params,
+  makeLabel,
+}: {
+  mode: Mode;
+  options: ModeOptions;
+  params: Params;
+  makeLabel?: string | null;
+}): JSX.Element {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      html.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const parts =
+    mode === "rent"
+      ? [
+          params.where || "Anywhere",
+          params.start_date && params.end_date
+            ? formatRange(params.start_date, params.end_date)
+            : "Any dates",
+          makeLabel || params.make || "Any make",
+        ]
+      : [
+          params.q || "Any car",
+          params.where || "Anywhere",
+          params.price_max
+            ? `Up to $${Number(params.price_max).toLocaleString("en-US")}`
+            : "Any price",
+        ];
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={cn(fieldBox, "w-full")}
+        aria-haspopup="dialog"
+      >
+        <span className={fieldLabel}>{mode === "rent" ? "Rent" : "Buy"}</span>
+        <span className="block truncate">{parts.join(", ")}</span>
+      </button>
+      {open ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search"
+          className="fixed inset-0 z-[60] overflow-y-auto bg-white"
+        >
+          <div className="px-gutter flex items-center justify-between py-[0.8em]">
+            <p className="t-card">Search</p>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="border-border min-h-10 rounded-md border px-[1em] font-semibold"
+            >
+              Close
+            </button>
+          </div>
+          <SearchPanel
+            initialMode={mode}
+            options={options}
+            params={params}
+            makeLabel={makeLabel}
+            className="px-gutter pb-[2em]"
+            onDone={() => setOpen(false)}
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}

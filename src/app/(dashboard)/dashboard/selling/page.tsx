@@ -1,11 +1,10 @@
-/* eslint-disable @next/next/no-img-element -- photos come from the API's media host */
 "use client";
 
 import Link from "next/link";
 
-import { photoUrl } from "@/components/features/Cards";
+import { CarPhoto, photoUrl } from "@/components/features/Cards";
 import { Async, Empty, Notice, PageTitle, StatusBadge } from "@/components/common/States";
-import { Button } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
@@ -15,13 +14,13 @@ import { market } from "@/lib/vrc";
 export default function SellingPage(): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => market.mine());
   return (
-    <div className="space-y-5">
+    <div className="space-y-fl-m">
       <PageTitle
         title="Selling"
         subtitle="List a car for sale. No listing fee; VRC Rides takes no payment."
         actions={
-          <Link href={ROUTES.SELLING_NEW}>
-            <Button>Sell a car</Button>
+          <Link href={ROUTES.SELLING_NEW} className={buttonClass("primary", "md")}>
+            Sell a car
           </Link>
         }
       />
@@ -32,23 +31,29 @@ export default function SellingPage(): JSX.Element {
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(items) =>
           items.length ? (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="gap-fl-s grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(22*var(--u))),1fr))]">
               {items.map((l) => (
-                <Link key={l.id} href={`${ROUTES.SELLING}/${l.id}`}>
-                  <Card className="hover:border-primary/40 flex gap-4 p-4">
-                    <img
-                      src={photoUrl(l.images, l.era)}
+                <Link
+                  key={l.id}
+                  href={`${ROUTES.SELLING}/${l.id}`}
+                  className="group block min-w-0 rounded-md"
+                >
+                  <Card className="group-hover:border-text/40 flex gap-4 transition-colors">
+                    <CarPhoto
+                      src={photoUrl(l.images)}
                       alt=""
-                      className="h-20 w-28 rounded-md object-cover"
+                      sizes="aspect-[4/3] w-28 shrink-0"
+                      className="rounded-md text-sm"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{l.title}</p>
-                      <p className="text-textMuted text-sm">{money(l.asking_price, l.currency)}</p>
+                      <p className="t-card break-words">{l.title}</p>
+                      <p className="price text-textMuted">{money(l.asking_price, l.currency)}</p>
                       <div className="mt-1 flex items-center gap-2">
                         <StatusBadge status={l.status} />
                         {l.open_offer_count ? (
-                          <span className="text-warning text-sm">
-                            {l.open_offer_count} open offer(s)
+                          <span className="text-warning text-sm font-semibold">
+                            {l.open_offer_count} open{" "}
+                            {l.open_offer_count === 1 ? "offer" : "offers"}
                           </span>
                         ) : null}
                       </div>
@@ -59,7 +64,7 @@ export default function SellingPage(): JSX.Element {
             </div>
           ) : (
             <Empty
-              message="You have no cars for sale."
+              message="You have no cars for sale yet. Listing is free and takes a few minutes."
               action={{ label: "Sell a car", href: ROUTES.SELLING_NEW }}
             />
           )

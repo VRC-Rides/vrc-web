@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import type { InputHTMLAttributes } from "react";
 
+import { controlClass, errorClass, hintClass, labelClass } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -18,22 +19,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div className="w-full space-y-1.5">
       {label ? (
-        <label htmlFor={inputId} className="text-text text-sm font-medium">
+        <label htmlFor={inputId} className={labelClass}>
           {label}
         </label>
       ) : null}
       <input
         ref={ref}
         id={inputId}
-        className={cn(
-          "border-border bg-surface text-text focus-visible:ring-primary/50 w-full rounded-md border px-3 py-2 text-sm transition outline-none focus-visible:ring-2",
-          error ? "border-danger" : "",
-          className,
-        )}
+        className={cn(controlClass, error ? "border-danger" : "", className)}
         {...props}
       />
-      {error ? <p className="text-danger text-xs">{error}</p> : null}
-      {!error && helperText ? <p className="text-textMuted text-xs">{helperText}</p> : null}
+      {error ? (
+        <p className={errorClass} role="alert">
+          {error}
+        </p>
+      ) : null}
+      {!error && helperText ? <p className={hintClass}>{helperText}</p> : null}
     </div>
   );
 });

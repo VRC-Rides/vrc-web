@@ -6,9 +6,10 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { VerifyEmailBanner } from "@/components/features/EmailVerification";
+import { buttonClass } from "@/components/ui/Button";
 import { Loading } from "@/components/common/States";
-import { DashboardHeaderActions } from "@/components/layout/DashboardHeaderActions";
-import { APP_NAME, ROUTES } from "@/lib/constants";
+import { Navbar } from "@/components/layout/Navbar";
+import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { admin } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
@@ -47,11 +48,9 @@ function NavGroup({
   pathname: string;
 }): JSX.Element {
   return (
-    <div className="mb-6">
-      <p className="text-textMuted mb-2 px-3 text-xs font-semibold tracking-wide uppercase">
-        {title}
-      </p>
-      <ul className="space-y-1">
+    <div className="mb-fl-m">
+      <p className="mb-2 text-sm font-semibold">{title}</p>
+      <ul>
         {items.map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           return (
@@ -60,15 +59,17 @@ function NavGroup({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "block rounded-md px-3 py-2 text-sm transition-colors",
-                  active ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted",
+                  "flex min-h-11 items-center border-l-[3px] pl-3 transition-colors",
+                  active
+                    ? "border-primary text-text font-semibold"
+                    : "text-textMuted hover:text-text border-transparent",
                 )}
               >
                 {item.label}
                 {item.badge ? (
                   <span
                     data-testid="nav-badge"
-                    className="bg-danger ml-2 rounded-full px-2 py-0.5 text-xs text-white"
+                    className="text-danger ml-2 text-sm font-semibold"
                     aria-label={`${item.badge} unresolved`}
                   >
                     {item.badge}
@@ -88,6 +89,7 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
   const pathname = usePathname();
   const router = useRouter();
   const [unresolvedRefunds, setUnresolvedRefunds] = useState(0);
+  const [navOpen, setNavOpen] = useState(false);
   const isAdmin = Boolean(user?.is_admin);
 
   useEffect(() => {
@@ -116,33 +118,50 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
   }
 
   return (
-    <div className="bg-bg text-text grid min-h-screen grid-cols-1 md:grid-cols-[240px_1fr]">
+    <div className="bg-bg text-text flex min-h-screen flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
         Skip to content
       </a>
-      <aside className="border-border bg-surface border-b p-4 md:border-r md:border-b-0">
-        <Link href={ROUTES.HOME} className="mb-6 block px-3 text-lg font-semibold">
-          {APP_NAME}
-        </Link>
-        <nav aria-label="Dashboard">
-          <NavGroup title="My account" items={MEMBER_NAV} pathname={pathname} />
-          {user.is_admin ? (
-            <NavGroup
-              title="Admin"
-              items={ADMIN_NAV.map((i) =>
-                i.href === "/admin/refunds" ? { ...i, badge: unresolvedRefunds } : i,
-              )}
-              pathname={pathname}
-            />
-          ) : null}
-        </nav>
-      </aside>
-      <div className="flex min-h-screen flex-col">
-        <header className="border-border bg-surface/50 flex h-16 items-center justify-end border-b px-4">
-          <DashboardHeaderActions />
-        </header>
-        <VerifyEmailBanner />
-        <main id="main" className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-6">
+      <Navbar />
+      <VerifyEmailBanner />
+      <div className="flex-1 md:grid md:grid-cols-[minmax(calc(13*var(--u)),calc(17*var(--u)))_minmax(0,1fr)]">
+        <aside className="border-border px-gutter badge-clear border-b pb-4 md:border-r md:border-b-0 md:pr-6 md:pl-[var(--gutter)]">
+          <div className="flex items-center justify-between gap-3 md:hidden">
+            <span className="font-semibold">My account</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className={buttonClass("secondary", "sm")}
+                aria-expanded={navOpen}
+                aria-controls="dashboard-nav"
+                onClick={() => setNavOpen((v) => !v)}
+              >
+                {navOpen ? "Close" : "Sections"}
+              </button>
+            </div>
+          </div>
+          <nav
+            id="dashboard-nav"
+            onClick={() => setNavOpen(false)}
+            aria-label="Dashboard"
+            className={cn("pt-4 md:block md:pt-0", navOpen ? "block" : "hidden")}
+          >
+            <NavGroup title="My account" items={MEMBER_NAV} pathname={pathname} />
+            {user.is_admin ? (
+              <NavGroup
+                title="Admin"
+                items={ADMIN_NAV.map((i) =>
+                  i.href === "/admin/refunds" ? { ...i, badge: unresolvedRefunds } : i,
+                )}
+                pathname={pathname}
+              />
+            ) : null}
+          </nav>
+        </aside>
+        <main
+          id="main"
+          className="px-gutter py-fl-l md:pt-fl-xl w-full min-w-0 flex-1 md:pl-[max(1.5rem,3vw)]"
+        >
           {children}
         </main>
       </div>

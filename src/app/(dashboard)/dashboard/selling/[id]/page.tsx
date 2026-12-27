@@ -8,8 +8,8 @@ import { ListingForm, listingPayload, type ListingDraft } from "@/components/fea
 import { OfferItem } from "@/components/features/OfferItem";
 import { PhotoManager } from "@/components/features/PhotoManager";
 import { FileInput, FormError, Select } from "@/components/common/Fields";
-import { Async, Notice, PageTitle, StatusBadge } from "@/components/common/States";
-import { Button } from "@/components/ui/Button";
+import { Async, Empty, Notice, PageTitle, StatusBadge } from "@/components/common/States";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
@@ -29,27 +29,30 @@ function Documents({ id }: { id: number }): JSX.Element {
     }
   }
   return (
-    <Card className="space-y-3">
-      <h2 className="font-semibold">Private documents</h2>
+    <Card className="space-y-fl-s">
+      <h2 className="t-card">Private documents</h2>
       <p className="text-textMuted text-sm">
         Title, inspection report, receipts. Shared only with the buyer whose offer you accept.
       </p>
-      <ul className="space-y-1 text-sm">
+      <ul className="space-y-1">
         {data?.map((d) => (
           <li key={d.id}>
             <a
-              className="text-primary underline"
+              className="link"
               target="_blank"
               rel="noreferrer"
               href={privateFileUrl(`/api/sale-listings/${id}/documents/${d.id}/file/`)}
             >
               {d.label || d.kind}
-            </a>{" "}
-            · {localDate(d.created_at)}
+            </a>
+            , {localDate(d.created_at)}
           </li>
         ))}
       </ul>
-      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+      <form
+        onSubmit={submit}
+        className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))] items-end"
+      >
         <Select label="Type" name="kind" defaultValue="title">
           <option value="title">Title</option>
           <option value="inspection">Inspection report</option>
@@ -88,7 +91,7 @@ export default function ManageListingPage(): JSX.Element {
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
       {(l) => (
-        <div className="space-y-5">
+        <div className="space-y-fl-m">
           <PageTitle
             title={l.title}
             subtitle={l.status === "draft" ? "Draft: not visible to buyers yet." : undefined}
@@ -96,16 +99,14 @@ export default function ManageListingPage(): JSX.Element {
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={l.status} />
                 {l.status !== "draft" ? (
-                  <Link href={`/buy/${l.id}`}>
-                    <Button size="sm" variant="secondary">
-                      View public page
-                    </Button>
+                  <Link href={`/buy/${l.id}`} className={buttonClass("secondary", "sm")}>
+                    View public page
                   </Link>
                 ) : null}
               </div>
             }
           />
-          <Card className="space-y-3">
+          <Card className="space-y-fl-s">
             {["draft", "withdrawn"].includes(l.status) ? (
               <>
                 {l.publish_issues.length ? (
@@ -138,15 +139,15 @@ export default function ManageListingPage(): JSX.Element {
                 </Button>
               ) : null}
               {["draft", "active", "under_offer"].includes(l.status) ? (
-                <Button variant="ghost" loading={action.busy} onClick={() => run("withdraw")}>
+                <Button variant="secondary" loading={action.busy} onClick={() => run("withdraw")}>
                   Withdraw listing
                 </Button>
               ) : null}
             </div>
             <FormError message={action.error} />
           </Card>
-          <section className="space-y-3">
-            <h2 className="font-semibold">Offers</h2>
+          <section className="space-y-fl-s">
+            <h2 className="t-card">Offers</h2>
             {offers.data?.length ? (
               offers.data.map((o) => (
                 <OfferItem
@@ -159,11 +160,11 @@ export default function ManageListingPage(): JSX.Element {
                 />
               ))
             ) : (
-              <p className="text-textMuted text-sm">No offers yet.</p>
+              <Empty message="No offers yet. Buyers can offer once the listing is published." />
             )}
           </section>
-          <Card className="space-y-3">
-            <h2 className="font-semibold">Photos</h2>
+          <Card className="space-y-fl-s">
+            <h2 className="t-card">Photos</h2>
             <PhotoManager
               photos={l.images}
               upload={(f) => market.addImage(l.id, f)}
@@ -173,8 +174,8 @@ export default function ManageListingPage(): JSX.Element {
           </Card>
           <Documents id={l.id} />
           {l.status !== "sold" ? (
-            <Card className="space-y-4">
-              <h2 className="font-semibold">Details</h2>
+            <Card className="space-y-fl-s">
+              <h2 className="t-card">Details</h2>
               <ListingForm
                 draft={draft ?? l}
                 set={(p) => setDraft((d) => ({ ...(d ?? l), ...p }))}

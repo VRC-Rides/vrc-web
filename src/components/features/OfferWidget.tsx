@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { Notice } from "@/components/common/States";
 import { TextArea } from "@/components/common/Fields";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { ROUTES } from "@/lib/constants";
@@ -23,14 +23,19 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Two buttons first; the form for the one clicked opens in place.
+  const [open, setOpen] = useState<"offer" | "question" | null>(null);
 
   const loginHref = `${ROUTES.LOGIN}?next=/buy/${listing.id}`;
   if (listing.is_seller) {
     return (
-      <Card>
+      <Card className="border-border space-y-fl-s border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1.2rem,1.6vw)]">
         <p className="mb-3">This is your listing.</p>
-        <Link href={`/dashboard/selling/${listing.id}`}>
-          <Button className="w-full">Manage listing &amp; offers</Button>
+        <Link
+          href={`/dashboard/selling/${listing.id}`}
+          className={buttonClass("primary", "md", "w-full")}
+        >
+          Manage listing &amp; offers
         </Link>
       </Card>
     );
@@ -42,7 +47,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
     setError(null);
     try {
       await market.makeOffer(listing.id, amount, message);
-      setDone("Offer sent. The seller has 72 hours to respond; you'll get an email.");
+      setDone("Offer sent. The seller has 72 hours to respond. We'll email you.");
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -64,29 +69,25 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   }
 
   return (
-    <Card className="space-y-4 lg:sticky lg:top-24">
-      <p>
-        <span className="text-2xl font-semibold">
+    <Card className="border-border space-y-[0.8em] border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1rem,1.3vw)]">
+      <p className="flex items-baseline justify-between gap-3">
+        <span className="price font-serif text-[length:var(--step-3)] leading-[1.1] font-medium">
           {money(listing.asking_price, listing.currency)}
         </span>
-        <span className="text-textMuted block text-sm">
+        <span className="text-textMuted">
           {listing.negotiable ? "Open to offers" : "Fixed price"}
         </span>
       </p>
-      {listing.status !== "active" ? (
-        <Notice tone="warning">
-          {listing.status === "under_offer"
-            ? "This car is under offer. New offers are paused."
-            : "This car is no longer available."}
-        </Notice>
+      {listing.status !== "active" && listing.status !== "under_offer" ? (
+        <Notice tone="warning">This car is no longer available.</Notice>
       ) : done ? (
         <Notice tone="success">
           {done}{" "}
-          <Link className="underline" href={ROUTES.BUYING}>
+          <Link className="link" href={ROUTES.BUYING}>
             See my offers
           </Link>
         </Notice>
-      ) : (
+      ) : open === "offer" ? (
         <>
           <Input
             label={`Your offer (${listing.currency})`}
@@ -95,6 +96,7 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
             value={amount}
             readOnly={!listing.negotiable}
             onChange={(e) => setAmount(e.target.value)}
+            autoFocus
           />
           <TextArea
             label="Message (optional)"
@@ -102,36 +104,68 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
             maxLength={2000}
             onChange={(e) => setMessage(e.target.value)}
           />
-          <Button className="w-full" disabled={!amount} loading={busy} onClick={offer}>
-            {listing.negotiable ? "Make an offer" : "Offer asking price"}
-          </Button>
+          <div className="flex gap-[0.5em]">
+            <Button
+              className="flex-1"
+              disabled={!(Number(amount) > 0)}
+              loading={busy}
+              onClick={offer}
+            >
+              {listing.negotiable
+                ? "Send offer"
+                : `Offer ${money(listing.asking_price, listing.currency)}`}
+            </Button>
+            <Button variant="secondary" onClick={() => setOpen(null)}>
+              Cancel
+            </Button>
+          </div>
         </>
-      )}
-      {listing.status === "active" || listing.status === "under_offer" ? (
-        <div className="border-border space-y-2 border-t pt-4">
+      ) : open === "question" ? (
+        <>
           <TextArea
             label="Ask the seller a question"
             value={question}
             maxLength={4000}
             onChange={(e) => setQuestion(e.target.value)}
+            autoFocus
           />
+          <div className="flex gap-[0.5em]">
+            <Button className="flex-1" disabled={!question.trim()} loading={busy} onClick={ask}>
+              Send question
+            </Button>
+            <Button variant="secondary" onClick={() => setOpen(null)}>
+              Cancel
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="grid gap-[0.5em]">
+          {listing.status === "active" ? (
+            <Button
+              className="w-full"
+              onClick={() => (user ? setOpen("offer") : router.push(loginHref))}
+            >
+              {listing.negotiable ? "Make an offer" : "Offer asking price"}
+            </Button>
+          ) : null}
           <Button
             variant="secondary"
             className="w-full"
-            disabled={!question.trim()}
-            loading={busy}
-            onClick={ask}
+            onClick={() => (user ? setOpen("question") : router.push(loginHref))}
           >
-            Send question
+            Ask a question
           </Button>
         </div>
+      )}
+      {listing.status === "under_offer" ? (
+        <p className="text-textMuted text-sm">This car is under offer. New offers are paused.</p>
       ) : null}
       {error ? (
         <p role="alert" className="text-danger text-sm">
           {error}
         </p>
       ) : null}
-      <p className="text-textMuted text-xs">{listing.sale_note}</p>
+      <p className="text-textMuted text-sm">{listing.sale_note}</p>
     </Card>
   );
 }

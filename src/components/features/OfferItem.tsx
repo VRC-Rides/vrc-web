@@ -39,39 +39,39 @@ export function OfferItem({
     });
 
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-fl-s">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           {showListing ? (
-            <Link className="text-primary text-sm underline" href={`/buy/${offer.listing}`}>
+            <Link className="link text-sm" href={`/buy/${offer.listing}`}>
               {offer.listing_title}
             </Link>
           ) : null}
-          <p className="font-medium">
+          <p className="t-card price">
             {fromLabel}: {money(offer.amount, offer.currency)}
           </p>
-          <p className="text-textMuted text-xs">
+          <p className="text-textMuted text-sm">
             {localDate(offer.created_at)}
             {offer.status === "pending"
-              ? ` · expires ${localDate(offer.expires_at, undefined, true)}`
+              ? `, expires ${localDate(offer.expires_at, undefined, true)}`
               : ""}
           </p>
         </div>
         <StatusBadge status={offer.status} />
       </div>
-      {offer.message ? <p className="text-sm italic">&ldquo;{offer.message}&rdquo;</p> : null}
+      {offer.message ? <p className="italic">&ldquo;{offer.message}&rdquo;</p> : null}
       {offer.contacts ? (
         <Notice tone="success">
           <p className="font-medium">Offer accepted. Contact each other to complete the sale:</p>
           <p>
-            Seller: {offer.contacts.seller.name} · {offer.contacts.seller.email}{" "}
+            Seller: {offer.contacts.seller.name}, {offer.contacts.seller.email}{" "}
             {offer.contacts.seller.phone}
           </p>
           <p>
-            Buyer: {offer.contacts.buyer.name} · {offer.contacts.buyer.email}{" "}
+            Buyer: {offer.contacts.buyer.name}, {offer.contacts.buyer.email}{" "}
             {offer.contacts.buyer.phone}
           </p>
-          <p className="text-textMuted mt-1 text-xs">
+          <p className="text-textMuted mt-1 text-sm">
             VRC Rides doesn&apos;t handle payment, escrow or title transfer. Meet safely, verify the
             title and use a secure payment method.
           </p>
@@ -96,21 +96,22 @@ export function OfferItem({
         </div>
       ) : null}
       {offer.status === "pending" && offer.viewer_party === offer.made_by ? (
-        <Button size="sm" variant="ghost" loading={busy} onClick={() => act("withdraw")}>
+        <Button size="sm" variant="secondary" loading={busy} onClick={() => act("withdraw")}>
           Withdraw
         </Button>
       ) : null}
       {showCounter ? (
-        <div className="flex items-end gap-2">
-          <Input
-            label={`Counter amount (${offer.currency})`}
-            type="number"
-            min={1}
-            value={counter}
-            onChange={(e) => setCounter(e.target.value)}
-          />
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="w-[min(14em,100%)]">
+            <Input
+              label={`Counter amount (${offer.currency})`}
+              type="number"
+              min={1}
+              value={counter}
+              onChange={(e) => setCounter(e.target.value)}
+            />
+          </div>
           <Button
-            size="sm"
             disabled={!counter}
             loading={busy}
             onClick={() =>

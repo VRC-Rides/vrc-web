@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { isoDay, login, mockStripe, open } from "./fixtures";
+import { isoDay, login, mockStripe, open, pickDates } from "./fixtures";
 
 // Journeys run once (desktop); screens.spec.ts covers both sizes.
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 800, "journeys run on desktop only");
@@ -21,13 +21,12 @@ test("rent a 1977 car: dates, price breakdown, book, pay with (fake) Stripe, con
   const start = isoDay(21 + Math.floor(Math.random() * 200));
   const end = new Date(`${start}T12:00:00Z`);
   end.setUTCDate(end.getUTCDate() + 2);
-  // Re-fill until the quote shows: a fill that lands before hydration finishes is lost.
+  // Retry until the quote shows: a click that lands before hydration finishes is lost.
   await expect(async () => {
-    await page.getByLabel("Pickup").fill(start);
-    await page.getByLabel("Return").fill(end.toISOString().slice(0, 10));
+    await pickDates(page, /Pickup date/, start, end.toISOString().slice(0, 10));
     await expect(page.getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Book now" }).click();
+  await page.getByRole("button", { name: "Book this car" }).click();
 
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
   await page.getByRole("button", { name: "Continue to payment" }).click();
@@ -40,22 +39,26 @@ test("make an offer on a car for sale; the seller sees it", async ({ page, brows
   await login(page, "renter@example.com");
   await open(page, "/buy");
   await page
-    .getByRole("link", { name: /1977 Ford Bronco/ })
+    .getByRole("link", { name: /1977 Cadillac DeVille/ })
     .first()
     .click();
   await page.waitForLoadState("networkidle");
-  await page.getByLabel(/Your offer/).fill("35500");
-  await page.getByRole("button", { name: "Make an offer" }).click();
+  // The form opens from its button; sending stays off until there is an amount.
+  await page.locator("#offer").getByRole("button", { name: "Make an offer" }).click();
+  const send = page.locator("#offer").getByRole("button", { name: "Send offer" });
+  await expect(send).toBeDisabled();
+  await page.getByLabel(/Your offer/).fill("14200");
+  await send.click();
   await expect(page.getByText(/offer (was )?sent|your offer/i).first()).toBeVisible();
 
   const seller = await browser.newPage();
   await login(seller, "owner@example.com");
   await open(seller, "/dashboard/selling");
   await seller
-    .getByRole("link", { name: /1977 Ford Bronco/ })
+    .getByRole("link", { name: /1977 Cadillac DeVille/ })
     .first()
     .click();
-  await expect(seller.getByText(/35,500/).first()).toBeVisible();
+  await expect(seller.getByText(/14,200/).first()).toBeVisible();
   await seller.close();
 });
 
@@ -209,4 +212,23 @@ test("payout setup states, 503 on onboarding, and refresh on return", async ({ p
   }));
   await open(page, "/dashboard/payouts?stripe=return");
   await expect(page.getByTestId("payout-status-ready")).toBeVisible();
+});
+
+test("request to book opens the trip at the top, header and TEST bar showing", async ({ page }) => {
+  await login(page, "renter@example.com");
+  // The Cadillac needs the owner's approval, so booking it is a request, with no payment step.
+  await open(page, "/vehicles/2");
+  await page.waitForLoadState("networkidle");
+  const start = isoDay(30 + Math.floor(Math.random() * 300));
+  const end = new Date(`${start}T12:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 2);
+  await expect(async () => {
+    await pickDates(page, /Pickup date/, start, end.toISOString().slice(0, 10));
+    await expect(page.locator("#book").getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
+  }).toPass({ timeout: 30_000 });
+  await page.locator("#book").getByRole("button", { name: "Request to book" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/bookings\/\d+/);
+  await expect(page.getByText(/Waiting for owner/i).first()).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

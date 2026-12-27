@@ -42,7 +42,7 @@ export function NearFilter({
   }
 
   return (
-    <div ref={anchor} className="space-y-3">
+    <div ref={anchor} className="space-y-fl-s">
       <label className="block space-y-1 text-sm">
         <span className="font-medium">Near (city)</span>
         <input
@@ -77,7 +77,7 @@ export function NearFilter({
         Use my location
       </button>
       {message ? (
-        <p role="status" className="text-textMuted text-xs">
+        <p role="status" className="text-textMuted text-sm">
           {message}
         </p>
       ) : null}

@@ -25,7 +25,19 @@ export const ROUTES = {
   HELP: "/help",
   PRIVACY: "/privacy",
   TERMS: "/terms",
+  SELL_YOUR_CAR: "/sell-your-car",
+  RENT_OUT: "/list-your-car",
+  PHOTO_CREDITS: "/photo-credits",
 } as const;
+
+/** The main menu: the same links in the header, the phone menu and the footer. */
+export const MAIN_LINKS = [
+  { href: ROUTES.VEHICLES, label: "Rent a classic" },
+  { href: ROUTES.BUY, label: "Buy a classic" },
+  { href: ROUTES.SELL_YOUR_CAR, label: "Sell your car" },
+  { href: ROUTES.RENT_OUT, label: "Rent out your car" },
+  { href: ROUTES.HELP, label: "Help" },
+] as const;
 
 export const bookingHref = (id: number | string): string => `/dashboard/bookings/${id}`;
 

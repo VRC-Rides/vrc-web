@@ -89,7 +89,7 @@ _Review based on codebase audit (layout, components, pages, tokens). Run the app
 
 ### Current
 
-- H1 (responsive), Lead, H2, H3, Text, Muted; Plus Jakarta Sans.
+- H1 (responsive), Lead, H2, H3, Text, Muted; Archivo (see docs/design/design-system.md).
 - Section titles (e.g. “Featured vehicles,” “Browse by city”) are H2; body is Text/Muted.
 
 ### Recommendations

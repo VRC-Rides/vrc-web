@@ -9,17 +9,17 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantClassMap: Record<BadgeVariant, string> = {
-  default: "bg-muted text-text",
-  success: "bg-success/20 text-success",
-  warning: "bg-warning/20 text-warning",
-  danger: "bg-danger/20 text-danger",
+  default: "text-textMuted",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
 };
 
 export function Badge({ className, variant = "default", ...props }: BadgeProps): JSX.Element {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
+        "inline-flex items-center gap-1.5 text-sm font-semibold",
         variantClassMap[variant],
         className,
       )}

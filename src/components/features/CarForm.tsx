@@ -9,15 +9,10 @@ import { cars, type Country, type OwnerVehicle } from "@/lib/vrc";
 export type CarDraft = Partial<OwnerVehicle> & { capacity?: number };
 
 export const EMPTY_CAR: CarDraft = {
-  year: 1977,
   make: "",
   model: "",
   trim: "",
   description: "",
-  transmission: "manual",
-  fuel: "gasoline",
-  condition: "excellent",
-  capacity: 4,
   country: "US",
   state: "",
   city: "",
@@ -55,14 +50,14 @@ interface SectionProps {
 
 export function CarBasics({ car, set }: SectionProps): JSX.Element {
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
       <Input
         label="Year"
         type="number"
         min={1885}
         max={new Date().getFullYear() + 1}
         value={car.year ?? ""}
-        onChange={(e) => set({ year: Number(e.target.value) })}
+        onChange={(e) => set({ year: e.target.value ? Number(e.target.value) : undefined })}
         required
       />
       <Input
@@ -86,14 +81,26 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
       />
       <Select
         label="Transmission"
-        value={car.transmission}
+        value={car.transmission ?? ""}
         onChange={(e) => set({ transmission: e.target.value })}
+        required
       >
+        <option value="" disabled>
+          Choose
+        </option>
         <option value="manual">Manual</option>
         <option value="automatic">Automatic</option>
         <option value="other">Other</option>
       </Select>
-      <Select label="Fuel" value={car.fuel} onChange={(e) => set({ fuel: e.target.value })}>
+      <Select
+        label="Fuel"
+        value={car.fuel ?? ""}
+        onChange={(e) => set({ fuel: e.target.value })}
+        required
+      >
+        <option value="" disabled>
+          Choose
+        </option>
         <option value="gasoline">Gasoline</option>
         <option value="diesel">Diesel</option>
         <option value="electric">Electric</option>
@@ -102,9 +109,13 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
       </Select>
       <Select
         label="Condition"
-        value={car.condition}
+        value={car.condition ?? ""}
         onChange={(e) => set({ condition: e.target.value })}
+        required
       >
+        <option value="" disabled>
+          Choose
+        </option>
         <option value="concours">Concours</option>
         <option value="excellent">Excellent</option>
         <option value="good">Good</option>
@@ -115,24 +126,25 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
         type="number"
         min={1}
         max={12}
-        value={car.capacity ?? car.seats ?? 2}
-        onChange={(e) => set({ capacity: Number(e.target.value) })}
+        value={car.capacity ?? car.seats ?? ""}
+        onChange={(e) => set({ capacity: e.target.value ? Number(e.target.value) : undefined })}
+        required
       />
       <Input
-        label="Odometer (optional)"
+        label="Mileage (optional)"
         type="number"
         min={0}
         value={car.mileage ?? ""}
         onChange={(e) => set({ mileage: e.target.value ? Number(e.target.value) : null })}
       />
       <Input
-        label="Licence plate / registration"
+        label="License plate / registration"
         value={car.registration_number ?? ""}
         onChange={(e) => set({ registration_number: e.target.value })}
         helperText="Private: never shown publicly."
         required
       />
-      <div className="sm:col-span-3">
+      <div className="col-span-full">
         <TextArea
           label="Description"
           placeholder="History, restoration, what makes it special…"
@@ -148,7 +160,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
   const regions = useRegions();
   const country = (car.country ?? "US") as Country;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
       <Select
         label="Country"
         value={country}
@@ -189,7 +201,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
         onChange={(e) => set({ postal_code: e.target.value })}
         helperText="Private."
       />
-      <div className="sm:col-span-2">
+      <div className="col-span-full">
         <Input
           label="Pickup address"
           value={car.address_line ?? ""}
@@ -197,7 +209,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
           helperText="Private: shared only with a confirmed renter."
         />
       </div>
-      <div className="sm:col-span-2">
+      <div className="col-span-full">
         <TextArea
           label="Pickup instructions (optional)"
           value={car.pickup_instructions ?? ""}
@@ -211,7 +223,7 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
 export function CarPricing({ car, set }: SectionProps): JSX.Element {
   const currency = car.country === "CA" ? "CAD" : "USD";
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
       <Input
         label={`Daily rate (${currency})`}
         type="number"
@@ -279,7 +291,7 @@ export function CarPricing({ car, set }: SectionProps): JSX.Element {
           max={99}
           value={car.min_renter_age ?? 25}
           onChange={(e) => set({ min_renter_age: Number(e.target.value) })}
-          helperText="Renters need an approved licence valid through the return date."
+          helperText="Renters need an approved license valid through the return date."
         />
       ) : null}
       <Input
@@ -291,7 +303,7 @@ export function CarPricing({ car, set }: SectionProps): JSX.Element {
           set({ daily_distance_limit: e.target.value ? Number(e.target.value) : null })
         }
       />
-      <p className="text-textMuted text-sm sm:col-span-2">
+      <p className="text-textMuted col-span-full text-sm">
         VRC Rides keeps a 15% commission from each rental; you receive the rest 24 hours after the
         trip.
       </p>

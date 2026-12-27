@@ -38,7 +38,7 @@ export async function login(page: Page, email: string): Promise<void> {
   await page.goto("/login", { waitUntil: "networkidle" });
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
+  await page.locator("form").getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/(dashboard|admin)/);
   await page.waitForLoadState("networkidle");
 }
@@ -76,5 +76,27 @@ export async function loginWith(page: Page, email: string, password: string): Pr
   await page.goto("/login", { waitUntil: "networkidle" });
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
+  await page.locator("form").getByRole("button", { name: "Log in" }).click();
+}
+
+/**
+ * Pick a date range in the site's date range picker: open it from its button, page forward to
+ * each month, click the start and end days, then Done.
+ */
+export async function pickDates(
+  page: Page,
+  trigger: string | RegExp,
+  start: string,
+  end: string,
+): Promise<void> {
+  await page.getByRole("button", { name: trigger }).first().click();
+  const dialog = page.getByRole("dialog");
+  for (const iso of [start, end]) {
+    const day = dialog.locator(`[data-date="${iso}"]`);
+    for (let i = 0; i < 24 && !(await day.isVisible()); i++) {
+      await dialog.getByRole("button", { name: "Next month" }).click();
+    }
+    await day.click();
+  }
+  await dialog.getByRole("button", { name: "Done" }).click();
 }

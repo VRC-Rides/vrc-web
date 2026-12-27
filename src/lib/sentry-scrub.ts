@@ -1,6 +1,6 @@
 /**
  * What may leave the app in an error report. Every Sentry event and breadcrumb goes
- * through these functions: no licence, insurance, identity or payment data, no
+ * through these functions: no license, insurance, identity or payment data, no
  * cookies, headers, request bodies or query strings (Stripe puts the PaymentIntent
  * client secret in the return URL), and only the user's id.
  * Mobile keeps a copy in vrc-mobile/src/lib/sentry-scrub.ts: change both together.

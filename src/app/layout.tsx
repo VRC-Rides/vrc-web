@@ -1,4 +1,4 @@
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -8,16 +8,19 @@ import { AppProviders } from "@/providers/AppProviders";
 
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+// Two self-hosted families (both SIL Open Font License, see PHOTO_CREDITS.md): Archivo for text,
+// Besley for headings. Variable fonts, Latin subset.
+const archivo = localFont({
+  src: "./fonts/archivo-latin-wght-normal.woff2",
+  weight: "100 900",
   display: "swap",
   variable: "--font-sans",
 });
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
+const besley = localFont({
+  src: "./fonts/besley-latin-wght-normal.woff2",
+  weight: "400 900",
   display: "swap",
-  variable: "--font-display",
+  variable: "--font-serif",
 });
 
 export const metadata: Metadata = {
@@ -41,11 +44,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>): JSX.Element {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${plusJakarta.variable} ${fraunces.variable}`}
-    >
+    <html lang="en" suppressHydrationWarning className={`${archivo.variable} ${besley.variable}`}>
       <body className="font-sans antialiased">
         <AppProviders>
           <TestBanner />

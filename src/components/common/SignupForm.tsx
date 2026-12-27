@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { Select } from "@/components/common/Fields";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Muted } from "@/components/ui/Typography";
 import type { RegisterCountry } from "@/lib/auth";
 import { ROUTES } from "@/lib/constants";
 import { errorMessage } from "@/lib/vrc";
@@ -15,7 +14,6 @@ import { useAuth } from "@/providers/AuthProvider";
 
 /** One account for everything: rent a car, list your cars, sell and buy. */
 export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void }): JSX.Element {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { register: doRegister, loading } = useAuth();
   const [form, setForm] = useState({
@@ -45,15 +43,15 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
     }
     try {
       const user = await doRegister({ ...form, accept_terms: true });
-      router.push(safeNext ?? (user.role === "admin" ? ROUTES.ADMIN : ROUTES.DASHBOARD));
+      // A full page load: the router may hold a login redirect it prefetched while logged out.
+      window.location.assign(safeNext ?? (user.role === "admin" ? ROUTES.ADMIN : ROUTES.DASHBOARD));
     } catch (err) {
       setError(errorMessage(err, "Could not create your account."));
     }
   }
 
   return (
-    <form className="space-y-4" onSubmit={onSubmit} noValidate>
-      <Muted>One account lets you rent cars, list your own, sell and buy.</Muted>
+    <form className="space-y-fl-s" onSubmit={onSubmit} noValidate>
       <div className="grid grid-cols-2 gap-3">
         <Input
           label="First name"
@@ -108,11 +106,11 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
         />
         <span>
           I agree to the{" "}
-          <Link className="text-primary underline" href={ROUTES.TERMS}>
+          <Link className="link" href={ROUTES.TERMS}>
             Terms
           </Link>{" "}
           and{" "}
-          <Link className="text-primary underline" href={ROUTES.PRIVACY}>
+          <Link className="link" href={ROUTES.PRIVACY}>
             Privacy Policy
           </Link>
           .
@@ -128,7 +126,7 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
       </Button>
       <p className="text-center text-sm">
         Already have an account?{" "}
-        <button type="button" className="text-primary underline" onClick={onSwitchToLogin}>
+        <button type="button" className="link" onClick={onSwitchToLogin}>
           Log in
         </button>
       </p>

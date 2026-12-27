@@ -37,7 +37,7 @@ export function SaveSearchButton({
   if (!user) {
     return (
       <Link
-        className="text-primary text-sm underline"
+        className="link text-sm"
         href={`${ROUTES.LOGIN}?next=${kind === "rent" ? "/vehicles" : "/buy"}`}
       >
         Log in to save this search

@@ -72,7 +72,7 @@ export default function AdminBookingsPage(): JSX.Element {
   const list = useLoad(() => admin.bookings(status || undefined), [status]);
   const refunds = useLoad(() => admin.refunds());
   return (
-    <div className="space-y-6">
+    <div className="space-y-fl-m">
       <PageTitle
         title="Bookings & refunds"
         subtitle="Refunds reverse the owner's transfer proportionally if it was already paid out."
@@ -102,16 +102,16 @@ export default function AdminBookingsPage(): JSX.Element {
             {rows(d).map((b) => (
               <Card key={b.id} className="space-y-2 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link className="text-primary font-medium underline" href={bookingHref(b.id)}>
+                  <Link className="link" href={bookingHref(b.id)}>
                     #{b.id} {b.vehicle_name}
                   </Link>
                   <StatusBadge status={b.status} />
                 </div>
                 <p className="text-sm">
-                  {b.renter_name} · {localDate(b.start_at, b.timezone)} →{" "}
-                  {localDate(b.end_at, b.timezone)} · {money(b.total_amount, b.currency)}
+                  {b.renter_name}, {localDate(b.start_at, b.timezone)} to{" "}
+                  {localDate(b.end_at, b.timezone)}, {money(b.total_amount, b.currency)}
                   {Number(b.refund_amount)
-                    ? ` · refunded ${money(b.refund_amount, b.currency)}`
+                    ? `, refunded ${money(b.refund_amount, b.currency)}`
                     : ""}
                 </p>
                 {["confirmed", "in_progress", "completed", "cancelled"].includes(b.status) ? (
@@ -123,25 +123,29 @@ export default function AdminBookingsPage(): JSX.Element {
         )}
       </Async>
       <section className="space-y-2">
-        <h2 className="font-semibold">Recent refunds</h2>
+        <h2 className="t-card">Recent refunds</h2>
         <Async
           loading={refunds.loading}
           error={refunds.error}
           data={refunds.data}
           onRetry={refunds.reload}
         >
-          {(d) => (
-            <ul className="space-y-1 text-sm">
-              {rows(d)
-                .slice(0, 50)
-                .map((r) => (
-                  <li key={r.id}>
-                    {localDate(r.created_at)} · booking #{r.booking_id} ·{" "}
-                    {money(r.amount, r.currency)} · {r.reason} · <StatusBadge status={r.status} />
-                  </li>
-                ))}
-            </ul>
-          )}
+          {(d) =>
+            rows(d).length === 0 ? (
+              <p className="text-textMuted text-sm">No refunds yet.</p>
+            ) : (
+              <ul className="space-y-1 text-sm">
+                {rows(d)
+                  .slice(0, 50)
+                  .map((r) => (
+                    <li key={r.id}>
+                      {localDate(r.created_at)}, booking #{r.booking_id},{" "}
+                      {money(r.amount, r.currency)}, {r.reason}, <StatusBadge status={r.status} />
+                    </li>
+                  ))}
+              </ul>
+            )
+          }
         </Async>
       </section>
     </div>

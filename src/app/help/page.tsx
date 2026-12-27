@@ -23,7 +23,7 @@ export default function HelpPage(): JSX.Element {
             24 hours, then you have 60 minutes to pay.
           </li>
           <li>
-            Driving it yourself? Add your driving licence under Dashboard → Identity. It must be
+            Driving it yourself? Add your driving license under Dashboard, then Identity. It must be
             approved, valid through the return date, and you must meet the car&apos;s minimum age.
           </li>
           <li>
@@ -36,7 +36,7 @@ export default function HelpPage(): JSX.Element {
             released after a clean return.
           </li>
           <li>
-            At pickup and return, both of you record the odometer, fuel and photos in the booking.
+            At pickup and return, both of you record the mileage, fuel and photos in the booking.
           </li>
         </ul>
       </section>
@@ -56,7 +56,7 @@ export default function HelpPage(): JSX.Element {
         <ul>
           <li>
             Use{" "}
-            <Link className="text-primary underline" href={ROUTES.MY_CARS_NEW}>
+            <Link className="link" href={ROUTES.MY_CARS_NEW}>
               List my car
             </Link>
             : details, location, your own daily and weekend price, minimum days, deposit and policy.
@@ -107,7 +107,7 @@ export default function HelpPage(): JSX.Element {
         </ul>
         <p>
           Still stuck?{" "}
-          <Link className="text-primary underline" href={ROUTES.CONTACT}>
+          <Link className="link" href={ROUTES.CONTACT}>
             Contact us
           </Link>
           .

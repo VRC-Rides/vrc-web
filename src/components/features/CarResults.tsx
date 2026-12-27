@@ -4,13 +4,18 @@ import { useState } from "react";
 
 import { AreaMap } from "@/components/features/AreaMap";
 import { toArea } from "@/lib/map";
-import { CarCard } from "@/components/features/Cards";
+import { CarCard, type PlaceContext } from "@/components/features/CarCards";
 import { MAPBOX_TOKEN } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import type { Vehicle } from "@/lib/vrc";
 
 /** Cars as a list; with a map key, also a map of approximate areas (list is the default and the fallback). */
-export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
+export function CarResults({
+  cars,
+  place,
+  unit,
+  from,
+}: { cars: Vehicle[] } & PlaceContext): JSX.Element {
   const [view, setView] = useState<"list" | "map">("list");
   const areas = cars
     .map((c) =>
@@ -26,9 +31,9 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
   const canMap = Boolean(MAPBOX_TOKEN);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-fl-s">
       {canMap ? (
-        <div role="group" aria-label="Results view" className="bg-muted inline-flex rounded-lg p-1">
+        <div role="group" aria-label="Results view" className="inline-flex gap-[1.6em]">
           {(["list", "map"] as const).map((v) => (
             <button
               key={v}
@@ -36,8 +41,10 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
               aria-pressed={view === v}
               onClick={() => setView(v)}
               className={cn(
-                "focus-visible:ring-primary/50 rounded-md px-4 py-1.5 text-sm font-medium capitalize focus-visible:ring-2 focus-visible:outline-none",
-                view === v ? "bg-surface shadow-sm" : "text-textMuted",
+                "min-h-10 border-b-[3px] py-[0.35em] capitalize",
+                view === v
+                  ? "border-primary font-bold"
+                  : "text-textMuted border-transparent font-medium",
               )}
             >
               {v}
@@ -48,15 +55,15 @@ export function CarResults({ cars }: { cars: Vehicle[] }): JSX.Element {
       {canMap && view === "map" ? (
         <div className="space-y-2">
           <AreaMap areas={areas} height={480} />
-          <p className="text-textMuted text-xs">
+          <p className="text-textMuted text-sm">
             Circles show the general area (about 1 km). Exact addresses are shared after a booking
             is confirmed.
           </p>
         </div>
       ) : (
-        <div className="grid content-start gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {cars.map((car) => (
-            <CarCard key={car.id} car={car} />
+        <div className="grid-cards">
+          {cars.map((car, i) => (
+            <CarCard key={car.id} car={car} eager={i < 3} place={place} unit={unit} from={from} />
           ))}
         </div>
       )}

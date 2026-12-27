@@ -8,13 +8,7 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 export function Card({ className, children, ...props }: CardProps): JSX.Element {
   return (
-    <div
-      className={cn(
-        "border-border bg-surface shadow-card rounded-xl border p-6 transition-shadow duration-200 hover:shadow-lg",
-        className,
-      )}
-      {...props}
-    >
+    <div className={cn("border-border bg-surface p-fl-m border", className)} {...props}>
       {children}
     </div>
   );

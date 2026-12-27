@@ -94,7 +94,7 @@ export function VerifyEmailBanner(): JSX.Element | null {
       role="region"
       aria-label="Verify your email"
       data-testid="verify-banner"
-      className="border-warning/40 bg-warning/10 text-text flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2 text-sm"
+      className="border-border bg-muted text-text pr-gutter flex flex-wrap items-center justify-between gap-3 border-b py-2 pl-[var(--badge-side)] text-sm"
     >
       <p>
         <strong>Verify your email address.</strong>{" "}
@@ -134,7 +134,7 @@ export function EmailGate(): JSX.Element {
 
   return (
     <Modal open={open} title="Verify your email to continue" onClose={() => setOpen(false)}>
-      <div className="space-y-4" data-testid="email-gate">
+      <div className="space-y-fl-s" data-testid="email-gate">
         <p className="text-sm">
           Booking, listing a car, making offers and sending messages need a verified email address.
           Open the link in the email we sent you, or ask for a new one.
