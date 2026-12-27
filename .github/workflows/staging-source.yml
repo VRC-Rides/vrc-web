@@ -1,0 +1,25 @@
+# Uploads this repo's code (main) to the VRC Rides test site's source bucket, so the test VM can build
+# it without any GitHub key. Then run vrc-backend's staging workflow, task "up", to deploy it.
+# Role vrcrides-github-source (vrc-backend deploy/aws/bootstrap.yml) can only write vrc-web.tar.gz.
+name: staging-source
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main' && vars.STAGING_SOURCE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::830406157030:role/vrcrides-github-source
+          aws-region: us-west-2
+      - name: Upload the code
+        run: |
+          git archive --format=tar.gz HEAD | aws s3 cp - s3://vrcrides-source-830406157030/vrc-web.tar.gz --only-show-errors
+          echo "Uploaded vrc-web $(git rev-parse --short HEAD)"
