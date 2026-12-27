@@ -43,7 +43,7 @@ export function Navbar(): JSX.Element {
   const account = user
     ? {
         href: dashboardHrefForRole(user.role),
-        label: user.role === "admin" ? "Admin" : "My cars",
+        label: user.role === "admin" ? "Admin" : "My account",
       }
     : null;
   const close = (): void => setMenuOpen(false);

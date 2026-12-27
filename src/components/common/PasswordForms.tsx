@@ -26,7 +26,7 @@ function Shell({
 }): JSX.Element {
   return (
     <Card className="mx-auto max-w-md">
-      <CardHeader>
+      <CardHeader className="space-y-1">
         <H2>{title}</H2>
         {subtitle ? <Muted>{subtitle}</Muted> : null}
       </CardHeader>

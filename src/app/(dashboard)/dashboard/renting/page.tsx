@@ -41,9 +41,7 @@ function Trips(): JSX.Element {
     <div className="space-y-fl-m">
       <PageTitle
         title="Trips"
-        subtitle={
-          side === "owner" ? "Bookings of your cars." : "Cars you have booked, and what to do next."
-        }
+        subtitle="Cars you have booked, bookings of your cars, and what to do next."
       />
       <TodoList items={items} kinds={TRIP_KINDS} />
       <Tabs

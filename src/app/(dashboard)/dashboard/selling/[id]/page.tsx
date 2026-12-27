@@ -14,7 +14,7 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { localDate, money, placeName } from "@/lib/format";
+import { carName, localDate, money, placeName } from "@/lib/format";
 import { market, privateFileUrl, type OwnerSaleListing } from "@/lib/vrc";
 
 function Documents({ id }: { id: number }): JSX.Element {
@@ -94,7 +94,7 @@ export default function ManageListingPage(): JSX.Element {
       {(l) => (
         <div className="space-y-fl-m">
           <PageTitle
-            title={l.title}
+            title={carName(l)}
             subtitle={l.status === "draft" ? "Draft: not visible to buyers yet." : undefined}
             actions={
               <div className="flex flex-wrap items-center gap-2">

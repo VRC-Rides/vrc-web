@@ -158,6 +158,16 @@ const REGION_NAMES: Record<string, string> = {
   YT: "Yukon",
 };
 
+/** "1979 Mercury Cougar": a car is named by year, make and model everywhere (the trim is shown beside it). */
+export function carName(c: {
+  year?: number | null;
+  make?: string | null;
+  model?: string | null;
+  title?: string;
+}): string {
+  return [c.year, c.make, c.model].filter(Boolean).join(" ") || (c.title ?? "");
+}
+
 /** "Boise, Idaho": the city and the full state or province name. */
 export function placeName(city?: string | null, region?: string | null): string {
   const name = region ? (REGION_NAMES[region.toUpperCase()] ?? region) : "";

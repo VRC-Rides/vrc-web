@@ -361,6 +361,9 @@ export const bookings = {
 export interface Payment {
   id: number;
   booking: number;
+  vehicle_name?: string;
+  trip_start?: string;
+  trip_end?: string;
   amount: string;
   currency: string;
   status: string;

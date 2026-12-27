@@ -33,6 +33,8 @@ export default function DashboardHome(): JSX.Element {
 
   if (loading || !data) return <ListSkeleton rows={4} />;
   const nothingYet = !data.trips.length && !data.hasCars && !data.hasListings && !data.items.length;
+  // Something is set up, but nothing is booked or waiting: say what to do next.
+  const quiet = !nothingYet && !data.trips.length && !data.items.length;
 
   return (
     <div className="space-y-fl-l">
@@ -51,6 +53,12 @@ export default function DashboardHome(): JSX.Element {
           action={{ label: "Find a car to rent", href: ROUTES.VEHICLES }}
         />
       ) : null}
+      {quiet ? (
+        <Empty
+          message="No trips coming up. Find a classic to rent, or list another car."
+          action={{ label: "Find a car to rent", href: ROUTES.VEHICLES }}
+        />
+      ) : null}
       {data.trips.length ? (
         <section>
           <h2 className="t-h3 mb-fl-s">Your next trips</h2>
@@ -64,7 +72,7 @@ export default function DashboardHome(): JSX.Element {
           ) : null}
         </section>
       ) : null}
-      {nothingYet ? (
+      {nothingYet || quiet ? (
         <p className="text-textMuted">
           Own a classic?{" "}
           <Link className="link" href={ROUTES.MY_CARS_NEW}>

@@ -26,6 +26,14 @@ const PAYOUT_LABEL: Record<string, string> = {
   failed: "Failed (retrying)",
 };
 
+/** "1977 Chevrolet Corvette, Mar 3 to Mar 5, 2026" (the booking number when the car is not known). */
+function trip(p: Payment): string {
+  if (!p.vehicle_name) return `#${p.booking}`;
+  const dates =
+    p.trip_start && p.trip_end ? `, ${localDate(p.trip_start)} to ${localDate(p.trip_end)}` : "";
+  return `${p.vehicle_name}${dates}`;
+}
+
 function refunded(p: Payment): string {
   return Number(p.refunded_amount) ? money(p.refunded_amount, p.currency) : "None";
 }
@@ -221,7 +229,7 @@ export default function PayoutsPage(): JSX.Element {
                         <dt className="text-textMuted">Booking</dt>
                         <dd>
                           <Link className="link" href={bookingHref(p.booking)}>
-                            #{p.booking}
+                            {trip(p)}
                           </Link>
                         </dd>
                         <dt className="text-textMuted">Date</dt>
@@ -256,7 +264,7 @@ export default function PayoutsPage(): JSX.Element {
                       <tr key={p.id} className="border-border border-t">
                         <td className="py-2">
                           <Link className="link" href={bookingHref(p.booking)}>
-                            #{p.booking}
+                            {trip(p)}
                           </Link>
                         </td>
                         <td>{localDate(p.created_at)}</td>

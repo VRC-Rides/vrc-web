@@ -114,9 +114,13 @@ export default function AdminBookingsPage(): JSX.Element {
                     ? `, refunded ${money(b.refund_amount, b.currency)}`
                     : ""}
                 </p>
-                {["confirmed", "in_progress", "completed", "cancelled"].includes(b.status) ? (
+                {!["confirmed", "in_progress", "completed", "cancelled"].includes(
+                  b.status,
+                ) ? null : Number(b.refund_amount) >= Number(b.total_amount) ? (
+                  <p className="text-textMuted text-sm">Fully refunded.</p>
+                ) : (
                   <RefundBox booking={b} />
-                ) : null}
+                )}
               </Card>
             ))}
           </div>

@@ -205,27 +205,12 @@ function RecentMessages({ booking, other }: { booking: Booking; other: string })
   );
 }
 
-function OtherPerson({
-  booking,
-  other,
-  onMessage,
-  busy,
-}: {
-  booking: Booking;
-  other: string;
-  onMessage: () => void;
-  busy: boolean;
-}): JSX.Element {
+function OtherPerson({ booking, other }: { booking: Booking; other: string }): JSX.Element {
   const isOwner = booking.viewer_role === "owner";
   return (
     <Card className="space-y-2">
       <h2 className="t-card">{isOwner ? "Renter" : "Owner"}</h2>
       <p>{other}</p>
-      {booking.viewer_role !== "admin" ? (
-        <Button variant="secondary" size="sm" loading={busy} onClick={onMessage}>
-          Message {other}
-        </Button>
-      ) : null}
       <h3 className="t-card mt-fl-s">{booking.pickup || !isOwner ? "Pickup" : "Times"}</h3>
       {booking.pickup ? (
         <>
@@ -251,21 +236,12 @@ function OtherPerson({
 
 export default function BookingPage(): JSX.Element {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const { data: b, loading, error, reload } = useLoad(() => bookings.get(id), [id]);
   const { data: req, reload: reloadReq } = useLoad(() => bookings.requirements(id), [id]);
   const { data: car } = useLoad(
     () => (b ? cars.get(b.vehicle) : Promise.reject(new Error("wait"))),
     [b?.vehicle],
   );
-  const message = useAction();
-
-  async function openChat(booking: Booking): Promise<void> {
-    await message.run(async () => {
-      const res = await inbox.start({ booking: booking.id });
-      router.push(`${ROUTES.MESSAGES}/${res.data.id}`);
-    });
-  }
 
   return (
     <Async loading={loading} error={error} data={b} onRetry={reload}>
@@ -301,7 +277,6 @@ export default function BookingPage(): JSX.Element {
               </p>
             </div>
             <TripStages booking={b} />
-            <FormError message={message.error} />
 
             {b.status === "requested" && isOwner ? (
               <OwnerRequest booking={b} onDone={reload} />
@@ -401,12 +376,7 @@ export default function BookingPage(): JSX.Element {
                 ) : null}
                 <p className="text-textMuted text-sm">{POLICY_TEXT[b.cancellation_policy]}</p>
               </Card>
-              <OtherPerson
-                booking={b}
-                other={other}
-                busy={message.busy}
-                onMessage={() => openChat(b)}
-              />
+              <OtherPerson booking={b} other={other} />
             </div>
 
             {role !== "admin" ? <RecentMessages booking={b} other={other} /> : null}

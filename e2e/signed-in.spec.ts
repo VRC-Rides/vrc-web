@@ -443,10 +443,10 @@ test("the owner calendar points to the next booking when the month is empty", as
   await expect(cal.getByTestId("cal-list")).toContainText("Riley");
 });
 
-test("the top menu says My cars, like the sidebar", async ({ page }) => {
+test("the top menu says My account", async ({ page }) => {
   await login(page, "owner@example.com");
   await open(page, "/");
-  await expect(page.getByRole("banner").getByText("My cars").first()).toBeVisible();
+  await expect(page.getByRole("banner").getByText("My account").first()).toBeVisible();
   await expect(page.getByText("My garage")).toHaveCount(0);
 });
 

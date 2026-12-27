@@ -65,7 +65,7 @@ export async function CarDetailView({
         : null,
     ],
     ["Fuel", car.fuel ? car.fuel[0].toUpperCase() + car.fuel.slice(1) : null],
-    ["Who drives", car.drive_mode === "chauffeur_only" ? "The owner" : "You"],
+    ["Driving", car.drive_mode === "chauffeur_only" ? "The owner drives" : "Self-drive"],
   ];
   const rules: [string, string][] = [
     [
@@ -121,7 +121,7 @@ export async function CarDetailView({
           facts={[
             ["Transmission", car.transmission ? cap(car.transmission) : null],
             ["Seats", car.seats || null],
-            ["Who drives", car.drive_mode === "chauffeur_only" ? "The owner" : "You"],
+            ["Driving", car.drive_mode === "chauffeur_only" ? "The owner drives" : "Self-drive"],
             ["Mileage", car.mileage ? `${car.mileage.toLocaleString("en-US")} ${unit}` : null],
             ["Booking", car.instant_book ? "Instant" : "Owner approves"],
             ["Minimum", `${car.min_days} day${car.min_days === 1 ? "" : "s"}`],

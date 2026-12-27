@@ -96,8 +96,8 @@ export default function BuyingPage(): JSX.Element {
               </ul>
             ) : (
               <Empty
-                message="Save a car you like and it will wait for you here."
-                action={{ label: "Browse cars to rent", href: ROUTES.VEHICLES }}
+                message="Save a car you like, to rent or to buy, and it will wait for you here."
+                action={{ label: "Browse cars for sale", href: ROUTES.BUY }}
               />
             )
           }

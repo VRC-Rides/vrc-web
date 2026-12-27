@@ -32,7 +32,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: ROUTES.ADMIN, label: "Admin overview", exact: true },
   { href: "/admin/approvals", label: "Approvals" },
   { href: "/admin/bookings", label: "Bookings & refunds" },
-  { href: "/admin/refunds", label: "Refunds" },
+  { href: "/admin/refunds", label: "Failed refunds" },
   { href: "/admin/disputes", label: "Disputes" },
   { href: "/admin/claims", label: "Damage claims" },
   { href: "/admin/reports", label: "Reports" },

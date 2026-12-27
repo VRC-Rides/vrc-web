@@ -9,7 +9,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
-import { money } from "@/lib/format";
+import { carName, money } from "@/lib/format";
 import { market } from "@/lib/vrc";
 
 export default function SellingPage(): JSX.Element {
@@ -52,7 +52,7 @@ export default function SellingPage(): JSX.Element {
                       className="rounded-md text-sm"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="t-card break-words">{l.title}</p>
+                      <p className="t-card break-words">{carName(l)}</p>
                       <p className="price text-textMuted">{money(l.asking_price, l.currency)}</p>
                       <div className="mt-1 flex items-center gap-2">
                         <StatusBadge status={l.status} />
