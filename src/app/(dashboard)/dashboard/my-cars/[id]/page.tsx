@@ -297,7 +297,11 @@ export default function CarPage(): JSX.Element {
           <PageTitle
             title={car.name}
             subtitle={
-              car.is_listed ? "Live: renters can find and book this car." : "Not listed yet."
+              car.is_listed
+                ? "Live: renters can find and book this car."
+                : car.is_draft
+                  ? "Draft. Not listed yet."
+                  : "Not listed yet."
             }
             actions={
               <div className="flex gap-2">
@@ -324,24 +328,40 @@ export default function CarPage(): JSX.Element {
               <div className="space-y-fl-s">
                 <ListingChecklist items={car.checklist} />
                 <FormError message={toggle.error} />
-                {blockersOf(car).length ? (
+                {!car.is_draft && blockersOf(car).length ? (
                   <p className="text-textMuted text-sm" data-testid="turn-on-blockers">
                     Before you can turn the listing on: {blockersOf(car).join(", ").toLowerCase()}.
                   </p>
                 ) : null}
-                <Button
-                  variant={car.is_active ? "secondary" : "primary"}
-                  loading={toggle.busy}
-                  disabled={blockersOf(car).length > 0}
-                  onClick={() =>
-                    toggle.run(async () => {
-                      await cars.update(car.id, { is_active: !car.is_active });
-                      await reload();
-                    })
-                  }
-                >
-                  {car.is_active ? "Pause listing" : "Turn listing on"}
-                </Button>
+                {car.is_draft ? (
+                  car.can_publish ? (
+                    <Button
+                      loading={toggle.busy}
+                      onClick={() =>
+                        toggle.run(async () => {
+                          await cars.publish(car.id);
+                          await reload();
+                        })
+                      }
+                    >
+                      Publish
+                    </Button>
+                  ) : null
+                ) : (
+                  <Button
+                    variant={car.is_active ? "secondary" : "primary"}
+                    loading={toggle.busy}
+                    disabled={blockersOf(car).length > 0}
+                    onClick={() =>
+                      toggle.run(async () => {
+                        await cars.update(car.id, { is_active: !car.is_active });
+                        await reload();
+                      })
+                    }
+                  >
+                    {car.is_active ? "Pause listing" : "Turn listing on"}
+                  </Button>
+                )}
               </div>
             ) : null}
             {tab === "Details" ? <DetailsTab car={car} onSaved={reload} /> : null}

@@ -106,6 +106,9 @@ export interface OwnerVehicle extends Vehicle {
   pickup_instructions: string;
   checklist: ChecklistItem[];
   is_listed: boolean;
+  /** Never published: no on/off switch yet, only Publish once nothing is missing. */
+  is_draft?: boolean;
+  can_publish?: boolean;
 }
 export interface Quote {
   currency: string;
@@ -182,6 +185,7 @@ export const cars = {
   create: (body: Partial<OwnerVehicle>) => apiPost<OwnerVehicle>("/api/vehicles/", body),
   update: (id: number, body: Partial<OwnerVehicle>) =>
     apiPatch<OwnerVehicle>(`/api/vehicles/${id}/`, body),
+  publish: (id: number) => apiPost<OwnerVehicle>(`/api/vehicles/${id}/publish/`, {}),
   remove: (id: number) => apiDelete<{ detail?: string }>(`/api/vehicles/${id}/`),
   addImage: (id: number, file: File) => {
     const fd = new FormData();

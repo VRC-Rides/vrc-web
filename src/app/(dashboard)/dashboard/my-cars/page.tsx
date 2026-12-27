@@ -61,8 +61,9 @@ function CarRow({ c }: { c: OwnerVehicle }): JSX.Element {
           <StatusBadge status="active" />
         ) : (
           <p className="text-warning text-sm font-semibold">
-            {draft ? "Draft. " : "Not listed. "}
-            {left.length} {left.length === 1 ? "step" : "steps"} left
+            {c.can_publish
+              ? "Ready to publish. Open the car and press Publish."
+              : `${draft ? "Draft. " : "Not listed. "}${left.length} ${left.length === 1 ? "step" : "steps"} left`}
           </p>
         )}
         {draft ? (

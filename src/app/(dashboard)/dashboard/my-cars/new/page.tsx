@@ -34,7 +34,6 @@ const STEP_TITLES = [
 ];
 
 /** Photo and price are what the owner does here; the rest (approval, payouts) happens elsewhere. */
-const OWN_STEPS = ["daily_rate", "photo"];
 
 function firstOpenStep(c: OwnerVehicle): number {
   if (!(c.state && c.city)) return 1;
@@ -137,7 +136,7 @@ function NewCar(): JSX.Element {
     setError(null);
     setBusy(true);
     try {
-      const res = await cars.update(saved.id, { is_active: true });
+      const res = await cars.publish(saved.id);
       setSaved(res.data);
       setPublished(true);
     } catch (err) {
@@ -150,8 +149,6 @@ function NewCar(): JSX.Element {
   if (loading) return <Loading />;
 
   const missing = (saved?.checklist ?? []).filter((i) => !i.done && i.code !== "active");
-  const missingHere = missing.filter((i) => OWN_STEPS.includes(i.code));
-  const missingElsewhere = missing.filter((i) => !OWN_STEPS.includes(i.code));
 
   return (
     <div className="max-w-3xl">
@@ -191,9 +188,8 @@ function NewCar(): JSX.Element {
               <Notice tone="success">
                 {saved.is_listed
                   ? `${saved.name} is live. Renters can find and book it.`
-                  : `${saved.name} is published. It goes live as soon as the items below are done.`}
+                  : `${saved.name} is published.`}
               </Notice>
-              {missingElsewhere.length ? <ListingChecklist items={missingElsewhere} /> : null}
               <p className="text-textMuted">
                 Bookings also need insurance: add your policy on the car&apos;s page, or renters
                 upload their own proof.
@@ -238,16 +234,10 @@ function NewCar(): JSX.Element {
                 {missing.length ? (
                   <>
                     <ListingChecklist items={missing} />
-                    {missingHere.length ? (
-                      <p className="text-textMuted text-sm">
-                        Add the missing {missingHere.length === 1 ? "item" : "items"} above to
-                        publish. Go back to the step to fix it.
-                      </p>
-                    ) : (
-                      <p className="text-textMuted text-sm">
-                        You can publish now. The car goes live as soon as these are done.
-                      </p>
-                    )}
+                    <p className="text-textMuted text-sm">
+                      Publish stays off until these are done. Save and finish later; the car never
+                      goes live until you press Publish.
+                    </p>
                   </>
                 ) : (
                   <p>Everything is done. Publish to put it in search.</p>
@@ -271,7 +261,7 @@ function NewCar(): JSX.Element {
                   {step === 2 ? "Save car" : step === 3 ? "Continue" : "Next"}
                 </Button>
               ) : (
-                <Button loading={busy} disabled={missingHere.length > 0} onClick={publish}>
+                <Button loading={busy} disabled={missing.length > 0} onClick={publish}>
                   Publish
                 </Button>
               )}
