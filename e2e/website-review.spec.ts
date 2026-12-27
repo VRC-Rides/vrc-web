@@ -265,6 +265,10 @@ test("the seller on their own sale page sees their listing, not buyer buttons", 
   );
   await expect(page.getByRole("button", { name: "Make an offer" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Ask a question" })).toHaveCount(0);
+  // The seller still sees the price and whether offers are welcome, and cannot save their own car.
+  await expect(box.locator(".price")).toBeVisible();
+  await expect(box.getByText(/^(Open to offers|Fixed price)$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
 });
 
 test("a sale car that is also for rent says so plainly", async ({ page }) => {
@@ -299,7 +303,7 @@ test("a confirmed trip shows the pickup address and notes; the owner sees the re
   const id = bookingIdFrom(page.url());
   await payWithTestCard(page);
   await open(page, `/dashboard/bookings/${id}`);
-  await expect(page.getByText("42 Maple Street 83702")).toBeVisible();
+  await expect(page.getByText(/^42 Maple Street, [^,]+, [^,]+ 83702$/)).toBeVisible();
   await expect(page.getByText("Ring the bell at the side gate.")).toBeVisible();
   await expect(page.getByText("The owner has not added the pickup address yet")).toHaveCount(0);
 
@@ -440,4 +444,15 @@ test.describe("phone", () => {
     await expect(page.getByTestId("trip-messages")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Message / })).toHaveCount(1);
   });
+});
+
+test("mileage fields say miles for a US car and km for a Canadian one", async ({ page }) => {
+  await login(page, "owner@example.com");
+  await open(page, "/dashboard/selling/new");
+  await expect(page.getByLabel(/^Mileage \(miles/)).toBeVisible();
+  await open(page, "/dashboard/my-cars/new");
+  await expect(page.getByLabel(/^Mileage \(miles/)).toBeVisible();
+  await login(page, "owner.ca@example.com");
+  await open(page, "/dashboard/selling/new");
+  await expect(page.getByLabel(/^Mileage \(km/)).toBeVisible();
 });

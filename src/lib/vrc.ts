@@ -271,7 +271,13 @@ export interface Booking {
   refund_amount: string;
   renter_message: string;
   viewer_role: "renter" | "owner" | "admin" | null;
-  pickup: { address_line?: string; postal_code?: string; instructions?: string } | null;
+  pickup: {
+    address_line?: string;
+    city?: string;
+    state?: string;
+    postal_code?: string;
+    instructions?: string;
+  } | null;
   can_pay: boolean;
 }
 export interface CancelPreview {

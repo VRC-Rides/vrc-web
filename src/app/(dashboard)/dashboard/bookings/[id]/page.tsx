@@ -217,7 +217,13 @@ function OtherPerson({ booking, other }: { booking: Booking; other: string }): J
         <>
           {booking.pickup.address_line ? (
             <p>
-              {booking.pickup.address_line} {booking.pickup.postal_code}
+              {[
+                booking.pickup.address_line,
+                booking.pickup.city,
+                [booking.pickup.state, booking.pickup.postal_code].filter(Boolean).join(" "),
+              ]
+                .filter(Boolean)
+                .join(", ")}
             </p>
           ) : (
             <p className="text-textMuted text-sm">

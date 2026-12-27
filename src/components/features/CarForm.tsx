@@ -131,7 +131,7 @@ export function CarBasics({ car, set }: SectionProps): JSX.Element {
         required
       />
       <Input
-        label="Mileage (optional)"
+        label={`Mileage (${car.country === "CA" ? "km" : "miles"}, optional)`}
         type="number"
         min={0}
         value={car.mileage ?? ""}

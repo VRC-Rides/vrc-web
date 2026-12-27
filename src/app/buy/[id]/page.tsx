@@ -3,8 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
-import { FavoriteButton } from "@/components/features/FavoriteButton";
-import { ListingJumpBar, OfferWidget } from "@/components/features/OfferWidget";
+import { ListingJumpBar, ListingSave, OfferWidget } from "@/components/features/OfferWidget";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { BOOKING_STATUS, money, placeName } from "@/lib/format";
 import { photosOf } from "@/lib/photos";
@@ -125,7 +124,7 @@ export default async function ListingPage({ params, searchParams }: Props): Prom
                 </strong>
               ) : null}
             </p>
-            <FavoriteButton listing={listing.id} />
+            <ListingSave listing={listing} />
           </div>
         </div>
         <KeyFacts

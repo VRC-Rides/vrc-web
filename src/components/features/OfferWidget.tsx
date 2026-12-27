@@ -8,6 +8,7 @@ import { Notice } from "@/components/common/States";
 import { TextArea } from "@/components/common/Fields";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { JumpBar } from "@/components/features/JumpBar";
 import { Input } from "@/components/ui/Input";
 import { ROUTES } from "@/lib/constants";
@@ -21,6 +22,12 @@ import { useAuth } from "@/providers/AuthProvider";
  * which means it cannot know the viewer: ask again as the signed-in person. `ready` turns true once
  * that is known (at once for a visitor); `offer` is the buyer's open offer or counter-offer, if any.
  */
+/** "Save" on a sale page, left out for the seller: nobody saves their own car. */
+export function ListingSave({ listing }: { listing: SaleListing }): JSX.Element | null {
+  const viewer = useListingViewer(listing);
+  return viewer.isSeller ? null : <FavoriteButton listing={listing.id} />;
+}
+
 export function useListingViewer(listing: SaleListing): {
   ready: boolean;
   isSeller: boolean;
@@ -113,6 +120,14 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
   if (viewer.isSeller) {
     return (
       <Card className="border-border space-y-fl-s border border-t-[calc(0.35*var(--u))] border-t-[hsl(var(--panel))] bg-white p-[max(1.2rem,1.6vw)]">
+        <p className="flex items-baseline justify-between gap-3">
+          <span className="price font-serif text-[length:var(--step-3)] leading-[1.1] font-medium">
+            {money(listing.asking_price, listing.currency)}
+          </span>
+          <span className="text-textMuted">
+            {listing.negotiable ? "Open to offers" : "Fixed price"}
+          </span>
+        </p>
         <p className="mb-3">This is your listing.</p>
         <Link
           href={`/dashboard/selling/${listing.id}`}

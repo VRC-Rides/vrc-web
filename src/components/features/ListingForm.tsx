@@ -100,7 +100,7 @@ export function ListingForm({
         onChange={(e) => set({ city: e.target.value })}
       />
       <Input
-        label="Mileage"
+        label={`Mileage (${draft.country === "CA" ? "km" : "miles"})`}
         type="number"
         min={0}
         value={draft.mileage ?? ""}
