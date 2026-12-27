@@ -460,6 +460,30 @@ test("saved search: save it from the results, switch its email alerts off and on
   await expect(page.getByText(q)).toHaveCount(0);
 });
 
+test("saved search keeps the distance and the trip dates, shows them and re-opens with them", async ({
+  page,
+}) => {
+  await loginPatient(page, RENTER);
+  await open(page, "/vehicles?where=Boise&radius_km=80&start_date=2099-03-04&end_date=2099-03-07");
+  const save = page.getByRole("button", { name: /Save search/ }).first();
+  if (!(await save.isVisible())) return; // no cars free then: nothing to save from
+  await save.click();
+  await expect(page.getByText(/Saved\. We.ll email you/)).toBeVisible();
+  await open(page, "/dashboard/buying");
+  await expect(
+    page.getByTestId("saved-extra").filter({ hasText: "miles of Boise" }).first(),
+  ).toBeVisible();
+  await expect(page.getByText("Mar 4, 2099 to Mar 7, 2099").first()).toBeVisible();
+  await page
+    .getByRole("link", { name: /Rent: .*Boise/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/where=Boise/);
+  await expect(page).toHaveURL(/start_date=2099-03-04/);
+  await open(page, "/dashboard/buying");
+  await page.getByRole("button", { name: "Delete" }).first().click();
+});
+
 test("password reset: the emailed link sets a new password once, the old one stops working", async ({
   page,
   browser,

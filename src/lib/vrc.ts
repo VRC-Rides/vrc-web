@@ -609,6 +609,8 @@ export interface SavedSearch {
   name: string;
   params: Record<string, string>;
   alerts_enabled: boolean;
+  /** The saved trip dates are over, so no alerts are sent. */
+  dates_passed?: boolean;
 }
 export const saved = {
   favorites: () => apiGet<Paged<Favorite>>("/api/favorites/"),

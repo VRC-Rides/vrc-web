@@ -267,6 +267,55 @@ export function apiParams(p: Params): Params {
   return out;
 }
 
+/** What a rent search saves: the usual filters plus place + distance and trip dates, under the API's names. */
+export function savedRentParams(p: Params): Params {
+  const { near, radius_km, start_date, end_date } = apiParams(p);
+  const out: Params = {};
+  if (near) {
+    out.near = near;
+    out.radius_km = radius_km;
+  }
+  if (start_date && end_date) {
+    out.start_date = start_date;
+    out.end_date = end_date;
+  }
+  return out;
+}
+
+/** The results page link for a saved search (the page calls the place `where`). */
+export function savedSearchHref(kind: Mode, params: Record<string, string>): string {
+  const { near, ...rest } = params;
+  const q = new URLSearchParams(rest);
+  if (near) q.set("where", near);
+  return `${BASE_PATH[kind]}?${q}`;
+}
+
+/** Distance and dates of a saved search in plain words, e.g. "Within 62 miles of Boise, Mar 4 to Mar 7". */
+export function savedExtras(params: Record<string, string>, datesPassed = false): string[] {
+  const out: string[] = [];
+  if (params.near) {
+    const km = Number(params.radius_km);
+    out.push(
+      km
+        ? `Within ${Math.round(fromKm(km, "mi")).toLocaleString("en-US")} miles of ${params.near}`
+        : `Near ${params.near}`,
+    );
+  }
+  if (params.start_date && params.end_date) {
+    const day = (d: string): string =>
+      new Date(`${d}T12:00:00`).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    out.push(`${day(params.start_date)} to ${day(params.end_date)}`);
+  }
+  if (datesPassed) out.push("Dates passed: no alerts");
+  return out;
+}
+
+const BASE_PATH: Record<Mode, string> = { rent: "/vehicles", buy: "/buy" };
+
 /** A results URL a listing page may link back to (same site, search pages only). */
 export function safeBack(from: string | undefined): string | null {
   if (!from || !/^\/(vehicles|buy)(\?|$)/.test(from) || from.includes("//")) return null;
