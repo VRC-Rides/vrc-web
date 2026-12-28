@@ -47,15 +47,30 @@ export function stagesDone(b: Booking, now = Date.now()): number {
   }
 }
 
+/**
+ * An owner-approval car asks for the card first and the owner says yes after, so before the card
+ * "Accepted" is not done: no owner has accepted yet. Instant-book cars are accepted in advance.
+ */
+function acceptedStillToCome(b: Booking): boolean {
+  return (
+    (b.status === "awaiting_payment" || b.status === "created") &&
+    !b.instant_book &&
+    !b.accepted_at &&
+    !b.owner_approved_at
+  );
+}
+
 export function TripStages({ booking }: { booking: Booking }): JSX.Element {
   const ended = ENDED[booking.status];
   const done = stagesDone(booking);
-  const current = ended ? null : STAGES[Math.min(done, STAGES.length - 1)];
+  const skipAccepted = !ended && acceptedStillToCome(booking);
+  const nowIndex = Math.min(done, STAGES.length - 1);
+  const current = ended ? null : STAGES[nowIndex];
   return (
     <div data-testid="trip-stages">
       <ol className="grid grid-cols-7 gap-2" aria-label="Trip stages">
         {STAGES.map((label, i) => {
-          const finished = i < done;
+          const finished = i < done && !(skipAccepted && i === 1);
           const now = !ended && i === done;
           return (
             <li key={label} aria-current={now ? "step" : undefined} className="min-w-0">

@@ -183,15 +183,7 @@ export function BookingCheckout(): JSX.Element {
     );
   const c = info;
 
-  if (!user && !asGuest)
-    return (
-      <Choice
-        info={c}
-        here={here}
-        onGuest={() => router.push(link({}, { guest: "1", step: "details" }), { scroll: false })}
-      />
-    );
-
+  // Taken dates are said first, with the free dates and other cars, before any choice is asked.
   if (!c.available)
     return (
       <Screen>
@@ -228,6 +220,15 @@ export function BookingCheckout(): JSX.Element {
           }
         />
       </Screen>
+    );
+
+  if (!user && !asGuest)
+    return (
+      <Choice
+        info={c}
+        here={here}
+        onGuest={() => router.push(link({}, { guest: "1", step: "details" }), { scroll: false })}
+      />
     );
 
   const guestMode = !user;

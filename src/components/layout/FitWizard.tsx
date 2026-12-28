@@ -154,13 +154,17 @@ export function FitWizard({
   const contentRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const pushed = useRef(0);
   const [measure, setMeasure] = useState<{
     heights: Record<string, number>;
     avail: number;
     gap: number;
     cols: number;
-  }>({ heights: {}, avail: 0, gap: 0, cols: 1 });
+    /** The least height that shows the tallest question whole, with the top and the button bar. */
+    floor: number;
+  }>({ heights: {}, avail: 0, gap: 0, cols: 1, floor: 0 });
   const [typing, setTyping] = useState(false);
   const typingRef = useRef(false);
   const readRef = useRef<() => void>(() => undefined);
@@ -216,14 +220,22 @@ export function FitWizard({
       // Two fields across when each gets at least 13 units of width (the unit grows with the text).
       const unit = (parseFloat(ics.fontSize) || 16) / 0.92;
       const cols = inner.clientWidth >= 2 * 13 * unit + gap ? 2 : 1;
+      // Even with very large text in a very short window, the tallest question stays whole: the form
+      // keeps at least this height, and the page scrolls instead (the button bar stays on screen).
+      const tallest = Math.max(0, ...Object.values(heights));
+      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const floor = Math.ceil(
+        (headRef.current?.offsetHeight ?? 0) + tallest + pad + (barRef.current?.offsetHeight ?? 0),
+      );
       setMeasure((m) => {
         const same =
+          m.floor === floor &&
           m.avail === avail &&
           m.gap === gap &&
           m.cols === cols &&
           Object.keys(heights).length === Object.keys(m.heights).length &&
           Object.entries(heights).every(([k, v]) => m.heights[k] === v);
-        return same ? m : { heights, avail, gap, cols };
+        return same ? m : { heights, avail, gap, cols, floor };
       });
     };
     readRef.current = read;
@@ -342,11 +354,12 @@ export function FitWizard({
       onSubmit={(e) => void onSubmit(e)}
       noValidate
       className="flex max-h-[calc(64*var(--u))] min-h-0 flex-1 flex-col"
+      style={{ minHeight: measure.floor || undefined }}
       data-testid={testId}
       data-step={page?.id}
       data-room={`${measure.avail}/${measure.gap}/${measure.cols}`}
     >
-      <div className="px-gutter shrink-0 pt-[var(--space-xs)]">
+      <div ref={headRef} className="px-gutter shrink-0 pt-[var(--space-xs)]">
         {chrome}
         {title}
         {showProgress && progress ? (
@@ -413,7 +426,10 @@ export function FitWizard({
           )}
         </div>
       </div>
-      <div className="border-border bg-bg px-gutter relative z-10 shrink-0 border-t py-[var(--space-xs)]">
+      <div
+        ref={barRef}
+        className="border-border bg-bg px-gutter sticky bottom-0 z-10 shrink-0 border-t py-[var(--space-xs)]"
+      >
         {error ? (
           <p
             role="alert"
@@ -430,7 +446,7 @@ export function FitWizard({
           ) : null}
           <Button
             type="submit"
-            className="ml-auto max-w-[calc(24*var(--u))] flex-1"
+            className="ml-auto max-w-[calc(24*var(--u))] min-w-0 flex-1 leading-tight whitespace-normal"
             loading={busy}
             disabled={last && finishDisabled}
           >

@@ -119,6 +119,40 @@ export function BookingWidget({
     return () => clearTimeout(t);
   }, [car.id, start, end, startTime, endTime, addon, clash, key]);
 
+  // Back from the checkout (or any page) to this car: the dates and times chosen here are still there.
+  // Kept for this tab only, per car; dates already in the address win.
+  const memory = `vrc.pick.${car.id}`;
+  useEffect(() => {
+    if (initialStart) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(memory) ?? "null") as {
+        start: string;
+        end: string;
+        startTime: string;
+        endTime: string;
+      } | null;
+      if (!saved || !valid.test(saved.start) || !valid.test(saved.end) || saved.end <= saved.start)
+        return;
+      if (saved.start < today) return;
+      setStart(saved.start);
+      setEnd(saved.end);
+      if (isTime(saved.startTime)) setStartTime(saved.startTime);
+      if (isTime(saved.endTime)) setEndTime(saved.endTime);
+    } catch {
+      /* no saved choice */
+    }
+    // Only once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!start || !end) return;
+    try {
+      sessionStorage.setItem(memory, JSON.stringify({ start, end, startTime, endTime }));
+    } catch {
+      /* private mode: nothing is kept */
+    }
+  }, [memory, start, end, startTime, endTime]);
+
   /** No account needed to get here: the checkout step asks how to continue (guest, log in or sign up). */
   function book(): void {
     const sp = new URLSearchParams({

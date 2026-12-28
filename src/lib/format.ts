@@ -29,6 +29,16 @@ export function localDate(
   return withTime && timeZone ? `${text}, ${zoneName(timeZone)}` : text;
 }
 
+/** "Jan 16 to Jan 17, 2027" from two calendar days (no time zone shifts a calendar day). */
+export function dayRangeText(from: string, to: string): string {
+  const fmt = (iso: string, opts: Intl.DateTimeFormatOptions): string =>
+    new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...opts }).format(
+      new Date(`${iso}T12:00:00Z`),
+    );
+  const short = { month: "short", day: "numeric" } as const;
+  return `${fmt(from, short)} to ${fmt(to, short)}, ${fmt(to, { year: "numeric" })}`;
+}
+
 export function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }

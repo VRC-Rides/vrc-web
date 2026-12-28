@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
-import { DepositNote, PickupDetails } from "@/components/features/TripFacts";
+import { DepositNote, noDepositHeld, PickupDetails } from "@/components/features/TripFacts";
 import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
@@ -374,7 +374,7 @@ export default function BookingPage(): JSX.Element {
                       amount: b.total_amount,
                       strong: !isOwner,
                     },
-                    ...(Number(b.deposit_amount)
+                    ...(Number(b.deposit_amount) && !noDepositHeld(b)
                       ? [
                           {
                             label: "Deposit, held not charged",

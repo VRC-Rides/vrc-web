@@ -14,7 +14,12 @@ import { PriceLines } from "@/components/features/PriceLines";
 import { TripMessages } from "@/components/features/TripMessages";
 import { CancelPanel, ChecksPanel } from "@/components/features/TripPanels";
 import { TripStages } from "@/components/features/TripStages";
-import { confirmedText, DepositNote, PickupDetails } from "@/components/features/TripFacts";
+import {
+  confirmedText,
+  DepositNote,
+  noDepositHeld,
+  PickupDetails,
+} from "@/components/features/TripFacts";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -403,7 +408,7 @@ export function GuestTripView(): JSX.Element {
                       ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
                       : []),
                     { label: "Total", amount: b.total_amount, strong: true },
-                    ...(Number(b.deposit_amount)
+                    ...(Number(b.deposit_amount) && !noDepositHeld(b)
                       ? [
                           {
                             label: "Deposit, held not charged",
