@@ -14,6 +14,7 @@ import { H2, Muted } from "@/components/ui/Typography";
 import { ROUTES } from "@/lib/constants";
 import { account, errorMessage } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
+import { QA_NO_EMAIL_RESET, TestSiteNote } from "@/components/common/TestSiteNote";
 
 function Shell({
   title,
@@ -85,6 +86,7 @@ export function ForgotPasswordForm(): JSX.Element {
       subtitle="Enter your email and we will send you a reset link."
     >
       <form className="space-y-fl-s" onSubmit={(e) => void onSubmit(e)}>
+        <TestSiteNote>{QA_NO_EMAIL_RESET}</TestSiteNote>
         <Input
           label="Email"
           type="email"

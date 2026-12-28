@@ -4,6 +4,9 @@
  */
 export const IS_PRODUCTION = process.env.NEXT_PUBLIC_ENVIRONMENT === "production";
 
+/** The QA test site (qa.<domain>, built with NEXT_PUBLIC_ENVIRONMENT=staging): open to anyone, sends no emails. */
+export const IS_QA = process.env.NEXT_PUBLIC_ENVIRONMENT === "staging";
+
 /** Banner text for non-production builds. "staging" is the QA test site (qa.<domain>). */
 export const TEST_BANNER_TEXT =
   process.env.NEXT_PUBLIC_ENVIRONMENT === "staging"

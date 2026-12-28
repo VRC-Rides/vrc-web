@@ -1,6 +1,7 @@
 import type { ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { useId } from "react";
 
+import { QA_NO_REAL_DOCUMENTS, TestSiteNote } from "@/components/common/TestSiteNote";
 import { controlClass, hintClass, labelClass } from "@/components/ui/control";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +57,7 @@ export function FileInput({
   multiple,
   required,
   hint,
+  personalDocument,
 }: {
   label: string;
   name: string;
@@ -63,6 +65,8 @@ export function FileInput({
   multiple?: boolean;
   required?: boolean;
   hint?: string;
+  /** ID, license, ownership or insurance papers: the QA test site asks for no real ones. */
+  personalDocument?: boolean;
 }): JSX.Element {
   const id = useId();
   return (
@@ -82,6 +86,7 @@ export function FileInput({
       <p className={hintClass}>
         {hint ?? "JPG, PNG, WebP, HEIC or PDF, up to 10 MB. Stored privately."}
       </p>
+      {personalDocument ? <TestSiteNote>{QA_NO_REAL_DOCUMENTS}</TestSiteNote> : null}
     </div>
   );
 }
