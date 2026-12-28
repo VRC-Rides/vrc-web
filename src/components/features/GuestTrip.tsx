@@ -23,7 +23,6 @@ import { bookingZoneLabel, money, pickupText, POLICY_TEXT, returnText } from "@/
 import { adoptTrip, forgetTrip, QA_TRIP_LINK_NOTE, rememberTrip, savedTripLink } from "@/lib/trip";
 import {
   bookings,
-  checkout,
   errorMessage,
   guest,
   identity,
@@ -67,18 +66,10 @@ function Documents({
   const b = trip.booking;
   const needsLicense = req.licence_required && req.licence_status !== "approved";
   const needsInsurance = req.insurance_required && !req.insurance_ok;
-  const [qa, setQa] = useState(false);
+  const qa = !!trip.qa_tools;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const waiting = needsLicense || needsInsurance;
-
-  useEffect(() => {
-    if (!waiting) return;
-    checkout
-      .get({ vehicle: b.vehicle, start_at: b.start_at, end_at: b.end_at })
-      .then((r) => setQa(r.data.qa_tools))
-      .catch(() => setQa(false));
-  }, [waiting, b.vehicle, b.start_at, b.end_at]);
 
   if (!req.licence_required && !req.insurance_required) return null;
 
@@ -168,21 +159,20 @@ function Documents({
   );
 }
 
-/** "Add a password to keep your trips". */
-function KeepTrips({ token, booking }: { token: string; booking: Booking }): JSX.Element {
-  const router = useRouter();
+/** "Add a password to keep your trips". Unproven link: a button that emails a link. Proven: a password field. */
+function KeepTrips({ proven, booking }: { proven: boolean; booking: Booking }): JSX.Element {
   const { refreshUser } = useAuth();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [answer, setAnswer] = useState<"email_sent" | "log_in_to_add" | null>(null);
+  const [sent, setSent] = useState(false);
 
   async function submit(e: FormEvent): Promise<void> {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const res = (await guest.keep(password)).data;
+      const res = (await guest.keep(proven ? password : "")).data;
       if (res.status === "account_created") {
         // The server signed the new account in (cookies); the trip now lives in the account.
         forgetTrip();
@@ -190,7 +180,7 @@ function KeepTrips({ token, booking }: { token: string; booking: Booking }): JSX
         window.location.assign(bookingHref(booking.id));
         return;
       }
-      setAnswer(res.status);
+      setSent(true);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -198,35 +188,28 @@ function KeepTrips({ token, booking }: { token: string; booking: Booking }): JSX
     }
   }
 
-  const next = encodeURIComponent(`/trip/${token}?claim=1`);
   return (
     <Card className="space-y-fl-s" data-testid="keep-trips">
       <h2 className="t-card">Add a password to keep your trips</h2>
-      {answer === "email_sent" ? (
-        <p role="status">We emailed you a link to finish. Open it to keep your trips.</p>
-      ) : answer === "log_in_to_add" ? (
-        <p role="status">
-          That email already has an account.{" "}
-          <button className="link" type="button" onClick={() => router.push(`/login?next=${next}`)}>
-            Log in
-          </button>{" "}
-          to add this trip to it.
-        </p>
+      {sent ? (
+        <p role="status">We sent an email to finish.</p>
       ) : (
         <form onSubmit={submit} className="space-y-fl-s">
-          <Input
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="At least 8 characters"
-            required
-          />
+          {proven ? (
+            <Input
+              label="Password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
+              required
+            />
+          ) : null}
           <FormError message={error} />
           <Button type="submit" variant="secondary" loading={busy}>
-            Keep my trips
+            {proven ? "Keep my trips" : "Email me a link to finish"}
           </Button>
         </form>
       )}
@@ -446,7 +429,7 @@ export function GuestTripView(): JSX.Element {
             />
             {tripStarted ? <ChecksPanel booking={b} onDone={() => void load()} /> : null}
             {t.can_cancel ? <CancelPanel booking={b} onDone={() => void load()} /> : null}
-            {t.can_add_password ? <KeepTrips token={token} booking={b} /> : null}
+            {t.can_add_password ? <KeepTrips proven={!!t.link_proven} booking={b} /> : null}
             <ReplaceLink
               onNew={(nt, link) => {
                 rememberTrip(nt, link);

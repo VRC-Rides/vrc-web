@@ -391,6 +391,8 @@ export const bookings = {
 /* ---------- Payments, payouts ---------- */
 export interface Payment {
   id: number;
+  /** On the status endpoint: where the booking stands. */
+  booking_status?: string;
   booking: number;
   vehicle_name?: string;
   trip_start?: string;
@@ -911,11 +913,13 @@ export interface GuestTrip {
   conversation_id: number | null;
   can_cancel: boolean;
   can_add_password: boolean;
+  /** False for the link checkout got back: keeping trips then emails a link instead of asking a password. */
+  link_proven?: boolean;
+  qa_tools?: boolean;
   email_hint?: string;
 }
 export type KeepAnswer =
   | { status: "email_sent" }
-  | { status: "log_in_to_add" }
   | { status: "account_created"; access?: string; refresh?: string };
 
 export const guest = {

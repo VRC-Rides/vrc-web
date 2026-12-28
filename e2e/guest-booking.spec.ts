@@ -269,9 +269,10 @@ test("without test mode there is no test box (Stripe's own form is used)", async
 test("trip page: keep trips and lost link handle every answer, and never mention an account", async ({
   page,
 }) => {
-  let keep: unknown = { status: "email_sent" };
+  let proven = false;
+  const keep = { status: "email_sent" };
   await mockApi(page, {
-    "GET /api/guest/trip/": {
+    "GET /api/guest/trip/": () => ({
       body: {
         booking: booking({ status: "confirmed" }),
         payment: null,
@@ -280,8 +281,9 @@ test("trip page: keep trips and lost link handle every answer, and never mention
         conversation_id: null,
         can_cancel: true,
         can_add_password: true,
+        link_proven: proven,
       },
-    },
+    }),
     "GET /api/bookings/12/requirements/": {
       body: {
         licence_required: false,
@@ -301,15 +303,16 @@ test("trip page: keep trips and lost link handle every answer, and never mention
   await page.goto("/trip/tok123");
   await expect(page.getByTestId("trip-when")).toContainText("10:00 AM, Mountain time");
   await expect(page.getByTestId("trip-when")).not.toContainText("America/");
-  await page.getByLabel("Password").fill("a-long-password");
-  await page.getByRole("button", { name: "Keep my trips" }).click();
-  await expect(page.getByText("We emailed you a link to finish")).toBeVisible();
-
-  keep = { status: "log_in_to_add" };
+  // Link not proven: a button that emails a link, no password field.
+  await expect(page.getByTestId("keep-trips").getByLabel("Password")).toHaveCount(0);
+  await page.getByRole("button", { name: "Email me a link to finish" }).click();
+  await expect(page.getByText("We sent an email to finish.")).toBeVisible();
+  // Proven link: a password field.
+  proven = true;
   await page.reload();
-  await page.getByLabel("Password").fill("a-long-password");
+  await page.getByTestId("keep-trips").getByLabel("Password").fill("a-long-password");
   await page.getByRole("button", { name: "Keep my trips" }).click();
-  await expect(page.getByText("already has an account")).toBeVisible();
+  await expect(page.getByText("We sent an email to finish.")).toBeVisible();
 
   await page.goto("/trip");
   await page.getByLabel("Email").fill("someone@example.com");
