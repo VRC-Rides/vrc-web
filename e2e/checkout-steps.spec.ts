@@ -138,6 +138,21 @@ test("every step fits at every window size, with the car, dates and total on eac
         await expect(sum, `${what}: summary`).toBeVisible();
         await expect(sum).toContainText("1965 Ford Mustang");
         await expect(sum).toContainText("$690");
+        // The dates with their times, never a placeholder; and only one header on the page.
+        await expect(sum, `${what}: dates`).toContainText("Mar 8, 2026, 10:00 AM");
+        await expect(sum).toContainText("Mar 11, 2026, 10:00 AM");
+        expect(
+          await page.locator('header, [role="banner"]').count(),
+          `${what}: more than one header`,
+        ).toBe(1);
+        // The step's button is inside the window, without scrolling.
+        const box = await page
+          .locator('form[data-testid="checkout-form"] button[type="submit"]')
+          .boundingBox();
+        expect(box, `${what}: button`).not.toBeNull();
+        expect(box!.y + box!.height, `${what}: button below the window`).toBeLessThanOrEqual(
+          height,
+        );
       },
       {
         widths: [320, 400, 520, 700, 900, 1200, 1600, 2560],

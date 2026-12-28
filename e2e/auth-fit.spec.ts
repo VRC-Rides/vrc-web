@@ -74,3 +74,16 @@ test("sign-up on a large window is one step with every field and Terms", async (
   await expect(page.getByRole("checkbox")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
 });
+
+test("sign-up: the site footer is left out in a short window, so the form gets the room", async ({
+  page,
+}) => {
+  const footer = page.getByRole("contentinfo");
+  await page.setViewportSize({ width: 700, height: 320 });
+  await page.goto("/login?mode=signup", { waitUntil: "load" });
+  await page.locator('[data-testid="wizard-content"]').waitFor();
+  await expect(footer).toBeHidden();
+  await expectReachable(page, 'form[data-testid$="-form"] button[type="submit"]', "button");
+  await page.setViewportSize({ width: 700, height: 800 });
+  await expect(footer).toBeVisible();
+});

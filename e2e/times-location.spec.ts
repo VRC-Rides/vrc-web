@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { API_URL } from "./fixtures";
 import { booking, mockApi } from "./mock-api";
 import { addDaysIso, freeEndSlots, freeStartSlots, hourSlots, stretchFree } from "../src/lib/times";
 
@@ -11,7 +12,7 @@ test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "desktop", "one size is enough; layout is swept elsewhere");
 });
 
-const API = process.env.E2E_API_URL ?? "http://127.0.0.1:8010";
+const API = API_URL;
 
 async function firstCarId(page: Page): Promise<number> {
   const res = await page.request.get(`${API}/api/vehicles/?limit=1`);
@@ -209,4 +210,28 @@ test("trip stages say Payment before the card is held, never Paid", async ({ pag
   await page.goto("/trip/tok123");
   await expect(page.getByTestId("trip-stage-now")).toContainText("Payment");
   await expect(page.getByTestId("trip-stage-now")).not.toContainText("Paid");
+});
+
+test("car page: when the server answers with an error, the page never says there is no connection", async ({
+  page,
+}) => {
+  const id = await firstCarId(page);
+  for (const status of [404, 500]) {
+    await page.route(`**/api/vehicles/${id}/availability/**`, (route) =>
+      route.fulfill({
+        status,
+        contentType: "application/json",
+        headers: {
+          "access-control-allow-origin":
+            route.request().headers().origin ?? "http://localhost:3000",
+          "access-control-allow-credentials": "true",
+        },
+        body: JSON.stringify({ detail: "Not found." }),
+      }),
+    );
+    await page.goto(`/vehicles/${id}`, { waitUntil: "networkidle" });
+    await expect(page.locator("#book")).toBeVisible();
+    await expect(page.getByText("No connection")).toHaveCount(0);
+    await page.unroute(`**/api/vehicles/${id}/availability/**`);
+  }
 });

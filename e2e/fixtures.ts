@@ -69,10 +69,20 @@ export async function signupFresh(page: Page, tag = "user"): Promise<string> {
 }
 
 export async function loginWith(page: Page, email: string, password: string): Promise<void> {
-  await page.goto("/login", { waitUntil: "networkidle" });
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.locator("form").getByRole("button", { name: "Log in" }).click();
+  // Log in is limited to 10 a minute: when refused, wait for the minute to roll over and try again.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await page.goto("/login", { waitUntil: "networkidle" });
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.locator("form").getByRole("button", { name: "Log in" }).click();
+    const refused = page.getByText(/Too many log in attempts/);
+    const moved = await Promise.race([
+      refused.waitFor({ timeout: 6_000 }).then(() => false),
+      page.waitForURL(/\/(dashboard|admin)|\/$/, { timeout: 6_000 }).then(() => true),
+    ]).catch(() => true); // neither: a wrong password shows its own message
+    if (moved) return;
+    await page.waitForTimeout(15_000);
+  }
 }
 
 /**
@@ -273,24 +283,49 @@ export async function bookFromCarPage(
   await continueToCard(page);
 }
 
-/** On /checkout, signed in: add the phone if we do not have it yet (a made-up number), then go to the card. */
-export async function continueToCard(page: Page): Promise<void> {
+/**
+ * On /checkout, signed in: checkout is a few short steps. On each one, answer what is asked (made-up
+ * details, a tiny picture) and press Continue, until the last step, whose button says "Continue to card".
+ * Stops there, before pressing it.
+ */
+export async function reachLastStep(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/checkout\?/);
-  const button = page.getByRole("button", { name: "Continue to card" });
-  await expect(button).toBeVisible();
-  const phone = page.getByLabel("Mobile phone");
-  if (await phone.count()) await phone.fill("2085550123");
-  // A new account has no license on file yet: fill it in right here (made-up details, a tiny picture).
-  const number = page.getByLabel("License number");
-  if (await number.count()) {
-    await number.fill("E2E1234567");
-    await page.getByLabel("Issuing state or province").fill("ID");
-    await page.getByLabel("Expiry date").fill(isoDay(900));
-    await page.getByLabel("Date of birth").fill("1985-05-05");
-    await page.getByLabel("Front of license").setInputFiles(photoFile("front.png"));
-    await page.getByLabel("Back of license").setInputFiles(photoFile("back.png"));
+  const form = page.getByTestId("checkout-form");
+  await form.waitFor();
+  for (let step = 0; step < 8; step++) {
+    await expect(page.locator("[data-part][data-on]").first()).toBeVisible();
+    const fields: Record<string, string> = {
+      "Mobile phone": "2085550123",
+      "License number": "E2E1234567",
+      "Issuing state or province": "ID",
+      "Expiry date": isoDay(900),
+      "Date of birth": "1985-05-05",
+    };
+    for (const [label, value] of Object.entries(fields)) {
+      const f = page.getByLabel(label, { exact: true });
+      if ((await f.count()) && (await f.isVisible()) && !(await f.inputValue()))
+        await f.fill(value);
+    }
+    for (const [label, file] of [
+      ["Front of license", "front.png"],
+      ["Back of license", "back.png"],
+    ] as const) {
+      const f = page.getByLabel(label);
+      if ((await f.count()) && (await f.isVisible())) await f.setInputFiles(photoFile(file));
+    }
+    const last = page.getByRole("button", { name: "Continue to card" });
+    if (await last.count()) break;
+    const before = (await form.getAttribute("data-step")) ?? "";
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(form).not.toHaveAttribute("data-step", before);
   }
-  await button.click();
+  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
+}
+
+/** Through the steps, then "Continue to card": the booking is made and the card step opens. */
+export async function continueToCard(page: Page): Promise<void> {
+  await reachLastStep(page);
+  await page.getByRole("button", { name: "Continue to card" }).click();
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/, { timeout: 30_000 });
 }
 

@@ -13,7 +13,7 @@ function visibleHeight(): number {
 
 /**
  * A page that is exactly one screen tall: the menu bar, the content (which takes whatever is left) and
- * a one-line footer. Used for sign-up, log in and checkout, where each step must fit without scrolling.
+ * a one-line footer (left out when the window is short, so the form gets the room). Used for sign-up, log in and checkout, where each step must fit without scrolling.
  * It follows the visible height, so a phone keyboard shrinks it and the button stays above the keyboard.
  */
 export function FitScreen({ children }: { children: ReactNode }): JSX.Element {
@@ -56,7 +56,7 @@ export function FitScreen({ children }: { children: ReactNode }): JSX.Element {
       </main>
       <footer
         role="contentinfo"
-        className="border-border text-textMuted px-gutter flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t py-1.5"
+        className="border-border text-textMuted px-gutter flex shrink-0 flex-wrap items-center justify-between gap-x-4 border-t py-1.5 [@media(max-height:30rem)]:hidden"
       >
         <span>VRC Rides</span>
         <nav aria-label="Legal" className="flex gap-4">

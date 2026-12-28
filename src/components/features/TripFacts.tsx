@@ -29,12 +29,16 @@ export function PickupDetails({
   if (!pickup) return null;
   const address = pickupAddress(pickup);
   const notes = pickup.notes ?? pickup.instructions;
+  // City and state alone are not a pickup address: without the street, say it is still missing.
+  const hasStreet = pickup.address_line === undefined ? !!address : !!pickup.address_line;
   return (
     <div className="space-y-1" data-testid="pickup-details">
-      {address ? (
+      {hasStreet ? (
         <p data-testid="pickup-address">{address}</p>
       ) : empty ? (
         <p className="text-textMuted">{empty}</p>
+      ) : address ? (
+        <p data-testid="pickup-address">{address}</p>
       ) : null}
       {pickup.map_url ? (
         <p>

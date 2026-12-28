@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-import { API_URL, isoDay, login, mockStripe, open, pickDates } from "./fixtures";
+import {
+  API_URL,
+  continueToCard,
+  holdWithTestCard,
+  isoDay,
+  login,
+  mockStripe,
+  open,
+  pickDates,
+} from "./fixtures";
 
 // Journeys run once (desktop); screens.spec.ts covers both sizes.
 test.skip(({ viewport }) => (viewport?.width ?? 0) < 800, "journeys run on desktop only");
@@ -15,6 +24,7 @@ test("rent a 1977 car: dates, price breakdown, book, pay with (fake) Stripe, con
     .getByRole("link", { name: /1977 Chevrolet Corvette/ })
     .first()
     .click();
+  await expect(page).toHaveURL(/\/vehicles\/\d+/);
   await expect(page.getByRole("heading", { name: /1977 Chevrolet Corvette/ })).toBeVisible();
   await page.waitForLoadState("networkidle");
 
@@ -38,8 +48,8 @@ test("rent a 1977 car: dates, price breakdown, book, pay with (fake) Stripe, con
   }).toPass({ timeout: 30_000 });
   await page.getByRole("button", { name: "Book this car" }).click();
 
-  await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
-  await page.getByRole("button", { name: "Continue to payment" }).click();
+  // Checkout is a few short steps, then the card step.
+  await continueToCard(page);
   await expect(page.getByTestId("fake-card")).toBeVisible();
   await page.getByRole("button", { name: "Pay now" }).click();
   await expect(page.getByText("Confirmed").first()).toBeVisible({ timeout: 30_000 });
@@ -225,6 +235,7 @@ test("payout setup states, 503 on onboarding, and refresh on return", async ({ p
 });
 
 test("request to book opens the trip at the top, header and TEST bar showing", async ({ page }) => {
+  await mockStripe(page);
   await login(page, "renter@example.com");
   // The Cadillac needs the owner's approval, so booking it is a request, with no payment step.
   await open(page, "/vehicles/2");
@@ -237,8 +248,15 @@ test("request to book opens the trip at the top, header and TEST bar showing", a
     await expect(page.locator("#book").getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 30_000 });
   await page.locator("#book").getByRole("button", { name: "Request to book" }).click();
+  // A request goes through the short checkout steps and holds the card (nothing is charged until the
+  // owner accepts); then the trip page opens at the top with the header and the TEST bar showing.
+  await continueToCard(page);
+  await holdWithTestCard(page);
+  await page.getByRole("link", { name: "Go to booking" }).click();
   await expect(page).toHaveURL(/\/dashboard\/bookings\/\d+/);
-  await expect(page.getByText(/Waiting for owner/i).first()).toBeVisible();
+  await expect(page.getByText(/Card held, waiting for approval/i).first()).toBeVisible();
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByText(/TEST environment/)).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

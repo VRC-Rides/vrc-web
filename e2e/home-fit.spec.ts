@@ -4,7 +4,8 @@ import { expectNoSidewaysScroll, HEIGHTS, settle, sweep } from "./sweep";
 
 /**
  * The home page and the pages that list cars, at every window size: nothing scrolls sideways, and the
- * first screen of the home page shows whole cars only, as many as fit, never one cut off at the bottom.
+ * first screen of the home page shows whole cars only, as many as fit, never one cut off at the bottom
+ * (when not even one fits, the first car starts below the fold).
  */
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "desktop", "the window is resized in the tests");
@@ -37,7 +38,7 @@ test("home: only whole cars on the first screen, as many as fit", async ({ page 
           shown: boxes.length,
           cols,
           cut: boxes.filter((b) => b.top < vh && b.bottom > vh + 1).length,
-          firstBottom: boxes[0]?.bottom ?? 0,
+          firstTop: boxes[0]?.top ?? 0,
           sw: document.documentElement.scrollWidth,
           iw: window.innerWidth,
         };
@@ -45,8 +46,8 @@ test("home: only whole cars on the first screen, as many as fit", async ({ page 
       expect(r.shown, "some cars are shown").toBeGreaterThan(0);
       expect(r.sw, "sideways scroll").toBeLessThanOrEqual(r.iw);
       expect(r.shown % r.cols === 0 || r.shown < r.cols, "whole rows").toBe(true);
-      // A car may straddle the bottom edge only when not even one row fits above it.
-      if (r.cut) expect(r.firstBottom, `cut car (${JSON.stringify(r)})`).toBeGreaterThan(r.vh);
+      // Never a car cut by the bottom edge; when no row fits, the first one starts below the fold.
+      expect(r.cut, `cut car (${JSON.stringify(r)})`).toBe(0);
     },
     { widths: WIDTHS, heights: HEIGHTS.filter((_, i) => i % 2 === 0) },
   );
