@@ -260,7 +260,7 @@ function InsuranceTab({ car }: { car: OwnerVehicle }): JSX.Element {
           <input type="hidden" name="active_to" value={validTo} />
         </div>
         <div className="col-span-full">
-          <FileInput label="Policy document" name="document" required />
+          <FileInput label="Policy document" name="document" required personalDocument />
         </div>
         <div className="col-span-full">
           <FormError message={error} />

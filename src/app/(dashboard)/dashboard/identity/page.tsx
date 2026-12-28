@@ -86,11 +86,12 @@ function OwnerVerificationCard(): JSX.Element {
               <div />
             </>
           ) : null}
-          <FileInput label="Photo ID" name="id_document" required />
+          <FileInput label="Photo ID" name="id_document" required personalDocument />
           <FileInput
             label="Proof of ownership (title or registration)"
             name="ownership_document"
             required={!resubmit}
+            personalDocument
           />
           <FormError message={error} />
           <div className="col-span-full">
@@ -162,11 +163,13 @@ function LicenceCard(): JSX.Element {
             name="front_image"
             accept="image/jpeg,image/png,image/webp,image/heic"
             required
+            personalDocument
           />
           <FileInput
             label="Back of license"
             name="back_image"
             accept="image/jpeg,image/png,image/webp,image/heic"
+            personalDocument
           />
           <FormError message={error} />
           <div className="col-span-full">

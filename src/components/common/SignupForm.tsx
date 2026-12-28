@@ -11,6 +11,7 @@ import type { RegisterCountry } from "@/lib/auth";
 import { ROUTES } from "@/lib/constants";
 import { errorMessage } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
+import { QA_NO_EMAIL_SIGNUP, TestSiteNote } from "@/components/common/TestSiteNote";
 
 /** One account for everything: rent a car, list your cars, sell and buy. */
 export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void }): JSX.Element {
@@ -52,6 +53,7 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
 
   return (
     <form className="space-y-fl-s" onSubmit={onSubmit} noValidate>
+      <TestSiteNote>{QA_NO_EMAIL_SIGNUP}</TestSiteNote>
       <div className="grid grid-cols-2 gap-3">
         <Input
           label="First name"

@@ -41,7 +41,12 @@ export function InsuranceProofForm({
       </p>
       <Input label="Insurer" name="provider_name" required />
       <Input label="Policy number" name="policy_number" />
-      <FileInput label="Insurance card or policy document" name="proof_document" required />
+      <FileInput
+        label="Insurance card or policy document"
+        name="proof_document"
+        required
+        personalDocument
+      />
       <FormError message={error} />
       <Button type="submit" loading={busy}>
         Upload proof
