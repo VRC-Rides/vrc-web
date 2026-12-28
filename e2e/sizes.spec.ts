@@ -2,17 +2,18 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Text sizes come from the screen: each of body, small, name, h2 and h1 must grow at every
- * step from a small phone to a large monitor, with no flat stretch held up by a minimum.
+ * step of the window width, with no flat stretch held up by a minimum. The width is changed in
+ * small steps from a small phone to a large monitor, not at chosen sizes.
  */
-const WIDTHS = [360, 390, 768, 1024, 1440, 2560];
 const TOKENS = ["--b", "--s", "--name", "--h2", "--h1"] as const;
 
 test("body, small, name, h2 and h1 grow at every width", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "one run is enough; the viewport is set per width");
+  test.skip(info.project.name !== "desktop", "the window is resized here");
   await page.goto("/login");
+  await page.getByTestId("wizard-content").waitFor();
 
-  const seen: Record<string, number[]> = Object.fromEntries(TOKENS.map((t) => [t, []]));
-  for (const width of WIDTHS) {
+  let previous: Record<string, number> | null = null;
+  for (let width = 320; width <= 2560; width += 40) {
     await page.setViewportSize({ width, height: 900 });
     const sizes = await page.evaluate(
       (tokens) => {
@@ -28,40 +29,28 @@ test("body, small, name, h2 and h1 grow at every width", async ({ page }, info) 
       },
       [...TOKENS],
     );
-    for (const t of TOKENS) seen[t].push(sizes[t]);
+    if (previous)
+      for (const t of TOKENS) expect(sizes[t], `${t} at ${width}`).toBeGreaterThan(previous[t]);
+    previous = sizes;
+    // Real text follows the body size.
+    const body = await page
+      .locator("body")
+      .evaluate((b) => parseFloat(getComputedStyle(b).fontSize));
+    expect(body).toBeCloseTo(sizes["--b"], 1);
   }
-
-  for (const t of TOKENS) {
-    const values = seen[t];
-    for (let i = 1; i < values.length; i++) {
-      expect(values[i], `${t} at ${WIDTHS[i]} (${values.join(", ")})`).toBeGreaterThan(
-        values[i - 1],
-      );
-    }
-  }
-
-  // Body text drives the page as a whole; real text on the page must follow it.
-  await page.setViewportSize({ width: 360, height: 800 });
-  const small = await page
-    .locator("body")
-    .evaluate((b) => parseFloat(getComputedStyle(b).fontSize));
-  await page.setViewportSize({ width: 390, height: 800 });
-  const larger = await page
-    .locator("body")
-    .evaluate((b) => parseFloat(getComputedStyle(b).fontSize));
-  expect(larger).toBeGreaterThan(small);
 });
 
-test("typing fields stay at least 16px on phones so the browser does not zoom", async ({
+test("typing fields are never below 16px, so a phone browser does not zoom in", async ({
   page,
 }, info) => {
-  test.skip(!info.project.name.endsWith("phone"), "phone only");
+  test.skip(info.project.name !== "desktop", "the window is resized here");
   await page.goto("/login");
-  for (const width of [360, 390]) {
+  await page.getByTestId("wizard-content").waitFor();
+  for (let width = 320; width <= 900; width += 40) {
     await page.setViewportSize({ width, height: 800 });
     const size = await page
       .getByLabel("Email")
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(size).toBeGreaterThanOrEqual(16);
+    expect(size, `at ${width}`).toBeGreaterThanOrEqual(16);
   }
 });

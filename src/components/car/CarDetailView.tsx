@@ -1,15 +1,16 @@
 import { notFound } from "next/navigation";
 
 import { AreaMap } from "@/components/features/AreaMap";
+import { CarDistance } from "@/components/features/CarDistance";
 import { BookingWidget } from "@/components/features/BookingWidget";
 import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
 import { CarCard } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { JumpBar } from "@/components/features/JumpBar";
-import { MAPBOX_TOKEN } from "@/lib/env";
 import { localDate, money, placeName, POLICY_REFUND } from "@/lib/format";
-import { toArea } from "@/lib/map";
+import { toArea, type MapArea } from "@/lib/map";
 import { photosOf } from "@/lib/photos";
+import { DEFAULT_HOURS, timeLabel } from "@/lib/times";
 import { serverGet } from "@/lib/server-api";
 import { rows, type BusyRange, type Paged, type Review, type Vehicle } from "@/lib/vrc";
 
@@ -34,7 +35,7 @@ export async function CarDetailView({
 }: {
   id: string;
   from?: string;
-  dates?: { start?: string; end?: string };
+  dates?: { start?: string; end?: string; startTime?: string; endTime?: string };
 }): Promise<JSX.Element> {
   const [car, busy, reviewData] = await Promise.all([
     serverGet<Vehicle>(`/api/vehicles/${id}/`, 30),
@@ -46,9 +47,18 @@ export async function CarDetailView({
   const reviews = rows(reviewData);
   const name = `${car.make} ${car.model}`;
   const title = `${car.year} ${name}${car.trim ? ` ${car.trim}` : ""}`;
-  const approxArea = MAPBOX_TOKEN
-    ? toArea(car.id, car.approx_latitude, car.approx_longitude, title)
-    : null;
+  // The map shows the ZIP or postal area as a circle (a point only when the owner chose to show the address).
+  const approxArea: MapArea | null = car.area
+    ? {
+        id: car.id,
+        lat: car.area.lat,
+        lng: car.area.lng,
+        label: title,
+        radius_m: car.area.radius_m,
+        exact: car.area.exact,
+      }
+    : toArea(car.id, car.approx_latitude, car.approx_longitude, title);
+  const exactShown = !!car.area?.exact;
   const unit = car.distance_unit;
   const facts: [string, string | null][] = [
     ["Year", String(car.year)],
@@ -76,8 +86,16 @@ export async function CarDetailView({
     ],
     [
       "Pickup and return",
-      `10:00 local time, minimum ${car.min_days} day${car.min_days === 1 ? "" : "s"}`,
+      `${timeLabel((car.pickup_hours ?? DEFAULT_HOURS).start)} to ${timeLabel((car.pickup_hours ?? DEFAULT_HOURS).end)} local time, minimum ${car.min_days} day${car.min_days === 1 ? "" : "s"}. Each started 24 hours counts as one day.`,
     ],
+    ...(car.turnaround_hours
+      ? ([
+          [
+            "Between trips",
+            `The owner keeps ${car.turnaround_hours} hour${car.turnaround_hours === 1 ? "" : "s"} free after each trip.`,
+          ],
+        ] as [string, string][])
+      : []),
     ...(car.drive_mode === "chauffeur_only"
       ? []
       : ([["Drivers", `${car.min_renter_age} or older, license checked by VRC Rides`]] as [
@@ -113,7 +131,12 @@ export async function CarDetailView({
             {car.trim ? <span className="text-textMuted"> {car.trim}</span> : null}
           </h1>
           <div className="mt-[0.35em] flex items-center justify-between gap-3">
-            <p className="text-textMuted">{placeName(car.city, car.state)}</p>
+            <div>
+              <p className="text-textMuted" data-testid="car-where">
+                {[car.neighborhood, placeName(car.city, car.state)].filter(Boolean).join(", ")}
+              </p>
+              <CarDistance carId={car.id} />
+            </div>
             <FavoriteButton vehicle={car.id} />
           </div>
         </div>
@@ -140,6 +163,8 @@ export async function CarDetailView({
             busy={busy ?? []}
             initialStart={dates?.start}
             initialEnd={dates?.end}
+            initialStartTime={dates?.startTime}
+            initialEndTime={dates?.endTime}
           />
         </aside>
       </ListingTop>
@@ -185,11 +210,16 @@ export async function CarDetailView({
 
           {approxArea ? (
             <Section title="Where it is">
-              <AreaMap areas={[approxArea]} height={300} />
-              <p className="text-textMuted mt-3">
-                The circle shows the general area only. The exact pickup address is shared after
-                your booking is confirmed.
-              </p>
+              <AreaMap areas={[approxArea]} />
+              {exactShown && car.public_address ? (
+                <p className="mt-3" data-testid="public-address">
+                  Pickup address: {car.public_address}
+                </p>
+              ) : (
+                <p className="text-textMuted mt-3" data-testid="address-note">
+                  Exact address after your booking is confirmed.
+                </p>
+              )}
             </Section>
           ) : null}
 

@@ -57,6 +57,7 @@ export function SignupForm({
       testId="signup-form"
       chrome={chrome}
       sectionHeading={false}
+      backOnFirst={false}
       finishLabel="Create account"
       onFinish={onFinish}
       busy={loading}

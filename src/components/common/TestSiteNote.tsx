@@ -1,9 +1,9 @@
 import { IS_QA } from "@/lib/env";
 
 export const QA_NO_EMAIL_SIGNUP =
-  "Test site: no emails are sent. Accounts are confirmed automatically.";
+  "Test site: emails go to the test mailbox. Accounts are confirmed automatically.";
 export const QA_NO_EMAIL_RESET =
-  "Test site: no emails are sent, so a reset link will not arrive. Contact VRC Rides at vrcrides@gmail.com to reset your password.";
+  "Test site: emails go to the test mailbox, so a reset link will not reach your inbox. Contact VRC Rides at vrcrides@gmail.com to reset your password.";
 export const QA_NO_REAL_DOCUMENTS = "Test site. Please do not upload real documents.";
 
 /** A short notice shown only on the QA test site. */

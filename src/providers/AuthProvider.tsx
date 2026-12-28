@@ -23,7 +23,7 @@ import type { UserMe } from "@/types/user";
 interface AuthContextValue {
   user: UserMe | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<UserMe>;
+  login: (email: string, password: string, otp?: string) => Promise<UserMe>;
   register: (payload: RegisterPayload) => Promise<UserMe>;
   logout: (next?: string) => Promise<void>;
   /** `quiet`: reload the person without the page-wide loading state (the page keeps what is on screen). */
@@ -69,20 +69,23 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     }
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<UserMe> => {
-    setLoading(true);
-    try {
-      await loginRequest(email, password);
-      const currentUser = await meRequest();
-      if (!currentUser) {
-        throw new Error("Unable to load user profile after login.");
+  const login = useCallback(
+    async (email: string, password: string, otp?: string): Promise<UserMe> => {
+      setLoading(true);
+      try {
+        await loginRequest(email, password, otp);
+        const currentUser = await meRequest();
+        if (!currentUser) {
+          throw new Error("Unable to load user profile after login.");
+        }
+        setUser(currentUser);
+        return currentUser;
+      } finally {
+        setLoading(false);
       }
-      setUser(currentUser);
-      return currentUser;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   const register = useCallback(async (payload: RegisterPayload): Promise<UserMe> => {
     setLoading(true);

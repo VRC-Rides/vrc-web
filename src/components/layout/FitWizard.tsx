@@ -115,6 +115,7 @@ export function FitWizard({
   error,
   finishDisabled = false,
   backLabel = "Back",
+  backOnFirst = true,
   stepParam = "step",
   showProgress = true,
   title,
@@ -133,6 +134,8 @@ export function FitWizard({
   error?: string | null;
   finishDisabled?: boolean;
   backLabel?: string;
+  /** Show Back on the very first page too (it leaves the form). Off for log in and sign up. */
+  backOnFirst?: boolean;
   stepParam?: string;
   showProgress?: boolean;
   /** Heading of the page, above the progress line. */
@@ -420,9 +423,11 @@ export function FitWizard({
           </p>
         ) : null}
         <div className="flex items-center gap-3">
-          <Button type="button" variant="secondary" onClick={back}>
-            {backLabel}
-          </Button>
+          {backOnFirst || index > 0 ? (
+            <Button type="button" variant="secondary" onClick={back}>
+              {backLabel}
+            </Button>
+          ) : null}
           <Button
             type="submit"
             className="ml-auto max-w-[calc(24*var(--u))] flex-1"

@@ -138,3 +138,12 @@ export async function expectStepFits(page: Page, what: string): Promise<void> {
     ).toBeGreaterThan(r!.room - 1);
   }
 }
+
+/** Nothing scrolls sideways (long pages may scroll up and down). */
+export async function expectNoSidewaysScroll(page: Page, what: string): Promise<void> {
+  const m = await page.evaluate(() => ({
+    sw: document.documentElement.scrollWidth,
+    iw: window.innerWidth,
+  }));
+  expect(m.sw, `${what}: sideways scroll`).toBeLessThanOrEqual(m.iw);
+}

@@ -260,6 +260,11 @@ export const DEFAULT_RADIUS_KM = "160";
 export function apiParams(p: Params): Params {
   const { where, ...rest } = p;
   const out: Params = { ...rest };
+  // "Nearest" first is the API's ordering=nearest (it needs lat and lng, or near).
+  if (out.sort === "nearest") {
+    delete out.sort;
+    out.ordering = "nearest";
+  }
   if (where?.trim()) {
     out.near = where.trim();
     out.radius_km = p.radius_km || DEFAULT_RADIUS_KM;

@@ -35,6 +35,10 @@ function withFrom(href: string, from?: string, dates = false): string {
     if (start && end) {
       sp.set("start_date", start);
       sp.set("end_date", end);
+      for (const k of ["start_time", "end_time"]) {
+        const t = q.get(k);
+        if (t) sp.set(k, t);
+      }
     }
   }
   return `${href}?${sp.toString()}`;
@@ -53,6 +57,7 @@ function Card({
   price,
   per,
   where,
+  distance,
   facts,
   status,
   href,
@@ -65,6 +70,8 @@ function Card({
   price: string;
   per?: string;
   where: string;
+  /** "12 miles from you", on its own line. */
+  distance?: string | null;
   facts: string[];
   status?: string | null;
   href: string;
@@ -98,6 +105,11 @@ function Card({
         <p className="text-textMuted mt-[0.15em]" data-testid="card-where">
           {where}
         </p>
+        {distance ? (
+          <p className="text-textMuted" data-testid="card-distance">
+            {distance}
+          </p>
+        ) : null}
         {facts.some(Boolean) ? (
           <p className="text-textMuted" data-testid="card-facts">
             {facts.filter(Boolean).join(", ")}
@@ -136,7 +148,11 @@ export function CarCard({
       images={car.images}
       price={money(car.daily_rate, car.currency)}
       per="a day"
-      where={distanceText(car, place, unit) ?? placeName(car.city, car.state)}
+      where={
+        distanceText(car, place, unit) ??
+        [car.neighborhood, placeName(car.city, car.state)].filter(Boolean).join(", ")
+      }
+      distance={place ? null : car.distance_text}
       facts={[cap(car.transmission), seatsLabel(car.seats)]}
       href={href ?? withFrom(`/vehicles/${car.id}`, from, true)}
       eager={eager}

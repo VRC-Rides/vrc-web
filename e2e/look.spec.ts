@@ -153,7 +153,10 @@ test.describe("photos fill their frame", () => {
 
   test("cards on the home page and the viewer shows the whole photo", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    await rule(page, '[data-testid="card-photos"]');
+    await rule(
+      page,
+      '[data-testid="card-photos"]:visible' /* the home page shows only the whole cars that fit */,
+    );
     await page.getByTestId("card-photos").first().locator("button").first().click();
     const viewer = page.getByTestId("photo-viewer");
     await expect(viewer).toBeVisible();

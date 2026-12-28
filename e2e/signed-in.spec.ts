@@ -116,7 +116,7 @@ test("trip page, renter: stages, next step with its button, price, deposit", asy
   await openTrip(page, {});
   await expect(page.getByTestId("trip-stage-now")).toContainText("Payment");
   await expect(page.getByTestId("trip-stages").getByRole("listitem")).toHaveCount(7);
-  await expect(page.getByTestId("next-step")).toContainText("Pay by");
+  await expect(page.getByTestId("next-step")).toContainText("Give your card by");
   await expect(page.getByRole("link", { name: "Go to checkout" })).toBeVisible();
   await expect(page.getByText("Deposit, held not charged")).toBeVisible();
   await expect(page.getByText("$500").first()).toBeVisible();
@@ -126,7 +126,7 @@ test("trip page, renter: declined is shown plainly", async ({ page }) => {
   await login(page, "renter@example.com");
   await openTrip(page, { status: "declined", can_pay: false, accepted_at: null });
   await expect(page.getByTestId("trip-stage-now")).toHaveText("Declined by the owner");
-  await expect(page.getByText(/You were not charged/)).toBeVisible();
+  await expect(page.getByText(/you were not\s+charged/).first()).toBeVisible();
 });
 
 test("trip page, owner: request has accept and decline, then waiting and pickup steps", async ({

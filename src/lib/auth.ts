@@ -16,6 +16,8 @@ export interface RegisterPayload {
 interface LoginPayload {
   email: string;
   password: string;
+  /** The 6-digit code from an authenticator app, sent when the API asked for it. */
+  otp?: string;
 }
 
 interface LoginResponse {
@@ -37,8 +39,9 @@ interface LogoutResponse {
 export async function login(
   email: string,
   password: string,
+  otp?: string,
 ): Promise<{ ok: boolean; user: UserMe }> {
-  const payload: LoginPayload = { email, password };
+  const payload: LoginPayload = otp ? { email, password, otp } : { email, password };
   const response = await apiPost<LoginResponse, LoginPayload>("/api/auth/login/", payload);
   const responseUser = response.data?.user;
   if (!responseUser) {

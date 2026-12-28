@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { FitWizard } from "@/components/layout/FitWizard";
 import { Input } from "@/components/ui/Input";
@@ -24,11 +24,25 @@ export function LoginForm({
   chrome?: ReactNode;
 } = {}): JSX.Element {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const { login, loading } = useAuth();
 
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [error, setError] = useState<string>("");
+  const [needCode, setNeedCode] = useState<boolean>(false);
+  const [otp, setOtp] = useState<string>("");
+  const moveToCode = useRef<boolean>(false);
+
+  // Once the code step exists, move to it (Back then returns to the password step).
+  useEffect(() => {
+    if (!needCode || !moveToCode.current) return;
+    moveToCode.current = false;
+    const params = new URLSearchParams(window.location.search);
+    params.set("step", "code");
+    router.push(`${pathname}?${params.toString()}`);
+  }, [needCode, pathname, router]);
 
   const nextPath = useMemo(() => searchParams.get("next"), [searchParams]);
   const safeNextPath =
@@ -38,17 +52,29 @@ export function LoginForm({
     setError("");
 
     try {
-      const user = await login(email, password);
+      const user = await login(email, password, needCode ? otp.trim() : undefined);
       const redirectPath = safeNextPath ?? getRouteForRole(user.role);
       // A full page load: the router may hold a login redirect it prefetched while logged out.
       window.location.replace(redirectPath);
     } catch (err) {
-      const status = (err as { status?: number } | null)?.status;
+      const failure = err as { status?: number; details?: { mfa_required?: boolean } } | null;
+      const status = failure?.status;
+      if (status === 401 && failure?.details?.mfa_required && !needCode) {
+        setOtp("");
+        setNeedCode(true);
+        moveToCode.current = true;
+        return;
+      }
+      if (needCode && status === 401) {
+        setOtp("");
+        setError("That code did not work. Try the next one.");
+        return;
+      }
       setError(
         status === 0
           ? OFFLINE_MESSAGE
           : status === 429
-            ? "Too many sign-in attempts. Wait a minute and try again."
+            ? "Too many log in attempts. Wait a minute and try again."
             : "Invalid email or password. Please try again.",
       );
     }
@@ -59,6 +85,7 @@ export function LoginForm({
       testId="login-form"
       chrome={chrome}
       sectionHeading={false}
+      backOnFirst={false}
       finishLabel="Log in"
       onFinish={onFinish}
       busy={loading}
@@ -74,7 +101,7 @@ export function LoginForm({
                 <div className="space-y-3">
                   {searchParams.get("reason") === "expired" ? (
                     <p role="status" className="font-medium" data-testid="session-ended">
-                      Your session ended. Sign in again to carry on where you were.
+                      Your session ended. Log in again to carry on where you were.
                     </p>
                   ) : null}
                   <Input
@@ -127,6 +154,32 @@ export function LoginForm({
             },
           ],
         },
+        ...(needCode
+          ? [
+              {
+                id: "code",
+                title: "Log in code",
+                parts: [
+                  {
+                    key: "otp",
+                    node: (
+                      <Input
+                        label="Enter the 6-digit code from your authenticator app"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        placeholder="123456"
+                        value={otp}
+                        onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))}
+                        required
+                      />
+                    ),
+                  },
+                ],
+              },
+            ]
+          : []),
       ]}
     />
   );

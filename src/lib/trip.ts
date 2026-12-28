@@ -43,7 +43,7 @@ export function forgetTrip(): void {
 
 /** The note shown with the private link on QA. */
 export const QA_TRIP_LINK_NOTE =
-  "QA sends no emails: this is the private link the guest would get by email.";
+  "Test site: emails go to the test mailbox. This is the private link the guest would get by email.";
 
 /** Use the token from the page's own address; the saved on-screen link stays only for the same trip. */
 export function adoptTrip(token: string): void {

@@ -6,11 +6,31 @@ import { useEffect, useState } from "react";
 
 import { Select } from "@/components/common/Fields";
 import { PriceLines } from "@/components/features/PriceLines";
+import { TimeSelect } from "@/components/features/TimePick";
 import { Button } from "@/components/ui/Button";
 import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { addDays, money, POLICY_REFUND, POLICY_TEXT } from "@/lib/format";
 import { zoneName } from "@/lib/zones";
-import { cars, errorMessage, type BusyRange, type Quote, type Vehicle } from "@/lib/vrc";
+import {
+  addDaysIso,
+  DAY_RULE,
+  DEFAULT_HOURS,
+  freeEndSlots,
+  freeStartSlots,
+  hourSlots,
+  isTime,
+  stretchFree,
+  timeLabel,
+  todayIso,
+} from "@/lib/times";
+import {
+  cars,
+  errorMessage,
+  type Availability,
+  type BusyRange,
+  type Quote,
+  type Vehicle,
+} from "@/lib/vrc";
 
 function overlaps(start: string, end: string, busy: BusyRange[]): boolean {
   // Return day is exclusive (the car comes back that morning).
@@ -22,12 +42,17 @@ export function BookingWidget({
   busy,
   initialStart = "",
   initialEnd = "",
+  initialStartTime,
+  initialEndTime,
 }: {
   car: Vehicle;
   busy: BusyRange[];
   /** Dates already chosen in the search. */
   initialStart?: string;
   initialEnd?: string;
+  /** Times already chosen in the search or on the checkout page (24-hour, "10:00"). */
+  initialStartTime?: string;
+  initialEndTime?: string;
 }): JSX.Element {
   const router = useRouter();
   const now = new Date();
@@ -37,12 +62,42 @@ export function BookingWidget({
   const [end, setEnd] = useState(
     valid.test(initialEnd) && initialEnd > initialStart ? initialEnd : "",
   );
+  const hours = car.pickup_hours ?? DEFAULT_HOURS;
+  const slots = hourSlots(hours);
+  const [startPick, setStartTime] = useState(
+    isTime(initialStartTime) ? initialStartTime : slots[0],
+  );
+  const [endPick, setEndTime] = useState(isTime(initialEndTime) ? initialEndTime : slots[0]);
+  const [avail, setAvail] = useState<Availability | null>(null);
   const [addon, setAddon] = useState("");
+
+  // Which days and hours are taken (with the gap kept between trips). Without it, the older calendar is used.
+  useEffect(() => {
+    let stale = false;
+    cars
+      .availability(car.id, todayIso(), addDaysIso(todayIso(), 179))
+      .then((r) => !stale && setAvail(r.data))
+      .catch(() => undefined);
+    return () => {
+      stale = true;
+    };
+  }, [car.id]);
+  const taken = avail?.busy ?? [];
+  const startSlots = freeStartSlots(slots, start, taken);
+  // A time that became taken (new dates) shows the first free one instead.
+  const startTime = startSlots.includes(startPick) ? startPick : (startSlots[0] ?? startPick);
+  const endSlots = freeEndSlots(slots, start, startTime, end, taken);
+  const endTime = endSlots.includes(endPick) ? endPick : (endSlots[0] ?? endPick);
   // The price and any error belong to the dates and add-on they were asked for; new dates clear them.
   const [answer, setAnswer] = useState<{ key: string; quote?: Quote; error?: string } | null>(null);
 
-  const clash = start && end ? overlaps(start, end, busy) : false;
-  const key = `${car.id}|${start}|${end}|${addon}`;
+  const clash =
+    start && end
+      ? avail
+        ? !stretchFree(taken, start, startTime, end, endTime)
+        : overlaps(start, end, busy)
+      : false;
+  const key = `${car.id}|${start}|${end}|${startTime}|${endTime}|${addon}`;
   const quote = answer?.key === key ? (answer.quote ?? null) : null;
   const error = answer?.key === key ? (answer.error ?? null) : null;
 
@@ -50,16 +105,29 @@ export function BookingWidget({
     if (!start || !end || end <= start || clash) return;
     const t = setTimeout(() => {
       cars
-        .quote({ vehicle: car.id, start_date: start, end_date: end, package: addon || undefined })
+        .quote({
+          vehicle: car.id,
+          start_date: start,
+          end_date: end,
+          start_time: startTime,
+          end_time: endTime,
+          package: addon || undefined,
+        })
         .then((r) => setAnswer({ key, quote: r.data }))
         .catch((err) => setAnswer({ key, error: errorMessage(err) }));
     }, 250);
     return () => clearTimeout(t);
-  }, [car.id, start, end, addon, clash, key]);
+  }, [car.id, start, end, startTime, endTime, addon, clash, key]);
 
   /** No account needed to get here: the checkout step asks how to continue (guest, log in or sign up). */
   function book(): void {
-    const sp = new URLSearchParams({ vehicle: String(car.id), start_date: start, end_date: end });
+    const sp = new URLSearchParams({
+      vehicle: String(car.id),
+      start_date: start,
+      end_date: end,
+      start_time: startTime,
+      end_time: endTime,
+    });
     if (addon) sp.set("package", addon);
     window.scrollTo({ top: 0, behavior: "instant" });
     router.push(`/checkout?${sp.toString()}`, { scroll: false });
@@ -76,6 +144,9 @@ export function BookingWidget({
           {money(car.daily_rate, car.currency)}
         </span>
         <span className="text-textMuted"> a day</span>
+      </p>
+      <p className="text-textMuted mt-[0.2em]" data-testid="day-rule">
+        {quote?.day_rule_text ?? DAY_RULE}
       </p>
       {car.weekend_rate && car.weekend_rate !== car.daily_rate ? (
         <p className="price text-textMuted mt-[0.2em]" data-keep-clear>
@@ -94,11 +165,31 @@ export function BookingWidget({
             setStart(s);
             setEnd(e);
           }}
-          booked={(iso) => busy.some((b) => iso >= b.start_date && iso <= b.end_date)}
+          booked={(iso) =>
+            avail
+              ? avail.days?.[iso] === "taken"
+              : busy.some((b) => iso >= b.start_date && iso <= b.end_date)
+          }
         />
-        <p className="text-textMuted mt-1 text-sm">
-          At 10:00 AM, {zoneName(car.timezone)}. Minimum {car.min_days} day
-          {car.min_days === 1 ? "" : "s"}.
+        <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(8*var(--u))),1fr))] gap-2">
+          <TimeSelect
+            id="book-start-time"
+            label="Pickup time"
+            value={startTime}
+            options={startSlots}
+            onChange={setStartTime}
+          />
+          <TimeSelect
+            id="book-end-time"
+            label="Return time"
+            value={endTime}
+            options={endSlots}
+            onChange={setEndTime}
+          />
+        </div>
+        <p className="text-textMuted mt-1 text-sm" data-testid="hours-note">
+          Pickup and return between {timeLabel(hours.start)} and {timeLabel(hours.end)},{" "}
+          {zoneName(car.timezone)}. Minimum {car.min_days} day{car.min_days === 1 ? "" : "s"}.
         </p>
       </div>
       {car.addons.length ? (
@@ -119,7 +210,7 @@ export function BookingWidget({
       ) : null}
       {clash ? (
         <p role="alert" className="text-danger mt-3">
-          The car is not available on some of those dates.
+          The car is not available at some of those dates and times.
         </p>
       ) : null}
       {quote ? (

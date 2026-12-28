@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { Select, TextArea } from "@/components/common/Fields";
+import { TimeSelect } from "@/components/features/TimePick";
 import { Input } from "@/components/ui/Input";
+import { DEFAULT_HOURS, hourSlots } from "@/lib/times";
 import { cars, type Country, type OwnerVehicle } from "@/lib/vrc";
 
 export type CarDraft = Partial<OwnerVehicle> & { capacity?: number };
@@ -201,6 +203,13 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
         onChange={(e) => set({ postal_code: e.target.value })}
         helperText="Private."
       />
+      <Input
+        label="Neighborhood (optional)"
+        placeholder="Bay View"
+        value={car.neighborhood ?? ""}
+        onChange={(e) => set({ neighborhood: e.target.value })}
+        helperText="Shown with the city, so renters know roughly where the car is."
+      />
       <div className="col-span-full">
         <Input
           label="Pickup address"
@@ -216,6 +225,56 @@ export function CarLocation({ car, set }: SectionProps): JSX.Element {
           onChange={(e) => set({ pickup_instructions: e.target.value })}
         />
       </div>
+      <div className="col-span-full space-y-2">
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={!!car.show_exact_address}
+            onChange={(e) => set({ show_exact_address: e.target.checked })}
+          />
+          <span>Show the exact address (for a business location)</span>
+        </label>
+        <p className="text-textMuted" data-testid="exact-address-warning">
+          Off is safer. When on, anyone can see this address and its map pin on the car&apos;s page,
+          before any booking. Leave it off for a home address.
+        </p>
+      </div>
+      <div className="col-span-full">
+        <CarHours car={car} set={set} />
+      </div>
+    </div>
+  );
+}
+
+/** When renters may pick up and return, and the gap kept free between two trips. */
+export function CarHours({ car, set }: SectionProps): JSX.Element {
+  const slots = hourSlots({ start: "05:00", end: "23:00" });
+  return (
+    <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(11*var(--u))),1fr))]">
+      <TimeSelect
+        label="Pickup and return from"
+        value={car.pickup_hours_start ?? car.pickup_hours?.start ?? DEFAULT_HOURS.start}
+        options={slots}
+        onChange={(t) => set({ pickup_hours_start: t })}
+      />
+      <TimeSelect
+        label="Pickup and return until"
+        value={car.pickup_hours_end ?? car.pickup_hours?.end ?? DEFAULT_HOURS.end}
+        options={slots}
+        onChange={(t) => set({ pickup_hours_end: t })}
+      />
+      <Input
+        label="Hours kept free between trips"
+        type="number"
+        min={0}
+        max={24}
+        value={car.turnaround_hours ?? 2}
+        onChange={(e) =>
+          set({ turnaround_hours: Math.min(24, Math.max(0, Number(e.target.value) || 0)) })
+        }
+        helperText="Time for cleaning and checks. Nobody can book into this gap."
+      />
     </div>
   );
 }
@@ -313,6 +372,11 @@ export function CarPricing({ car, set }: SectionProps): JSX.Element {
 
 export function carPayload(car: CarDraft): CarDraft {
   const {
+    area: _ar,
+    public_address: _pa,
+    distance_text: _dt,
+    distance_km: _dk,
+    pickup_hours: _ph,
     checklist: _c,
     is_listed: _l,
     images: _i,
@@ -320,6 +384,7 @@ export function carPayload(car: CarDraft): CarDraft {
     addons: _a,
     ...rest
   } = car as OwnerVehicle & CarDraft;
+  void [_ar, _pa, _dt, _dk, _ph];
   void _c;
   void _l;
   void _i;
