@@ -150,7 +150,9 @@ export function CarCard({
       per="a day"
       where={
         distanceText(car, place, unit) ??
-        [car.neighborhood, placeName(car.city, car.state)].filter(Boolean).join(", ")
+        (car.neighborhood
+          ? [car.neighborhood, car.city].filter(Boolean).join(", ")
+          : placeName(car.city, car.state))
       }
       distance={place ? null : car.distance_text}
       facts={[cap(car.transmission), seatsLabel(car.seats)]}
