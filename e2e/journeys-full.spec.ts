@@ -5,6 +5,7 @@ import {
   apiAs,
   PASSWORD,
   bookFromCarPage,
+  holdWithTestCard,
   bookingIdFrom,
   emailFor,
   freshDates,
@@ -88,10 +89,10 @@ test("instant booking (simulated payment): book, pay, confirmed; renter and owne
   request,
 }) => {
   const { id } = await paidTrip(page, request);
-  const paid = await emailFor(request, RENTER, "Payment received", {
+  const paid = await emailFor(request, RENTER, "is confirmed", {
     has: `/dashboard/bookings/${id}`,
   });
-  expect(paid.body).toMatch(/payment of \$\d[\d,]*\.\d\d/);
+  expect(paid.body).toMatch(/We charged the \$\d[\d,]*\.\d\d/);
   expect(paid.body).not.toContain("USD");
   const confirmed = await emailFor(request, OWNER, "confirmed", {
     has: `/dashboard/bookings/${id}`,
@@ -107,7 +108,7 @@ test("instant booking (simulated payment): book, pay, confirmed; renter and owne
   await owner.context().close();
 });
 
-test("request, owner accepts, renter pays from the link in the email (simulated payment)", async ({
+test("request: the card is held, the owner accepts, the booking is confirmed (simulated payment)", async ({
   page,
   browser,
   request,
@@ -116,9 +117,11 @@ test("request, owner accepts, renter pays from the link in the email (simulated 
   await mockStripe(page);
   await loginPatient(page, RENTER);
   await bookFromCarPage(page, car.id, freshDates(page), "Request to book");
-  await expect(page).toHaveURL(/\/dashboard\/bookings\/\d+/);
+  await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
   const id = bookingIdFrom(page.url());
-  await expect(page.getByText(/Waiting for owner/i).first()).toBeVisible();
+  await expect(page.getByTestId("hold-text")).toContainText("You are charged only when");
+  await holdWithTestCard(page);
+  await expect(page.getByTestId("held-notice")).toContainText("waiting for approval: owner");
   const asked = await emailFor(request, OWNER, "New booking request", {
     has: `/dashboard/bookings/${id}`,
   });
@@ -126,16 +129,15 @@ test("request, owner accepts, renter pays from the link in the email (simulated 
 
   const owner = await personPage(browser, page, OWNER);
   await open(owner, `/dashboard/bookings/${id}`);
+  await expect(owner.getByText("Decide by")).toBeVisible();
   await owner.getByRole("button", { name: "Accept" }).click();
-  await expect(owner.getByTestId("next-step")).toContainText("Waiting for Riley to pay");
+  await expect(owner.getByTestId("next-step")).toContainText("picks up on");
   await owner.context().close();
 
-  const accepted = await emailFor(request, RENTER, "Request accepted", { has: `bookingId=${id}` });
-  await page.goto(pathIn(accepted, "/booking/payment"));
-  await expect(page.getByText("Complete payment within")).toBeVisible();
-  await payWithTestCard(page);
-  await emailFor(request, RENTER, "Payment received", { has: `/dashboard/bookings/${id}` });
+  await emailFor(request, RENTER, "is confirmed", { has: `/dashboard/bookings/${id}` });
   await emailFor(request, OWNER, "confirmed", { has: `/dashboard/bookings/${id}` });
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByText("Confirmed").first()).toBeVisible();
 });
 
 test("owner declines a request: the renter sees it, is told why, and is not charged", async ({
@@ -145,9 +147,10 @@ test("owner declines a request: the renter sees it, is told why, and is not char
 }) => {
   const car = await makeCar(request, { instant: false });
   await loginPatient(page, RENTER);
+  await mockStripe(page);
   await bookFromCarPage(page, car.id, freshDates(page), "Request to book");
-  await expect(page).toHaveURL(/\/dashboard\/bookings\/\d+/);
   const id = bookingIdFrom(page.url());
+  await holdWithTestCard(page);
   const owner = await personPage(browser, page, OWNER);
   await open(owner, `/dashboard/bookings/${id}`);
   await owner
@@ -158,9 +161,9 @@ test("owner declines a request: the renter sees it, is told why, and is not char
   await owner.context().close();
 
   await open(page, `/dashboard/bookings/${id}`);
-  await expect(page.getByText(/owner declined this request/)).toBeVisible();
+  await expect(page.getByText(/This booking was refused/)).toBeVisible();
   await expect(page.getByText(/not charged/).first()).toBeVisible();
-  const mail = await emailFor(request, RENTER, "Request declined");
+  const mail = await emailFor(request, RENTER, "Booking not approved");
   expect(mail.body).toContain("The car is in the workshop that week.");
   expect(mail.body).toContain("You were not charged");
 });
