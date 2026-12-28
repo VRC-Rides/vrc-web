@@ -1,5 +1,5 @@
 # Uploads this repo's code (main) to the VRC Rides test site's source bucket, so the test VM can build
-# it without any GitHub key. Then run vrc-backend's staging workflow, task "up", to deploy it.
+# it without any GitHub key (QA test site qa.vrcrides.com). Then run vrc-backend's staging workflow, task "up", to deploy it.
 # Role vrcrides-github-source (vrc-backend deploy/aws/bootstrap.yml) can only write vrc-web.tar.gz.
 name: staging-source
 on:
