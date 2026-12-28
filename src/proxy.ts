@@ -9,7 +9,7 @@ export function proxy(request: NextRequest): NextResponse {
 
   if (isProtectedPath(pathname) && !accessCookie) {
     const loginUrl = new URL(ROUTES.LOGIN, request.url);
-    loginUrl.searchParams.set("next", pathname);
+    loginUrl.searchParams.set("next", pathname + request.nextUrl.search); // keep ?bookingId=…
     return NextResponse.redirect(loginUrl);
   }
 

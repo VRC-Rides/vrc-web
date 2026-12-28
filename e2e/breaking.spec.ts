@@ -66,6 +66,7 @@ test("double clicks on Book, Continue to card and Pay now make one booking and o
   }).toPass({ timeout: 30_000 });
   await page.locator("#book").getByRole("button", { name: "Book this car" }).dblclick();
   await expect(page).toHaveURL(/\/checkout\?/);
+  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
   const phone = page.getByLabel("Mobile phone");
   if (await phone.count()) await phone.fill("2085550123");
   await page.getByRole("button", { name: "Continue to card" }).dblclick();
@@ -232,9 +233,9 @@ test("losing the connection while booking shows a plain message, and trying agai
   }).toPass({ timeout: 30_000 });
   await page.locator("#book").getByRole("button", { name: "Book this car" }).click();
   await expect(page).toHaveURL(/\/checkout\?/);
+  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
   const phone = page.getByLabel("Mobile phone");
   if (await phone.count()) await phone.fill("2085550123");
-  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
   await page.context().setOffline(true);
   await page.getByRole("button", { name: "Continue to card" }).click();
   await expect(

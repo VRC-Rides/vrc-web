@@ -291,6 +291,7 @@ export async function continueToCard(page: Page): Promise<void> {
     await page.getByLabel("Back of license").setInputFiles(photoFile("back.png"));
   }
   await button.click();
+  await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/, { timeout: 30_000 });
 }
 
 /** On the checkout page: the card step starts by itself; pay with the (simulated) test card. */

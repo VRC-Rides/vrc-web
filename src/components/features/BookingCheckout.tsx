@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { FormError, TextArea } from "@/components/common/Fields";
 import { Async, ErrorBox, Loading, Notice } from "@/components/common/States";
@@ -127,6 +127,7 @@ export function BookingCheckout(): JSX.Element {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false); // set at once, so a double click cannot start two bookings
   const [error, setError] = useState<string | null>(null);
   const [sample, setSample] = useState(false);
   const [accept, setAccept] = useState(false);
@@ -243,7 +244,8 @@ export function BookingCheckout(): JSX.Element {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
-    if (busy) return; // a double click does nothing
+    if (sending.current) return; // a double click does nothing
+    sending.current = true;
     const form = e.currentTarget;
     setBusy(true);
     setError(null);
@@ -251,6 +253,7 @@ export function BookingCheckout(): JSX.Element {
       if (user) await submitMember(form);
       else await submitGuest(form);
     } catch (err) {
+      sending.current = false; // after a success the page moves on, so a late click does nothing
       setError(errorMessage(err, "Could not book these dates."));
     } finally {
       setBusy(false);
