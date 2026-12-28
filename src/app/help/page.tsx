@@ -19,12 +19,24 @@ export default function HelpPage(): JSX.Element {
         <ul>
           <li>Pick a car and dates. You see the full price, including any tax, before you book.</li>
           <li>
-            Instant book: pay and you&apos;re confirmed. Request to book: the owner answers within
-            24 hours, then you have 60 minutes to pay.
+            You do not need an account to book. Add your details, documents and card in one visit.
+            Instant-book cars are pre-approved by the owner; for request-to-book cars the owner
+            answers within 24 hours.
           </li>
           <li>
-            Driving it yourself? Add your driving license under Dashboard, then Identity. It must be
-            approved, valid through the return date, and you must meet the car&apos;s minimum age.
+            When you book, we hold the total on your card. You are charged only when your booking is
+            approved (owner, driver&apos;s license and insurance). If it is refused or not answered
+            in time, the hold is released.
+          </li>
+          <li>
+            Booked as a guest? Your trip page link came by email.{" "}
+            <Link className="link" href="/trip">
+              Lost your trip link?
+            </Link>
+          </li>
+          <li>
+            Driving it yourself? Add your driving license when you book. It must be approved, valid
+            through the return date, and you must meet the car&apos;s minimum age.
           </li>
           <li>
             Every booking needs insurance on record: the owner&apos;s policy, once an admin has
@@ -44,6 +56,10 @@ export default function HelpPage(): JSX.Element {
       <section>
         <h2>Cancellation policies</h2>
         <ul>
+          <li>
+            If your booking is refused or not answered in time, the card hold is released and you
+            are not charged.
+          </li>
           <li>Flexible: full refund until 24 hours before pickup, then 50%.</li>
           <li>Strict: full refund until 7 days before, 50% until 48 hours before, then none.</li>
           <li>

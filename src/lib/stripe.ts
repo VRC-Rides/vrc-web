@@ -30,7 +30,9 @@ export interface StripeElement {
 
 export interface Stripe {
   elements(options: StripeElementsOptions): StripeElements;
-  confirmPayment(params: StripeConfirmPaymentParams): Promise<{ error?: { message?: string } }>;
+  confirmPayment(
+    params: StripeConfirmPaymentParams,
+  ): Promise<{ error?: { message?: string; type?: string } }>;
 }
 
 declare global {

@@ -10,6 +10,12 @@ interface StripePaymentFormProps {
   clientSecret: string;
   publishableKey?: string;
   returnUrl: string;
+  /** The hold in plain words, shown right above the pay button. */
+  holdText?: string;
+  /** The card was accepted without leaving the page (no 3-D Secure step). */
+  onConfirmed?: () => void;
+  /** Stripe refused the card. */
+  onDeclined?: () => void;
 }
 
 /**
@@ -21,6 +27,9 @@ export function StripePaymentForm({
   clientSecret,
   publishableKey,
   returnUrl,
+  holdText,
+  onConfirmed,
+  onDeclined,
 }: StripePaymentFormProps): JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [stripe, setStripe] = useState<Stripe | null>(null);
@@ -64,11 +73,18 @@ export function StripePaymentForm({
     const { error: confirmError } = await stripe.confirmPayment({
       elements,
       confirmParams: { return_url: returnUrl },
+      // 3-D Secure sends the browser to the bank and back to returnUrl; otherwise stay here.
+      redirect: onConfirmed ? "if_required" : "always",
     });
-    // confirmPayment redirects on success, so reaching this point means failure.
     if (confirmError) {
+      const type = (confirmError as { type?: string }).type;
       setError(confirmError.message ?? "Payment failed. Please check your card details.");
+      setSubmitting(false);
+      if (type === "card_error") onDeclined?.();
+      return;
     }
+    // Without a redirect, reaching this point means the card was accepted.
+    onConfirmed?.();
     setSubmitting(false);
   }
 
@@ -79,6 +95,7 @@ export function StripePaymentForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-fl-s">
       <div ref={containerRef} />
+      {holdText ? <p data-testid="hold-text">{holdText}</p> : null}
       <Button type="submit" className="w-full" disabled={!stripe || !elements || submitting}>
         {submitting ? "Confirming…" : "Pay now"}
       </Button>

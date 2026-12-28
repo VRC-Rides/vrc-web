@@ -25,6 +25,8 @@ export function stagesDone(b: Booking, now = Date.now()): number {
   switch (b.status) {
     case "requested":
       return 0;
+    case "held":
+      return b.owner_approved_at ? 2 : 1; // card held, waiting for approval
     case "awaiting_payment":
     case "created":
       return 2;

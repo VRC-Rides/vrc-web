@@ -67,6 +67,15 @@ for (const [width, height] of SIZES) {
       for (let i = 0; i < 3; i++) await inView(page, cards.nth(i), `car card ${i + 1}`);
     });
 
+    test("results with a Did you mean line: still three whole cards", async ({ page }) => {
+      await page.goto("/vehicles?where=Portland", { waitUntil: "networkidle" });
+      const line = page.getByTestId("did-you-mean");
+      await expect(line).toBeVisible();
+      expect((await line.boundingBox())!.height, "one small line").toBeLessThan(40);
+      const cards = page.getByTestId("car-card");
+      for (let i = 0; i < 3; i++) await inView(page, cards.nth(i), `car card ${i + 1}`);
+    });
+
     test("rental: whole photo, all thumbnails, name, city, Save, price, facts and the main button", async ({
       page,
     }) => {

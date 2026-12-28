@@ -83,6 +83,7 @@ export default function AdminBookingsPage(): JSX.Element {
           {[
             "requested",
             "awaiting_payment",
+            "held",
             "confirmed",
             "in_progress",
             "completed",

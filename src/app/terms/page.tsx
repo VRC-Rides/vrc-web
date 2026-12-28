@@ -42,8 +42,13 @@ export default function TermsPage(): JSX.Element {
             cars, CAD for Canadian cars).
           </li>
           <li>
-            Instant-book cars are confirmed when payment succeeds. For request-to-book cars the
-            owner has 24 hours to accept; after acceptance you have 60 minutes to pay.
+            When you book, we hold the total on your card. You are charged only when your booking is
+            approved (owner, driver&apos;s license and insurance). If it is refused or not answered
+            in time, the hold is released.
+          </li>
+          <li>
+            Instant-book cars are pre-approved by the owner. For request-to-book cars the owner has
+            24 hours to accept, and never after pickup.
           </li>
           <li>
             If you drive the car yourself, you need an approved driving license valid through the
@@ -69,6 +74,10 @@ export default function TermsPage(): JSX.Element {
       <section>
         <h2>4. Cancellations and refunds</h2>
         <ul>
+          <li>
+            If your booking is refused or not answered in time, the card hold is released and you
+            are not charged.
+          </li>
           <li>Flexible policy: full refund until 24 hours before pickup, then 50%.</li>
           <li>
             Strict policy: full refund until 7 days before pickup, 50% until 48 hours before, then

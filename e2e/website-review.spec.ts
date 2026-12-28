@@ -393,6 +393,7 @@ test("admin bookings: filter words are the same as the card words", async ({ pag
     "All",
     "Waiting for owner",
     "Awaiting payment",
+    "Card held",
     "Confirmed",
     "On trip",
     "Completed",

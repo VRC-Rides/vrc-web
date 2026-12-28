@@ -64,6 +64,25 @@ async function tryRefreshAccessToken(): Promise<"ok" | "expired" | "busy"> {
   }
 }
 
+/**
+ * A guest's private trip link: while set, every call carries "Authorization: Trip <token>" and
+ * never tries to renew a login. Set by the guest pages; kept in sessionStorage by lib/trip.ts.
+ */
+let tripToken: string | null = null;
+
+export function setTripToken(token: string | null): void {
+  tripToken = token;
+}
+
+export function hasTripToken(): boolean {
+  return tripToken !== null;
+}
+
+/** Sign-in calls never carry the trip link: the person may be signing in to keep the trip. */
+function tripHeaders(path = ""): Record<string, string> {
+  return tripToken && !path.startsWith("/api/auth/") ? { Authorization: `Trip ${tripToken}` } : {};
+}
+
 /** What people read when the browser could not reach the service at all. */
 export const OFFLINE_MESSAGE = "No connection. Check your internet and try again.";
 
@@ -130,6 +149,7 @@ async function request<T>(
     headers: {
       ...STAGING_HEADERS,
       "Content-Type": "application/json",
+      ...tripHeaders(path),
       ...(await csrfHeaders(method, csrfRetried)),
       ...headers,
     },
@@ -145,7 +165,12 @@ async function request<T>(
     return request<T>(path, config, isRetryAfterRefresh, true); // token expired: fetch a new one once
   }
 
-  if (response.status === 401 && !isRetryAfterRefresh && !AUTH_PATHS_NO_REFRESH.has(path)) {
+  if (
+    response.status === 401 &&
+    !tripToken &&
+    !isRetryAfterRefresh &&
+    !AUTH_PATHS_NO_REFRESH.has(path)
+  ) {
     const renewed = await tryRefreshAccessToken();
     if (renewed === "ok") return request<T>(path, config, true);
     if (renewed === "busy") throw BUSY_ERROR;
@@ -190,7 +215,7 @@ export function apiPost<T, B = unknown>(
 export async function apiGetBlob(path: string): Promise<{ blob: Blob; filename: string | null }> {
   const response = await send(`${API_BASE_URL}${path}`, {
     credentials: "include",
-    headers: STAGING_HEADERS,
+    headers: { ...STAGING_HEADERS, ...tripHeaders(path) },
   });
   if (!response.ok) {
     let payload: { detail?: string } | null = null;
@@ -226,6 +251,7 @@ export async function apiPostFormData<T>(
     credentials: "include",
     headers: {
       ...STAGING_HEADERS,
+      ...tripHeaders(path),
       ...(await csrfHeaders("POST", csrfRetried)),
       ...(headers as Record<string, string>),
     },
@@ -240,7 +266,12 @@ export async function apiPostFormData<T>(
     return apiPostFormData<T>(path, formData, config, isRetryAfterRefresh, true);
   }
 
-  if (response.status === 401 && !isRetryAfterRefresh && !AUTH_PATHS_NO_REFRESH.has(path)) {
+  if (
+    response.status === 401 &&
+    !tripToken &&
+    !isRetryAfterRefresh &&
+    !AUTH_PATHS_NO_REFRESH.has(path)
+  ) {
     const renewed = await tryRefreshAccessToken();
     if (renewed === "ok") return apiPostFormData<T>(path, formData, config, true);
     if (renewed === "busy") throw BUSY_ERROR;

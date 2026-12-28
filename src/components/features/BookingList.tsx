@@ -35,7 +35,11 @@ export function BookingList({
                 </p>
               </div>
               <div className="text-right">
-                <StatusBadge status={b.status} asOwner={side === "owner"} />
+                <StatusBadge
+                  status={b.status}
+                  asOwner={side === "owner"}
+                  needsAnswer={b.can_accept}
+                />
                 <p className="price mt-1 font-semibold">
                   {side === "owner" ? "You earn " : ""}
                   {money(

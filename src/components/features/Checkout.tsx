@@ -6,42 +6,27 @@ import { useCallback, useEffect, useState } from "react";
 
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
-import { StripePaymentForm } from "@/components/features/StripePaymentForm";
+import { CardStep } from "@/components/features/CardStep";
+import { HeldNotice } from "@/components/features/HeldNotice";
 import { Async, ErrorBox, Loading, Notice, StatusBadge } from "@/components/common/States";
-import { Button, buttonClass } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { bookingHref, ROUTES } from "@/lib/constants";
-import { localDate, money, POLICY_TEXT } from "@/lib/format";
+import { money, pickupText, POLICY_TEXT, returnText } from "@/lib/format";
 import { bookings, errorMessage, payments, rows, type Booking, type Requirements } from "@/lib/vrc";
-
-function useCountdown(iso: string | null): string | null {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  if (!iso) return null;
-  const ms = new Date(iso).getTime() - now;
-  if (ms <= 0) return "0:00";
-  const m = Math.floor(ms / 60000);
-  const s = Math.floor((ms % 60000) / 1000);
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
 
 export function Checkout(): JSX.Element {
   const params = useSearchParams();
   const bookingId = Number(params.get("bookingId"));
-  const returned = params.get("paid") === "1" || !!params.get("payment_intent");
+  // Back from the bank's 3-D Secure page; a failed check shows the card step again.
+  const returned =
+    (params.get("paid") === "1" || !!params.get("payment_intent")) &&
+    params.get("redirect_status") !== "failed";
   const [booking, setBooking] = useState<Booking | null>(null);
   const [req, setReq] = useState<Requirements | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [secret, setSecret] = useState<{ clientSecret: string; key?: string } | null>(null);
-  const [starting, setStarting] = useState(false);
   const inReview = req?.insurance_status === "submitted" && !req.insurance_ok;
-  const countdown = useCountdown(
-    booking?.status === "awaiting_payment" ? booking.expires_at : null,
-  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,21 +65,6 @@ export function Checkout(): JSX.Element {
     return () => clearInterval(t);
   }, [returned, booking, bookingId]);
 
-  async function startPayment(): Promise<void> {
-    setStarting(true);
-    setError(null);
-    try {
-      const res = await payments.create(bookingId, `pay-${bookingId}`);
-      const pd = res.data.provider_data;
-      if (!pd?.client_secret) throw { message: "Payment could not be started. Please try again." };
-      setSecret({ clientSecret: pd.client_secret, key: pd.publishable_key });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setStarting(false);
-    }
-  }
-
   if (!bookingId) return <ErrorBox message="No booking selected." />;
   if (loading && !booking) return <Loading />;
 
@@ -108,8 +78,7 @@ export function Checkout(): JSX.Element {
               <StatusBadge status={b.status} />
             </div>
             <p>
-              {b.vehicle_name}, {localDate(b.start_at, b.timezone, true)} to{" "}
-              {localDate(b.end_at, b.timezone, true)}
+              {b.vehicle_name}, {pickupText(b)} to {returnText(b)}
             </p>
             {b.status === "confirmed" ? (
               <Notice tone="success">
@@ -126,10 +95,6 @@ export function Checkout(): JSX.Element {
                   <Notice>
                     Your insurance proof is waiting for review. Your dates are held until it is
                     checked; we&apos;ll email you, and then you&apos;ll have time to pay.
-                  </Notice>
-                ) : countdown ? (
-                  <Notice tone="warning">
-                    Complete payment within {countdown} to keep these dates.
                   </Notice>
                 ) : null}
                 {req && req.blockers.length ? (
@@ -152,19 +117,20 @@ export function Checkout(): JSX.Element {
                       <InsuranceProofForm bookingId={b.id} onDone={load} />
                     ) : null}
                   </Card>
-                ) : secret ? (
-                  <Card>
-                    <StripePaymentForm
-                      clientSecret={secret.clientSecret}
-                      publishableKey={secret.key}
-                      returnUrl={`${window.location.origin}/booking/payment?bookingId=${b.id}&paid=1`}
-                    />
-                  </Card>
-                ) : (
-                  <Button size="lg" loading={starting} onClick={startPayment}>
-                    Continue to payment
-                  </Button>
-                )}
+                ) : !returned ? (
+                  <CardStep
+                    booking={b}
+                    returnUrl={`${window.location.origin}/booking/payment?bookingId=${b.id}&paid=1`}
+                    onHeld={setBooking}
+                  />
+                ) : null}
+              </>
+            ) : b.status === "held" ? (
+              <>
+                <HeldNotice booking={b} />
+                <Link className={buttonClass("secondary", "md")} href={bookingHref(b.id)}>
+                  Go to booking
+                </Link>
               </>
             ) : b.status === "requested" ? (
               <Notice>
@@ -186,7 +152,7 @@ export function Checkout(): JSX.Element {
                 ...(Number(b.tax_amount)
                   ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
                   : []),
-                { label: "Total charged now", amount: b.total_amount, strong: true },
+                { label: "Total", amount: b.total_amount, strong: true },
               ]}
             />
             {Number(b.deposit_amount) ? (

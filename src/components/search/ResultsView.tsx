@@ -189,7 +189,7 @@ export async function ResultsView({
   );
 }
 
-/** Several towns share the typed name: short buttons that switch the search to the one meant. */
+/** Several towns share the typed name: one short line with a link to each. */
 function DidYouMean({
   choices,
   base,
@@ -200,20 +200,17 @@ function DidYouMean({
   params: Params;
 }): JSX.Element {
   return (
-    <div className="mb-[max(0.8rem,1vw)] flex flex-wrap items-center gap-[0.5em]">
-      <p className="text-textMuted">Did you mean</p>
+    <p className="text-textMuted mb-[0.4rem]" data-testid="did-you-mean">
+      Did you mean{" "}
       {(choices ?? []).map((c, i, all) => (
-        <span key={c.near} className="inline-flex items-center gap-[0.5em]">
-          <Link
-            href={hrefWith(base, params, { where: c.near })}
-            className={buttonClass("secondary", "md")}
-          >
+        <span key={c.near}>
+          <Link href={hrefWith(base, params, { where: c.near })} className="link">
             {c.label}
           </Link>
-          {i < all.length - 1 ? <span className="text-textMuted">or</span> : <span>?</span>}
+          {i < all.length - 1 ? " or " : "?"}
         </span>
       ))}
-    </div>
+    </p>
   );
 }
 

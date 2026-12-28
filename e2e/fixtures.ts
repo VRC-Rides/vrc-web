@@ -269,11 +269,13 @@ export async function bookFromCarPage(
     throw err;
   }
   await page.locator("#book").getByRole("button", { name: button }).click();
+  // A signed-in renter whose details we already have sees only the message and "Continue to card".
+  await expect(page).toHaveURL(/\/checkout\?/);
+  await page.getByRole("button", { name: "Continue to card" }).click();
 }
 
-/** On the checkout page: start payment and pay with the (simulated) test card. */
+/** On the checkout page: the card step starts by itself; pay with the (simulated) test card. */
 export async function payWithTestCard(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(page.getByTestId("fake-card")).toBeVisible();
   await page.getByRole("button", { name: "Pay now" }).click();
   await expect(page.getByText("Confirmed").first()).toBeVisible({ timeout: 30_000 });

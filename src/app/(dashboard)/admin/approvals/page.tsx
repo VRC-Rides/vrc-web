@@ -86,6 +86,11 @@ function Licenses({ onChanged }: { onChanged: () => void }): JSX.Element {
               <p className="font-medium">
                 {l.legal_name}, {l.user_email}
               </p>
+              {l.hold_deadline ? (
+                <p className="text-warning text-sm font-semibold" data-testid="hold-deadline">
+                  Card held, decide by {localDate(l.hold_deadline, undefined, true)} (your time)
+                </p>
+              ) : null}
               <p className="text-sm">
                 {l.license_number_masked}, {l.issuing_region}, {l.issuing_country}, born{" "}
                 {localDate(l.date_of_birth)}, expires {localDate(l.expiry_date)}
