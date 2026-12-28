@@ -185,7 +185,8 @@ export function BookingCheckout(): JSX.Element {
     }
     if (info.needs.phone) patch.phone_number = text("phone");
     if (Object.keys(patch).length) {
-      await apiPatch("/api/users/me/", patch);
+      // The API has no /api/users/me/ yet; the person is patched by id.
+      await apiPatch(`/api/users/${user.id}/`, patch);
       await refreshUser(true);
     }
     if (info.needs.license && !done.license) {
