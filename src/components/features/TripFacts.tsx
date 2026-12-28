@@ -65,9 +65,14 @@ export function PickupDetails({
   );
 }
 
+/** A canceled, declined or expired booking holds no deposit, so no deposit line is listed for it. */
+export function noDepositHeld(booking: Booking): boolean {
+  return ["cancelled", "declined", "expired"].includes(booking.status);
+}
+
 /** One sentence about the deposit, from the server. Nothing when the server sent none. */
 export function DepositNote({ booking }: { booking: Booking }): JSX.Element | null {
-  if (booking.status === "cancelled") return <p className="text-textMuted">No deposit is held.</p>;
+  if (noDepositHeld(booking)) return <p className="text-textMuted">No deposit is held.</p>;
   if (!booking.deposit_text) return null;
   return (
     <p className="text-textMuted" data-testid="deposit-text">

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CarPhoto, photoUrl } from "@/components/features/Cards";
 import { PriceLines } from "@/components/features/PriceLines";
 import { buttonClass } from "@/components/ui/Button";
-import { money } from "@/lib/format";
+import { dayRangeText, money } from "@/lib/format";
 import { DAY_RULE, timeLabel } from "@/lib/times";
 import type { Alternative, CheckoutInfo, NearestWindow, Quote } from "@/lib/vrc";
 
@@ -143,7 +143,8 @@ export function Unavailable({
                   data-testid="nearest-window"
                 >
                   <span>
-                    {w.when === "before" ? "Earlier" : "Later"}: {w.text}
+                    {w.when === "before" ? "Earlier" : "Later"}:{" "}
+                    {dayRangeText(w.start_date, w.end_date)}
                   </span>
                   <span className="text-textMuted font-normal">
                     {timeLabel(w.start_time)} to {timeLabel(w.end_time)}

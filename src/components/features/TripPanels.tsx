@@ -68,7 +68,7 @@ export function CancelPanel({
                 ). {preview.rule}
               </>
             ) : (
-              <>Nothing has been charged, so there is nothing to refund. {preview.rule}</>
+              <>{preview.rule || "Nothing has been charged, so there is nothing to refund."}</>
             )}
           </Notice>
           <TextArea
