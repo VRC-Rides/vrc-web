@@ -185,7 +185,10 @@ export function SearchPanel({
                 )}
               />
             </div>
-            <div className={cn("grid grid-cols-2 gap-[0.5em]", rentCell(13))}>
+            {/* Never narrower than two whole times ("10:00 AM"); otherwise it wraps to its own row. */}
+            <div
+              className={cn("grid grid-cols-2 gap-[0.5em]", rentCell(13), "min-w-[min(100%,17em)]")}
+            >
               {(
                 [
                   ["search-start-time", "Pickup time", startTime, setStartTime],

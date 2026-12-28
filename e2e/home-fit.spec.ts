@@ -53,6 +53,37 @@ test("home: only whole cars on the first screen, as many as fit", async ({ page 
   );
 });
 
+test("home: search fields show their whole value at every width (no '10:00 A')", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await sweep(
+    page,
+    async () => {
+      await settle(page);
+      const cut = await page.evaluate(() => {
+        const ctx = document.createElement("canvas").getContext("2d")!;
+        return Array.from(document.querySelectorAll<HTMLSelectElement>("#search-panel select"))
+          .map((el) => {
+            const cs = getComputedStyle(el);
+            ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            const text = el.selectedOptions[0]?.text ?? "";
+            const room =
+              el.clientWidth -
+              parseFloat(cs.paddingLeft) -
+              parseFloat(cs.paddingRight) -
+              parseFloat(cs.fontSize) * 1.1; // the arrow
+            return { id: el.id, text, need: Math.ceil(ctx.measureText(text).width), room };
+          })
+          .filter((f) => f.need > f.room);
+      });
+      expect(cut, `cut text ${JSON.stringify(cut)}`).toEqual([]);
+    },
+    { widths: WIDTHS, heights: [700] },
+  );
+});
+
 for (const path of ["/vehicles", "/buy"]) {
   test(`${path}: no sideways scroll at any width`, async ({ page }) => {
     test.setTimeout(120_000);
