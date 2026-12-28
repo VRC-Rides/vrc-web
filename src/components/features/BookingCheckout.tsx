@@ -4,16 +4,24 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { FormError, TextArea } from "@/components/common/Fields";
-import { Async, ErrorBox, Loading, Notice } from "@/components/common/States";
-import { InsuranceFields, LicenseFields } from "@/components/features/DocumentFields";
-import { PriceLines } from "@/components/features/PriceLines";
+import { TextArea } from "@/components/common/Fields";
+import { ErrorBox, Loading, Notice } from "@/components/common/States";
+import { CheckoutSummary, Unavailable } from "@/components/features/CheckoutParts";
+import { insuranceParts, licenseParts } from "@/components/features/DocumentFields";
+import { FitScreen } from "@/components/layout/FitScreen";
+import { FitWizard, type WizardSection } from "@/components/layout/FitWizard";
 import { Button, buttonClass } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { apiPatch } from "@/lib/api";
+import {
+  createdBooking,
+  DETAIL_FIELDS,
+  rememberCreated,
+  saveDetails,
+  savedDetails,
+} from "@/lib/checkoutFlow";
 import { ROUTES } from "@/lib/constants";
-import { money } from "@/lib/format";
+import { isTime } from "@/lib/times";
 import { rememberTrip } from "@/lib/trip";
 import {
   bookings,
@@ -21,89 +29,66 @@ import {
   errorMessage,
   guest,
   identity,
+  type Alternative,
   type CheckoutInfo,
-  type Quote,
+  type NearestWindow,
 } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
 
-function quoteLines(
-  q: Quote,
-): { label: string; amount: string | number; strong?: boolean; muted?: boolean }[] {
-  return [
-    ...(q.weekday_days
-      ? [
-          {
-            label: `${money(q.daily_rate, q.currency)} × ${q.weekday_days} ${q.weekday_days === 1 ? "weekday" : "weekdays"}`,
-            amount: Number(q.daily_rate) * q.weekday_days,
-          },
-        ]
-      : []),
-    ...(q.weekend_days
-      ? [
-          {
-            label: `${money(q.weekend_rate ?? q.daily_rate, q.currency)} × ${q.weekend_days} weekend ${q.weekend_days === 1 ? "day" : "days"}`,
-            amount: Number(q.weekend_rate ?? q.daily_rate) * q.weekend_days,
-          },
-        ]
-      : []),
-    ...(Number(q.addon_amount) ? [{ label: "Add-on", amount: q.addon_amount }] : []),
-    ...(Number(q.service_fee) ? [{ label: "Service fee", amount: q.service_fee }] : []),
-    ...(Number(q.tax) ? [{ label: `Tax (${q.tax_percent}%)`, amount: q.tax }] : []),
-    { label: "Total", amount: q.total, strong: true },
-    ...(Number(q.deposit)
-      ? [{ label: "Deposit, held not charged", amount: q.deposit, muted: true }]
-      : []),
-  ];
-}
-
-/** The car, the dates and the total: what the visitor is about to book. */
-function Summary({ info }: { info: CheckoutInfo }): JSX.Element {
+/** A page that is one screen: its own content scrolls only when it has to (lists of other cars). */
+function Screen({ children }: { children: React.ReactNode }): JSX.Element {
   return (
-    <Card className="space-y-fl-s h-fit rounded-md lg:sticky lg:top-[calc(var(--header-h)+calc(1.5*var(--u)))]">
-      <h2 className="t-h3">{info.vehicle.name}</h2>
-      <p className="text-textMuted" data-testid="checkout-when">
-        {info.pickup_text} to {info.return_text}
-      </p>
-      <PriceLines currency={info.quote.currency} lines={quoteLines(info.quote)} />
-      <p className="text-textMuted">{info.hold_text}</p>
-    </Card>
+    <FitScreen>
+      <div className="px-gutter min-h-0 flex-1 overflow-y-auto py-[var(--space-s)]">{children}</div>
+    </FitScreen>
   );
 }
 
 /** Logged out: continue as a guest, log in, or sign up. Everything stays filled in (it is in the link). */
-function Choice({ info, here }: { info: CheckoutInfo; here: string }): JSX.Element {
-  const router = useRouter();
+function Choice({
+  info,
+  here,
+  onGuest,
+}: {
+  info: CheckoutInfo;
+  here: string;
+  onGuest: () => void;
+}): JSX.Element {
   const next = encodeURIComponent(here);
   return (
-    <div className="gap-fl-l grid lg:grid-cols-[minmax(0,1fr)_minmax(calc(20*var(--u)),calc(26*var(--u)))]">
-      <div className="space-y-fl-s">
-        <h1 className="t-h2">How do you want to continue?</h1>
-        <p className="text-textMuted">
-          You do not need an account to book. Your car, dates and price stay as they are.
-        </p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button size="lg" onClick={() => router.replace(`${here}&guest=1`)}>
-            Continue as guest
-          </Button>
-          <Link href={`${ROUTES.LOGIN}?next=${next}`} className={buttonClass("secondary", "lg")}>
-            Log in
-          </Link>
-          <Link
-            href={`${ROUTES.LOGIN}?mode=signup&next=${next}`}
-            className={buttonClass("secondary", "lg")}
-          >
-            Sign up
-          </Link>
-        </div>
-        <p className="text-textMuted">
-          Booked before as a guest?{" "}
-          <Link className="link" href="/trip">
-            Find your trip link
-          </Link>
-        </p>
+    <FitScreen>
+      <div className="px-gutter pt-[var(--space-xs)]">
+        <CheckoutSummary info={info} />
       </div>
-      <Summary info={info} />
-    </div>
+      <div className="px-gutter min-h-0 flex-1 overflow-y-auto py-[var(--space-s)]">
+        <div className="max-w-[calc(40*var(--u))] space-y-[var(--space-s)]">
+          <h1 className="t-h2">How do you want to continue?</h1>
+          <p className="text-textMuted">
+            You do not need an account to book. Your car, dates and price stay as they are.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button size="lg" onClick={onGuest}>
+              Continue as guest
+            </Button>
+            <Link href={`${ROUTES.LOGIN}?next=${next}`} className={buttonClass("secondary", "lg")}>
+              Log in
+            </Link>
+            <Link
+              href={`${ROUTES.LOGIN}?mode=signup&next=${next}`}
+              className={buttonClass("secondary", "lg")}
+            >
+              Sign up
+            </Link>
+          </div>
+          <p className="text-textMuted">
+            Booked before as a guest?{" "}
+            <Link className="link" href="/trip">
+              Find your trip link
+            </Link>
+          </p>
+        </div>
+      </div>
+    </FitScreen>
   );
 }
 
@@ -114,14 +99,25 @@ export function BookingCheckout(): JSX.Element {
   const vehicle = params.get("vehicle") ?? "";
   const startDate = params.get("start_date") ?? "";
   const endDate = params.get("end_date") ?? "";
+  const startTime = isTime(params.get("start_time")) ? params.get("start_time")! : "";
+  const endTime = isTime(params.get("end_time")) ? params.get("end_time")! : "";
   const pkg = params.get("package") ?? "";
   const asGuest = params.get("guest") === "1";
-  const here = `/checkout?${new URLSearchParams({
-    vehicle,
-    start_date: startDate,
-    end_date: endDate,
-    ...(pkg ? { package: pkg } : {}),
-  }).toString()}`;
+
+  /** The checkout address for these choices: car, dates, times and add-on, nothing else. */
+  const link = (over: Record<string, string> = {}, extra: Record<string, string> = {}): string => {
+    const base: Record<string, string> = {
+      vehicle,
+      start_date: startDate,
+      end_date: endDate,
+      ...(startTime ? { start_time: startTime } : {}),
+      ...(endTime ? { end_time: endTime } : {}),
+      ...(pkg ? { package: pkg } : {}),
+      ...over,
+    };
+    return `/checkout?${new URLSearchParams({ ...base, ...extra }).toString()}`;
+  };
+  const here = link();
 
   const [info, setInfo] = useState<CheckoutInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -130,7 +126,9 @@ export function BookingCheckout(): JSX.Element {
   const sending = useRef(false); // set at once, so a double click cannot start two bookings
   const [error, setError] = useState<string | null>(null);
   const [sample, setSample] = useState(false);
-  const [accept, setAccept] = useState(false);
+  const [accept, setAccept] = useState(() =>
+    typeof window === "undefined" ? false : savedDetails().accept === "1",
+  );
   // Steps that already worked, so a retry after a failure does not repeat them.
   const [done, setDone] = useState<{ license?: boolean; booking?: number; insurance?: boolean }>(
     {},
@@ -141,56 +139,136 @@ export function BookingCheckout(): JSX.Element {
     let stale = false;
     setLoading(true);
     checkout
-      .get({ vehicle, start_date: startDate, end_date: endDate, package: pkg || undefined })
+      .get({
+        vehicle,
+        start_date: startDate,
+        end_date: endDate,
+        package: pkg || undefined,
+        start_time: startTime || undefined,
+        end_time: endTime || undefined,
+      })
       .then((r) => !stale && (setInfo(r.data), setLoadError(null)))
       .catch((err) => !stale && setLoadError(errorMessage(err, "We couldn't load this booking.")))
       .finally(() => !stale && setLoading(false));
     return () => {
       stale = true;
     };
-  }, [authLoading, user?.id, vehicle, startDate, endDate, pkg]);
+  }, [authLoading, user?.id, vehicle, startDate, endDate, startTime, endTime, pkg]);
 
   if (!vehicle || !startDate || !endDate)
     return (
-      <Notice>
-        Choose a car and dates first.{" "}
-        <Link className="link" href={ROUTES.VEHICLES}>
-          Find a car
-        </Link>
-      </Notice>
+      <Screen>
+        <Notice>
+          Choose a car and dates first.{" "}
+          <Link className="link" href={ROUTES.VEHICLES}>
+            Find a car
+          </Link>
+        </Notice>
+      </Screen>
     );
-  if (authLoading || (loading && !info)) return <Loading />;
+  if (authLoading || (loading && !info))
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
+  if (!info)
+    return (
+      <Screen>
+        <ErrorBox
+          message={loadError ?? "We couldn't load this booking."}
+          onRetry={() => window.location.reload()}
+        />
+      </Screen>
+    );
+  const c = info;
 
-  async function submitGuest(form: HTMLFormElement): Promise<void> {
-    if (!info) return;
+  if (!user && !asGuest)
+    return (
+      <Choice
+        info={c}
+        here={here}
+        onGuest={() => router.push(link({}, { guest: "1", step: "details" }), { scroll: false })}
+      />
+    );
+
+  if (!c.available)
+    return (
+      <Screen>
+        <Unavailable
+          info={c}
+          message={c.problems[0] ?? "This car is not available on these dates."}
+          carHref={`/vehicles/${vehicle}?${new URLSearchParams({
+            start_date: startDate,
+            end_date: endDate,
+            ...(startTime ? { start_time: startTime } : {}),
+            ...(endTime ? { end_time: endTime } : {}),
+          }).toString()}`}
+          pick={(w: NearestWindow) =>
+            router.replace(
+              link(
+                {
+                  start_date: w.start_date,
+                  end_date: w.end_date,
+                  start_time: w.start_time,
+                  end_time: w.end_time,
+                },
+                asGuest ? { guest: "1" } : {},
+              ),
+              { scroll: false },
+            )
+          }
+          alternativeHref={(car: Alternative) =>
+            `/vehicles/${car.id}?${new URLSearchParams({
+              start_date: startDate,
+              end_date: endDate,
+              ...(startTime ? { start_time: startTime } : {}),
+              ...(endTime ? { end_time: endTime } : {}),
+            }).toString()}`
+          }
+        />
+      </Screen>
+    );
+
+  const guestMode = !user;
+  // Read when the steps are shown, so a name typed before Back is there again going forward.
+  const saved = savedDetails();
+  const needName = guestMode || c.needs.name;
+  const needPhone = guestMode || c.needs.phone;
+  const needLicense = c.needs.license;
+  const needInsurance = c.needs.insurance;
+
+  async function submitGuest(form: HTMLFormElement): Promise<string> {
     const fd = new FormData(form);
-    fd.set("vehicle", String(info.vehicle.id));
+    fd.set("vehicle", String(c.vehicle.id));
     fd.set("start_date", startDate);
     fd.set("end_date", endDate);
+    if (startTime) fd.set("start_time", startTime);
+    if (endTime) fd.set("end_time", endTime);
     if (pkg) fd.set("package", pkg);
     fd.set("accept_terms", "true");
     if (sample) fd.set("use_sample_documents", "true");
     const res = await guest.book(fd);
     rememberTrip(res.data.trip_token, res.data.trip_link);
-    router.push(`/trip/${res.data.trip_token}`);
+    return `/trip/${res.data.trip_token}`;
   }
 
-  async function submitMember(form: HTMLFormElement): Promise<void> {
-    if (!info || !user) return;
+  async function submitMember(form: HTMLFormElement): Promise<{ id: number; path: string }> {
+    if (!user) throw new Error("Please log in.");
     const fd = new FormData(form);
     const text = (k: string): string => String(fd.get(k) ?? "").trim();
     const patch: Record<string, string> = {};
-    if (info.needs.name) {
+    if (c.needs.name) {
       patch.first_name = text("first_name");
       patch.last_name = text("last_name");
     }
-    if (info.needs.phone) patch.phone_number = text("phone");
+    if (c.needs.phone) patch.phone_number = text("phone");
     if (Object.keys(patch).length) {
       // The API has no /api/users/me/ yet; the person is patched by id.
       await apiPatch(`/api/users/${user.id}/`, patch);
       await refreshUser(true);
     }
-    if (info.needs.license && !done.license) {
+    if (c.needs.license && !done.license) {
       if (sample) await identity.sampleLicence();
       else {
         const lf = new FormData();
@@ -217,16 +295,18 @@ export function BookingCheckout(): JSX.Element {
     let bookingId = done.booking;
     if (!bookingId) {
       const created = await bookings.create({
-        vehicle: info.vehicle.id,
+        vehicle: c.vehicle.id,
         start_date: startDate,
         end_date: endDate,
+        ...(startTime ? { start_time: startTime } : {}),
+        ...(endTime ? { end_time: endTime } : {}),
         package: pkg ? Number(pkg) : undefined,
         message: text("message"),
       });
       bookingId = created.data.id;
       setDone((d) => ({ ...d, booking: bookingId }));
     }
-    if (info.needs.insurance && !done.insurance) {
+    if (c.needs.insurance && !done.insurance) {
       if (sample) await bookings.sampleInsurance(bookingId);
       else {
         const inf = new FormData();
@@ -238,20 +318,36 @@ export function BookingCheckout(): JSX.Element {
       }
       setDone((d) => ({ ...d, insurance: true }));
     }
-    window.scrollTo({ top: 0, behavior: "instant" });
-    router.push(`${ROUTES.BOOKING_PAYMENT}?bookingId=${bookingId}`, { scroll: false });
+    return { id: bookingId, path: `${ROUTES.BOOKING_PAYMENT}?bookingId=${bookingId}` };
   }
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
-    e.preventDefault();
+  /** The key says which choices a booking made earlier belongs to, so Back from the card cannot book twice. */
+  const flowKey = [user?.id ?? "guest", vehicle, startDate, startTime, endDate, endTime, pkg].join(
+    "|",
+  );
+
+  async function onFinish(form: HTMLFormElement): Promise<void> {
     if (sending.current) return; // a double click does nothing
     sending.current = true;
-    const form = e.currentTarget;
     setBusy(true);
     setError(null);
     try {
-      if (user) await submitMember(form);
-      else await submitGuest(form);
+      const earlier = createdBooking();
+      let path: string;
+      if (earlier && earlier.key === flowKey) {
+        path = earlier.tripPath ?? `${ROUTES.BOOKING_PAYMENT}?bookingId=${earlier.bookingId}`;
+      } else {
+        const total = sections.length + 1;
+        if (user) {
+          const r = await submitMember(form);
+          path = r.path;
+          rememberCreated({ key: flowKey, bookingId: r.id, total });
+        } else {
+          path = await submitGuest(form);
+          rememberCreated({ key: flowKey, bookingId: 0, tripPath: path, total });
+        }
+      }
+      router.push(path, { scroll: false });
     } catch (err) {
       sending.current = false; // after a success the page moves on, so a late click does nothing
       setError(errorMessage(err, "Could not book these dates."));
@@ -260,151 +356,219 @@ export function BookingCheckout(): JSX.Element {
     }
   }
 
-  return (
-    <Async
-      loading={false}
-      error={!info ? loadError : null}
-      data={info}
-      onRetry={() => window.location.reload()}
+  const sampleButton = c.qa_tools ? (
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      aria-pressed={sample}
+      onClick={() => setSample((v) => !v)}
     >
-      {(c) => {
-        if (!user && !asGuest) return <Choice info={c} here={here} />;
-        const needLicense = c.needs.license;
-        const needInsurance = c.needs.insurance;
-        const guestMode = !user;
-        const documents = needLicense || needInsurance;
-        return (
-          <div className="gap-fl-l grid lg:grid-cols-[minmax(0,1fr)_minmax(calc(20*var(--u)),calc(26*var(--u)))]">
-            <form className="space-y-fl-m" onSubmit={onSubmit} data-testid="checkout-form">
-              <div>
-                <h1 className="t-h2">Book {c.vehicle.name}</h1>
-                <p className="text-textMuted">{c.approval_text}</p>
-              </div>
-              {!c.available ? (
-                <ErrorBox message={c.problems[0] ?? "This car is not available on these dates."} />
-              ) : null}
-              {guestMode || c.needs.name || c.needs.phone ? (
-                <Card className="space-y-fl-s">
-                  <h2 className="t-card">Your details</h2>
-                  <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]">
-                    {guestMode || c.needs.name ? (
-                      <>
+      {sample ? "Using sample documents (undo)" : "Use sample documents"}
+    </Button>
+  ) : null;
+
+  const sections: WizardSection[] = [
+    ...(needName || needPhone
+      ? [
+          {
+            id: "details",
+            title: "Your details",
+            parts: [
+              ...(needName
+                ? [
+                    {
+                      key: "first_name",
+                      cell: true,
+                      node: (
                         <Input
                           label="First name"
                           name="first_name"
                           autoComplete="given-name"
+                          defaultValue={saved.first_name}
                           required
                         />
+                      ),
+                    },
+                    {
+                      key: "last_name",
+                      cell: true,
+                      node: (
                         <Input
                           label="Last name"
                           name="last_name"
                           autoComplete="family-name"
+                          defaultValue={saved.last_name}
                           required
                         />
-                      </>
-                    ) : null}
-                    {guestMode ? (
-                      <Input
-                        label="Email"
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                      />
-                    ) : null}
-                    {guestMode || c.needs.phone ? (
-                      <Input
-                        label="Mobile phone"
-                        name="phone"
-                        type="tel"
-                        autoComplete="tel"
-                        required
-                        helperText="Shared with the owner only once the booking is approved."
-                      />
-                    ) : null}
-                  </div>
-                </Card>
-              ) : null}
-              {documents ? (
-                <Card className="space-y-fl-s">
+                      ),
+                    },
+                  ]
+                : []),
+              ...(guestMode
+                ? [
+                    {
+                      key: "email",
+                      cell: true,
+                      node: (
+                        <Input
+                          label="Email"
+                          name="email"
+                          type="email"
+                          autoComplete="email"
+                          defaultValue={saved.email}
+                          required
+                        />
+                      ),
+                    },
+                  ]
+                : []),
+              ...(needPhone
+                ? [
+                    {
+                      key: "phone",
+                      cell: true,
+                      node: (
+                        <Input
+                          label="Mobile phone"
+                          name="phone"
+                          type="tel"
+                          autoComplete="tel"
+                          defaultValue={saved.phone}
+                          required
+                          helperText="Shared with the owner only once the booking is approved."
+                        />
+                      ),
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ]
+      : []),
+    ...(needLicense
+      ? [
+          {
+            id: "license",
+            title: "Driver's license",
+            parts: [
+              {
+                key: "lic-note",
+                glue: true,
+                node: (
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="t-card">
-                      {needLicense && needInsurance
-                        ? "Driver's license and insurance"
-                        : needLicense
-                          ? "Driver's license"
-                          : "Insurance"}
-                    </h2>
-                    {c.qa_tools ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        aria-pressed={sample}
-                        onClick={() => setSample((v) => !v)}
-                      >
-                        {sample ? "Using sample documents (undo)" : "Use sample documents"}
-                      </Button>
-                    ) : null}
+                    <p className="text-textMuted min-w-0 flex-1">
+                      Needed to drive this car yourself. You must be {c.vehicle.min_renter_age} or
+                      older on the pickup day and your license valid through the return date.
+                    </p>
+                    {sampleButton}
                   </div>
-                  {needLicense ? (
-                    <>
-                      <p className="text-textMuted">
-                        Needed to drive this car yourself. You must be {c.vehicle.min_renter_age} or
-                        older on the pickup day and your license valid through the return date.
-                      </p>
-                      <LicenseFields disabled={sample} />
-                    </>
-                  ) : null}
-                  {needInsurance ? (
-                    <>
-                      <p className="text-textMuted">
-                        The owner&apos;s policy does not cover these dates, so add proof of your own
-                        insurance. VRC Rides does not provide insurance.
-                      </p>
-                      <InsuranceFields disabled={sample} />
-                    </>
-                  ) : null}
-                </Card>
-              ) : null}
-              <Card className="space-y-fl-s">
-                <TextArea label="Message to the owner (optional)" name="message" maxLength={1000} />
-              </Card>
-              {guestMode ? (
-                <label className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={accept}
-                    onChange={(e) => setAccept(e.target.checked)}
-                  />
-                  <span>
-                    I agree to the{" "}
-                    <Link className="link" href={ROUTES.TERMS}>
-                      Terms
-                    </Link>{" "}
-                    and{" "}
-                    <Link className="link" href={ROUTES.PRIVACY}>
-                      Privacy Policy
-                    </Link>
-                    .
-                  </span>
-                </label>
-              ) : null}
-              <FormError message={error} />
-              <Button
-                type="submit"
-                size="lg"
-                loading={busy}
-                disabled={!c.available || (guestMode && !accept)}
-              >
-                Continue to card
-              </Button>
-            </form>
-            <Summary info={c} />
-          </div>
-        );
-      }}
-    </Async>
+                ),
+              },
+              ...licenseParts(sample),
+            ],
+          },
+        ]
+      : []),
+    ...(needInsurance
+      ? [
+          {
+            id: "insurance",
+            title: "Insurance",
+            parts: [
+              {
+                key: "ins-note",
+                glue: true,
+                node: (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-textMuted min-w-0 flex-1">
+                      The owner&apos;s policy does not cover these dates, so add proof of your own
+                      insurance. VRC Rides does not provide insurance.
+                    </p>
+                    {needLicense ? null : sampleButton}
+                  </div>
+                ),
+              },
+              ...insuranceParts(sample),
+            ],
+          },
+        ]
+      : []),
+    {
+      id: "message",
+      title: guestMode ? "Message and terms" : "Message to the owner",
+      parts: [
+        {
+          key: "message",
+          node: (
+            <TextArea
+              label="Message to the owner (optional)"
+              name="message"
+              maxLength={1000}
+              defaultValue={saved.message}
+            />
+          ),
+        },
+        ...(guestMode
+          ? [
+              {
+                key: "terms",
+                node: (
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={accept}
+                      onChange={(e) => {
+                        setAccept(e.target.checked);
+                        saveDetails({ accept: e.target.checked ? "1" : "" });
+                      }}
+                    />
+                    <span>
+                      I agree to the{" "}
+                      <Link className="link" href={ROUTES.TERMS}>
+                        Terms
+                      </Link>{" "}
+                      and{" "}
+                      <Link className="link" href={ROUTES.PRIVACY}>
+                        Privacy Policy
+                      </Link>
+                      .
+                    </span>
+                  </label>
+                ),
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
+
+  /** Name, email, phone and message stay for this tab (never the license or insurance papers). */
+  function remember(e: FormEvent<HTMLDivElement>): void {
+    const t = e.target as HTMLInputElement;
+    if ((DETAIL_FIELDS as readonly string[]).includes(t.name)) saveDetails({ [t.name]: t.value });
+  }
+
+  return (
+    <FitScreen>
+      <div
+        className="mx-auto flex min-h-0 w-full max-w-[calc(60*var(--u))] flex-1 flex-col"
+        onInput={remember}
+      >
+        <FitWizard
+          testId="checkout-form"
+          sections={sections}
+          extraSteps={["Card"]}
+          chrome={<CheckoutSummary info={c} />}
+          finishLabel="Continue to card"
+          onFinish={onFinish}
+          busy={busy}
+          error={error}
+          finishDisabled={guestMode && !accept}
+          skipChecks={createdBooking()?.key === flowKey}
+        />
+      </div>
+    </FitScreen>
   );
 }

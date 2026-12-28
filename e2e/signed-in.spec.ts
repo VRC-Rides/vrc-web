@@ -114,7 +114,7 @@ test("a new member sees an empty overview with one button, and empty pages that 
 test("trip page, renter: stages, next step with its button, price, deposit", async ({ page }) => {
   await login(page, "renter@example.com");
   await openTrip(page, {});
-  await expect(page.getByTestId("trip-stage-now")).toContainText("Paid");
+  await expect(page.getByTestId("trip-stage-now")).toContainText("Payment");
   await expect(page.getByTestId("trip-stages").getByRole("listitem")).toHaveCount(7);
   await expect(page.getByTestId("next-step")).toContainText("Pay by");
   await expect(page.getByRole("link", { name: "Go to checkout" })).toBeVisible();

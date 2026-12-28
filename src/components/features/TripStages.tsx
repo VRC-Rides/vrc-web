@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export const STAGES = [
   "Requested",
   "Accepted",
-  "Paid",
+  "Payment",
   "Pickup",
   "On trip",
   "Returned",

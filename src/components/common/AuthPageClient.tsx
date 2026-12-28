@@ -5,8 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { LoginForm } from "@/components/common/LoginForm";
 import { SignupForm } from "@/components/common/SignupForm";
-import { Card } from "@/components/ui/Card";
-import { Container } from "@/components/ui/Container";
+import { FitScreen } from "@/components/layout/FitScreen";
 import { Tabs } from "@/components/ui/Tabs";
 
 export function AuthPageClient(): JSX.Element {
@@ -23,48 +22,65 @@ export function AuthPageClient(): JSX.Element {
     document.title = activeTab === "signup" ? "Sign up" : "Log in";
   }, [activeTab]);
 
+  // Switching tabs keeps where the person was going (?next=) and starts the form at its first step.
+  const nextParam = searchParams.get("next");
+  const tabUrl = useCallback(
+    (signup: boolean) => {
+      const p = new URLSearchParams();
+      if (signup) p.set("mode", "signup");
+      if (nextParam) p.set("next", nextParam);
+      const q = p.toString();
+      return q ? `/login?${q}` : "/login";
+    },
+    [nextParam],
+  );
   const switchToLogin = useCallback(() => {
     setActiveTab("login");
-    router.replace("/login", { scroll: false });
-  }, [router]);
+    router.replace(tabUrl(false), { scroll: false });
+  }, [router, tabUrl]);
 
   const switchToSignup = useCallback(() => {
     setActiveTab("signup");
-    router.replace("/login?mode=signup", { scroll: false });
-  }, [router]);
+    router.replace(tabUrl(true), { scroll: false });
+  }, [router, tabUrl]);
+
+  const chrome = (
+    <>
+      <Tabs
+        className="flex w-full [&>button]:flex-1"
+        label="Log in or create an account"
+        value={activeTab}
+        onChange={(v) => (v === "login" ? switchToLogin() : switchToSignup())}
+        options={[
+          { value: "login", label: "Log in" },
+          { value: "signup", label: "Sign up" },
+        ]}
+      />
+      <div className="mt-[var(--space-xs)]">
+        {activeTab === "login" ? (
+          <>
+            <h1 className="t-h2">Welcome back</h1>
+            <p className="text-textMuted">Your trips, cars and messages.</p>
+          </>
+        ) : (
+          <>
+            <h1 className="t-h2">Create your account</h1>
+            <p className="text-textMuted">One account to rent, list, sell and buy.</p>
+          </>
+        )}
+      </div>
+    </>
+  );
 
   return (
-    <Container className="py-fl-s sm:py-fl-m">
-      <Card className="p-fl-s sm:p-fl-m mx-auto max-w-lg rounded-md">
-        <Tabs
-          className="mb-3 flex w-full [&>button]:flex-1"
-          label="Log in or create an account"
-          value={activeTab}
-          onChange={(v) => (v === "login" ? switchToLogin() : switchToSignup())}
-          options={[
-            { value: "login", label: "Log in" },
-            { value: "signup", label: "Sign up" },
-          ]}
-        />
-        <div className="mb-3 space-y-1">
-          {activeTab === "login" ? (
-            <>
-              <h1 className="t-h2">Welcome back</h1>
-              <p className="text-textMuted">Your trips, cars and messages.</p>
-            </>
-          ) : (
-            <>
-              <h1 className="t-h2">Create your account</h1>
-              <p className="text-textMuted">One account to rent, list, sell and buy.</p>
-            </>
-          )}
-        </div>
+    <FitScreen>
+      <div className="mx-auto flex min-h-0 w-full max-w-[calc(34*var(--u))] flex-1 flex-col">
         {activeTab === "login" ? (
-          <LoginForm onSwitchToSignup={switchToSignup} />
+          <LoginForm onSwitchToSignup={switchToSignup} chrome={chrome} />
         ) : (
-          <SignupForm onSwitchToLogin={switchToLogin} />
+          <SignupForm onSwitchToLogin={switchToLogin} chrome={chrome} />
         )}
-      </Card>
-    </Container>
+      </div>
+    </FitScreen>
   );
 }

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { FileInput, Select } from "@/components/common/Fields";
 import { Input } from "@/components/ui/Input";
 
@@ -49,4 +51,148 @@ export function InsuranceFields({ disabled }: { disabled?: boolean }): JSX.Eleme
       />
     </fieldset>
   );
+}
+
+export interface FieldPart {
+  key: string;
+  node: ReactNode;
+  cell?: boolean;
+}
+
+/** The same license questions one by one, for steps that share them over pages. */
+export function licenseParts(disabled?: boolean): FieldPart[] {
+  return [
+    {
+      key: "lic-number",
+      cell: true,
+      node: (
+        <Input
+          label="License number"
+          name="license_number"
+          required={!disabled}
+          disabled={disabled}
+        />
+      ),
+    },
+    {
+      key: "lic-country",
+      cell: true,
+      node: (
+        <Select
+          label="Issuing country"
+          name="issuing_country"
+          defaultValue="US"
+          disabled={disabled}
+        >
+          <option value="US">United States</option>
+          <option value="CA">Canada</option>
+        </Select>
+      ),
+    },
+    {
+      key: "lic-region",
+      cell: true,
+      node: (
+        <Input
+          label="Issuing state or province"
+          name="issuing_region"
+          placeholder="ID, ON"
+          required={!disabled}
+          disabled={disabled}
+        />
+      ),
+    },
+    {
+      key: "lic-expiry",
+      cell: true,
+      node: (
+        <Input
+          label="Expiry date"
+          name="expiry_date"
+          type="date"
+          required={!disabled}
+          disabled={disabled}
+        />
+      ),
+    },
+    {
+      key: "lic-dob",
+      cell: true,
+      node: (
+        <Input
+          label="Date of birth"
+          name="date_of_birth"
+          type="date"
+          required={!disabled}
+          disabled={disabled}
+        />
+      ),
+    },
+    {
+      key: "lic-front",
+      cell: true,
+      node: (
+        <fieldset disabled={disabled}>
+          <FileInput
+            label="Front of license"
+            name="front_image"
+            accept={PHOTO}
+            required={!disabled}
+            personalDocument
+          />
+        </fieldset>
+      ),
+    },
+    {
+      key: "lic-back",
+      cell: true,
+      node: (
+        <fieldset disabled={disabled}>
+          <FileInput
+            label="Back of license"
+            name="back_image"
+            accept={PHOTO}
+            required={!disabled}
+          />
+        </fieldset>
+      ),
+    },
+  ];
+}
+
+export function insuranceParts(disabled?: boolean): FieldPart[] {
+  return [
+    {
+      key: "ins-provider",
+      cell: true,
+      node: (
+        <Input label="Insurer" name="insurance_provider" required={!disabled} disabled={disabled} />
+      ),
+    },
+    {
+      key: "ins-policy",
+      cell: true,
+      node: (
+        <Input
+          label="Policy number"
+          name="insurance_policy_number"
+          required={!disabled}
+          disabled={disabled}
+        />
+      ),
+    },
+    {
+      key: "ins-document",
+      node: (
+        <fieldset disabled={disabled}>
+          <FileInput
+            label="Insurance card or policy document"
+            name="insurance_document"
+            required={!disabled}
+            personalDocument
+          />
+        </fieldset>
+      ),
+    },
+  ];
 }

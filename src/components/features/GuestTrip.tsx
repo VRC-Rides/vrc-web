@@ -14,6 +14,7 @@ import { PriceLines } from "@/components/features/PriceLines";
 import { TripMessages } from "@/components/features/TripMessages";
 import { CancelPanel, ChecksPanel } from "@/components/features/TripPanels";
 import { TripStages } from "@/components/features/TripStages";
+import { confirmedText, DepositNote, PickupDetails } from "@/components/features/TripFacts";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -363,10 +364,7 @@ export function GuestTripView(): JSX.Element {
             ) : null}
             {b.status === "held" ? <HeldNotice booking={b} /> : null}
             {b.status === "confirmed" ? (
-              <Notice tone="success">
-                You are booked. The owner approved and your card was charged. Pickup is{" "}
-                {pickupText(b)}.
-              </Notice>
+              <Notice tone="success">{confirmedText(b, pickupText(b))}</Notice>
             ) : null}
             {b.status === "declined" ? (
               <Notice>
@@ -416,9 +414,16 @@ export function GuestTripView(): JSX.Element {
                       : []),
                   ]}
                 />
+                <DepositNote booking={b} />
                 <p className="text-textMuted">{POLICY_TEXT[b.cancellation_policy]}</p>
                 <p className="text-textMuted">Times are in {bookingZoneLabel(b)}.</p>
               </Card>
+              {b.pickup ? (
+                <Card className="space-y-fl-s" data-testid="trip-pickup">
+                  <h2 className="t-card">Pickup</h2>
+                  <PickupDetails pickup={b.pickup} />
+                </Card>
+              ) : null}
               {req ? <Documents trip={t} req={req} onDone={() => void load()} /> : null}
             </div>
 

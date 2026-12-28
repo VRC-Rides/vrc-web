@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { DepositNote, PickupDetails } from "@/components/features/TripFacts";
 import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
@@ -244,28 +245,17 @@ function OtherPerson({ booking, other }: { booking: Booking; other: string }): J
       <h3 className="t-card mt-fl-s">{booking.pickup || !isOwner ? "Pickup" : "Times"}</h3>
       {booking.pickup ? (
         <>
-          {booking.pickup.address_line ? (
-            <p>
-              {[
-                booking.pickup.address_line,
-                booking.pickup.city,
-                [booking.pickup.state, booking.pickup.postal_code].filter(Boolean).join(" "),
-              ]
-                .filter(Boolean)
-                .join(", ")}
-            </p>
-          ) : (
-            <p className="text-textMuted text-sm">
-              {isOwner
+          <PickupDetails
+            pickup={booking.pickup}
+            showOwner={!isOwner}
+            empty={
+              isOwner
                 ? "You have not added a pickup address to this car. Add it on the car's page."
                 : booking.viewer_role === "admin"
                   ? "This car has no pickup address."
-                  : "The owner has not added the pickup address yet. Message them."}
-            </p>
-          )}
-          {booking.pickup.instructions ? (
-            <p className="text-sm">{booking.pickup.instructions}</p>
-          ) : null}
+                  : "The owner has not added the pickup address yet. Message them."
+            }
+          />
           {isOwner && booking.user_email ? (
             <p className="text-sm">Renter email: {booking.user_email}</p>
           ) : null}
@@ -409,7 +399,9 @@ export default function BookingPage(): JSX.Element {
                       : []),
                   ]}
                 />
-                {Number(b.deposit_amount) ? (
+                {b.deposit_text || b.status === "cancelled" ? (
+                  <DepositNote booking={b} />
+                ) : Number(b.deposit_amount) ? (
                   <p className="text-textMuted text-sm">
                     The deposit is held on {isOwner || role === "admin" ? "the renter's" : "your"}{" "}
                     card about 24 hours before pickup and released after a clean return.
