@@ -545,11 +545,16 @@ export function FilterBar({
       : []),
   ];
   const activeCount = tagKeys.length;
-  const sortLabel = SORTS[mode].find(([v]) => v === (params.sort ?? ""))?.[1] ?? "Newest";
+  // "Nearest" is offered once distances are known (a position or a typed place).
+  const sorts: [string, string][] =
+    mode === "rent" && (params.lat || params.from_near)
+      ? [["nearest", "Nearest"], ...SORTS.rent]
+      : SORTS[mode];
+  const sortLabel = sorts.find(([v]) => v === (params.sort ?? ""))?.[1] ?? "Newest";
 
   const sortList = (
     <ul role="listbox" aria-label="Sort by">
-      {SORTS[mode].map(([v, l]) => (
+      {sorts.map(([v, l]) => (
         <li key={v} role="option" aria-selected={(params.sort ?? "") === v}>
           <button
             type="button"

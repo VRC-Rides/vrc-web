@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Combo, fieldBox, fieldInput, fieldLabel } from "@/components/search/Combo";
 import { DateRangePicker, formatRange } from "@/components/ui/DateRangePicker";
+import { DEFAULT_HOURS, hourSlots, isTime, timeLabel } from "@/lib/times";
 import { apiGet } from "@/lib/api";
 import {
   cityLabel,
@@ -34,6 +35,9 @@ const KEPT = [
   "instant_book",
   "sort",
   "radius_km",
+  "lat",
+  "lng",
+  "from_near",
 ];
 
 const tabClass =
@@ -92,6 +96,11 @@ export function SearchPanel({
   const [where, setWhere] = useState(params.where ?? "");
   const [start, setStart] = useState(params.start_date ?? "");
   const [end, setEnd] = useState(params.end_date ?? "");
+  const slots = hourSlots(DEFAULT_HOURS);
+  const [startTime, setStartTime] = useState(
+    isTime(params.start_time) ? params.start_time : "10:00",
+  );
+  const [endTime, setEndTime] = useState(isTime(params.end_time) ? params.end_time : "10:00");
   const [make, setMake] = useState(makeLabel || params.make || "");
   const [q, setQ] = useState(params.q ?? "");
   const [maxPrice, setMaxPrice] = useState(params.price_max ?? "");
@@ -120,6 +129,8 @@ export function SearchPanel({
             where: where.trim(),
             start_date: start && end ? start : "",
             end_date: start && end ? end : "",
+            start_time: start && end ? startTime : "",
+            end_time: start && end ? endTime : "",
             make: make.trim(),
           }
         : { ...kept, q: q.trim(), where: where.trim(), price_max: maxPrice.replace(/[^\d]/g, "") };
@@ -138,46 +149,79 @@ export function SearchPanel({
         className={cn(
           "border-border grid gap-[0.5em] rounded-tr-lg rounded-b-lg border bg-white p-[0.55em] shadow-[0_0.6em_1.6em_-0.8em_rgb(0_0_0/0.35)]",
           mode === "rent"
-            ? "min-[56rem]:grid-cols-[minmax(0,1.35fr)_minmax(0,2fr)_minmax(0,1fr)_auto]"
+            ? "flex flex-wrap"
             : "min-[56rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_auto]",
         )}
       >
         {mode === "rent" ? (
           <>
-            <Combo
-              id="search-where"
-              label="Where"
-              value={where}
-              onChange={setWhere}
-              options={cityOptions}
-              suggest={suggestPlaces}
-              placeholder="City, such as Boise or Toronto"
-            />
-            <DateRangePicker
-              id="search-dates"
-              variant="split"
-              labels={{ start: "Pickup date", end: "Return date" }}
-              placeholder="Add date"
-              start={start}
-              end={end}
-              onChange={(s, e2) => {
-                setStart(s);
-                setEnd(e2);
-              }}
-              className="gap-[0.5em]"
-              fieldClassName={cn(
-                fieldBox,
-                "w-full focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary outline-none",
-              )}
-            />
-            <Combo
-              id="search-make"
-              label="Make"
-              value={make}
-              onChange={setMake}
-              options={makeOptions}
-              placeholder="Any make"
-            />
+            <div className={rentCell(9)}>
+              <Combo
+                id="search-where"
+                label="Where"
+                value={where}
+                onChange={setWhere}
+                options={cityOptions}
+                suggest={suggestPlaces}
+                placeholder="City, such as Boise or Toronto"
+              />
+            </div>
+            <div className={rentCell(15)}>
+              <DateRangePicker
+                id="search-dates"
+                variant="split"
+                labels={{ start: "Pickup date", end: "Return date" }}
+                placeholder="Add date"
+                start={start}
+                end={end}
+                onChange={(s, e2) => {
+                  setStart(s);
+                  setEnd(e2);
+                }}
+                className="gap-[0.5em]"
+                fieldClassName={cn(
+                  fieldBox,
+                  "w-full focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary outline-none",
+                )}
+              />
+            </div>
+            {/* Never narrower than two whole times ("10:00 AM"); otherwise it wraps to its own row. */}
+            <div
+              className={cn("grid grid-cols-2 gap-[0.5em]", rentCell(13), "min-w-[min(100%,17em)]")}
+            >
+              {(
+                [
+                  ["search-start-time", "Pickup time", startTime, setStartTime],
+                  ["search-end-time", "Return time", endTime, setEndTime],
+                ] as const
+              ).map(([tid, tlabel, value, setValue]) => (
+                <label key={tid} htmlFor={tid} className={fieldBox}>
+                  <span className={fieldLabel}>{tlabel}</span>
+                  <select
+                    id={tid}
+                    className={fieldInput}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                  >
+                    {(slots.includes(value) ? slots : [value, ...slots]).map((t) => (
+                      <option key={t} value={t}>
+                        {timeLabel(t)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <div className={rentCell(7)}>
+              <Combo
+                id="search-make"
+                label="Make"
+                value={make}
+                onChange={setMake}
+                options={makeOptions}
+                placeholder="Any make"
+              />
+            </div>
           </>
         ) : (
           <>
@@ -213,13 +257,28 @@ export function SearchPanel({
         )}
         <button
           type="submit"
-          className="bg-primary hover:bg-primaryHover focus-visible:ring-primary search-field rounded-md px-[2em] font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+          className={cn(
+            mode === "rent" && rentCell(5),
+            "bg-primary hover:bg-primaryHover focus-visible:ring-primary search-field rounded-md px-[2em] font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
+          )}
         >
           Search
         </button>
       </form>
     </div>
   );
+}
+
+/** A search field that takes its share of the row and wraps to the next row when the width is short. */
+function rentCell(units: 5 | 7 | 9 | 13 | 15): string {
+  const basis = {
+    5: "basis-[calc(var(--u)*5)]",
+    7: "basis-[calc(var(--u)*7)]",
+    9: "basis-[calc(var(--u)*9)]",
+    13: "basis-[calc(var(--u)*13)]",
+    15: "basis-[calc(var(--u)*15)]",
+  }[units];
+  return `min-w-0 grow ${basis}`;
 }
 
 /** Phone results: one bordered box saying what is searched; it opens the full search in a sheet. */

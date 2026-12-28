@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ErrorBox, Notice } from "@/components/common/States";
+import { createdBooking } from "@/lib/checkoutFlow";
 import { StripePaymentForm } from "@/components/features/StripePaymentForm";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -51,6 +52,12 @@ export function CardStep({
   const [declined, setDeclined] = useState(false);
   const startedFor = useRef(0);
   const countdown = useCountdown(booking.expires_at);
+  // "Step 5 of 5: Card", when this booking was just made in the step-by-step checkout.
+  const [stepLabel, setStepLabel] = useState<string | null>(null);
+  useEffect(() => {
+    const flow = createdBooking();
+    if (flow && flow.total > 1) setStepLabel(`Step ${flow.total} of ${flow.total}: Card`);
+  }, []);
   const timeUp = countdown === "0:00";
 
   const start = useCallback(async () => {
@@ -137,6 +144,11 @@ export function CardStep({
 
   return (
     <Card className="space-y-fl-s" data-testid="card-step">
+      {stepLabel ? (
+        <p className="text-textMuted" data-testid="card-step-label">
+          {stepLabel}
+        </p>
+      ) : null}
       <h2 className="t-card">Card</h2>
       {countdown ? (
         <Notice tone="warning">Give your card within {countdown} to keep these dates.</Notice>

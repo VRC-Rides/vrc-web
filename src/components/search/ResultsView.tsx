@@ -4,6 +4,7 @@ import { CarResults } from "@/components/features/CarResults";
 import { ListingCard } from "@/components/features/Cards";
 import { ListingResults } from "@/components/features/ListingResults";
 import { startingCount } from "@/lib/paging";
+import { PlaceBar } from "@/components/features/PlaceBar";
 import { SaveSearchButton } from "@/components/features/SaveSearchButton";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { FilterBar } from "@/components/search/FilterBar";
@@ -130,6 +131,7 @@ export async function ResultsView({
             }}
           />
         </div>
+        {mode === "rent" ? <PlaceBar base={base} params={params} /> : null}
         <div className="mt-[0.8em] mb-[max(0.8rem,1vw)] flex flex-wrap items-baseline justify-between gap-x-4">
           <h1 className="t-h2">{heading}</h1>
           {place?.ambiguous && place.choices?.length ? (

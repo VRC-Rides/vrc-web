@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CarCard, ListingCard, photoUrl } from "@/components/features/Cards";
+import { FitCards } from "@/components/home/FitCards";
 import Image from "next/image";
 
 import { SearchPanel, type ModeOptions } from "@/components/search/SearchPanel";
@@ -49,7 +50,7 @@ export async function HomeView(): Promise<JSX.Element> {
   };
   const allCars = rows(carData);
   const allListings = rows(saleData);
-  const cars = allCars.filter((c) => photoUrl(c.images)).slice(0, 3);
+  const cars = allCars.filter((c) => photoUrl(c.images)).slice(0, 6);
   const listings = allListings.filter((l) => photoUrl(l.images)).slice(0, 3);
   const carCount = total(carData, allCars.length);
   const saleCount = total(saleData, allListings.length);
@@ -85,11 +86,11 @@ export async function HomeView(): Promise<JSX.Element> {
           link={cars.length ? { href: ROUTES.VEHICLES, label: seeAll(carCount) } : undefined}
         />
         {cars.length ? (
-          <div className="grid-cards">
+          <FitCards>
             {cars.map((car, i) => (
               <CarCard key={car.id} car={car} eager={i < 3} />
             ))}
-          </div>
+          </FitCards>
         ) : (
           <div className="bg-muted px-fl-m py-fl-xl">
             <p className="t-h3">

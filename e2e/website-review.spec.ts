@@ -304,13 +304,15 @@ test("a confirmed trip shows the pickup address and notes; the owner sees the re
   const id = bookingIdFrom(page.url());
   await payWithTestCard(page);
   await open(page, `/dashboard/bookings/${id}`);
-  await expect(page.getByText(/^42 Maple Street, [^,]+, [^,]+ 83702$/)).toBeVisible();
+  await expect(page.getByText(/^42 Maple Street, [^,]+, [^,]+,? 83702$/)).toBeVisible();
   await expect(page.getByText("Ring the bell at the side gate.")).toBeVisible();
   await expect(page.getByText("The owner has not added the pickup address yet")).toHaveCount(0);
 
+  // The owner in the same window: the log in page sends a person who is already in straight to their account.
+  await page.context().clearCookies();
   await login(page, "owner@example.com");
   await open(page, `/dashboard/bookings/${id}`);
-  await expect(page.getByText(/held on the renter's card/)).toBeVisible();
+  await expect(page.getByText(/deposit on the renter's card/)).toBeVisible();
   await expect(page.locator("body")).not.toContainText("&apos;");
 });
 

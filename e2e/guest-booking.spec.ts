@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { zoneName } from "../src/lib/zones";
 import { booking, checkoutInfo, mockApi, QUOTE } from "./mock-api";
@@ -10,6 +10,42 @@ import { booking, checkoutInfo, mockApi, QUOTE } from "./mock-api";
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "desktop", "one size is enough for these");
 });
+
+/** Answers what is on screen (any step), then presses Continue, until the last button. */
+async function walk(page: Page, last: string, steps: Record<string, () => Promise<void>> = {}) {
+  const text: Record<string, string> = {
+    "First name": "Sam",
+    "Last name": "Guest",
+    Email: "sam@example.com",
+    "Mobile phone": "2085550100",
+    "License number": "D1234567",
+    "Issuing state or province": "ID",
+    "Expiry date": "2031-05-01",
+    "Date of birth": "1990-02-03",
+    Insurer: "Acme Mutual",
+    "Policy number": "POL-998877",
+  };
+  for (let i = 0; i < 12; i++) {
+    await page.getByTestId("wizard-content").waitFor();
+    await expect(page.locator("[data-part][data-on]").first()).toBeVisible();
+    const id = (await page.getByTestId("checkout-form").getAttribute("data-step")) ?? "";
+    await steps[id]?.();
+    for (const [label, value] of Object.entries(text)) {
+      const f = page.getByLabel(label, { exact: true });
+      if ((await f.count()) && (await f.isVisible()) && (await f.isEnabled())) await f.fill(value);
+    }
+    const box = page.getByRole("checkbox");
+    if ((await box.count()) && (await box.first().isVisible())) await box.first().check();
+    const done = page.getByRole("button", { name: last, exact: true });
+    if (await done.isVisible()) {
+      await done.click();
+      return;
+    }
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByTestId("checkout-form")).not.toHaveAttribute("data-step", id);
+  }
+  throw new Error("never reached " + last);
+}
 
 const CHECKOUT = "/checkout?vehicle=5&start_date=2026-03-08&end_date=2026-03-11";
 
@@ -35,7 +71,7 @@ test("logged out: car, dates and total with three choices, nothing lost on the w
   await expect(page.getByRole("heading", { name: "How do you want to continue?" })).toBeVisible();
   await expect(page.getByText("1965 Ford Mustang")).toBeVisible();
   await expect(page.getByTestId("checkout-when")).toContainText("10:00 AM, Mountain time");
-  await expect(page.getByText("$690", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("checkout-total")).toContainText("$690");
   await expect(page.getByRole("button", { name: "Continue as guest" })).toBeVisible();
   const login = await page
     .getByRole("main")
@@ -69,13 +105,15 @@ test("guest checkout asks only for what this booking needs", async ({ page }) =>
       }),
     },
   });
-  await page.goto(`${CHECKOUT}&guest=1`);
+  await page.setViewportSize({ width: 1600, height: 1200 });
+  await page.goto(`${CHECKOUT}&guest=1&step=details`);
   await expect(page.getByLabel("First name")).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByLabel("Mobile phone")).toBeVisible();
-  await expect(page.getByLabel("Message to the owner (optional)")).toBeVisible();
   await expect(page.getByLabel("License number")).toHaveCount(0);
   await expect(page.getByLabel("Insurer")).toHaveCount(0);
+  await page.goto(`${CHECKOUT}&guest=1&step=message`);
+  await expect(page.getByLabel("Message to the owner (optional)")).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue to card" })).toBeDisabled(); // Terms first
   await page.getByRole("checkbox").check();
   await expect(page.getByRole("button", { name: "Continue to card" })).toBeEnabled();
@@ -126,24 +164,25 @@ test("self-drive with insurance needed shows the license and the insurance, plus
       body: { id: 3, status: "pending", provider_data: { test_mode: true } },
     },
   });
-  await page.goto(`${CHECKOUT}&guest=1`);
-  await expect(page.getByLabel("License number")).toBeVisible();
-  await expect(page.getByLabel("Insurer")).toBeVisible();
-  await page.getByRole("button", { name: "Use sample documents" }).click();
-  await expect(page.getByLabel("License number")).toBeDisabled();
-  await page.getByLabel("First name").fill("Sam");
-  await page.getByLabel("Last name").fill("Guest");
-  await page.getByLabel("Email").fill("sam@example.com");
-  await page.getByLabel("Mobile phone").fill("2085550100");
-  await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Continue to card" }).click();
+  await page.setViewportSize({ width: 1600, height: 1200 });
+  await page.goto(`${CHECKOUT}&guest=1&step=details`);
+  await walk(page, "Continue to card", {
+    license: async () => {
+      await expect(page.getByLabel("License number")).toBeVisible();
+      await page.getByRole("button", { name: "Use sample documents" }).click();
+      await expect(page.getByLabel("License number")).toBeDisabled();
+    },
+    insurance: async () => {
+      await expect(page.getByLabel("Insurer")).toBeVisible();
+    },
+  });
   await expect(page).toHaveURL(/\/trip\/tok123$/);
   const post = calls.log.find((c) => c.key === "POST /api/guest/bookings/")!;
   expect(post.body).toContain("use_sample_documents");
   // The private link is on screen on QA, with the note; the token is in sessionStorage only.
   await expect(page.getByTestId("qa-trip-link")).toContainText("/trip/tok123");
   await expect(page.getByTestId("qa-trip-link")).toContainText(
-    "QA sends no emails: this is the private link the guest would get by email.",
+    "Test site: emails go to the test mailbox. This is the private link the guest would get by email.",
   );
   expect(await page.evaluate(() => window.sessionStorage.getItem("vrc:trip-token"))).toBe("tok123");
   expect(await page.evaluate(() => window.localStorage.length)).toBe(0);

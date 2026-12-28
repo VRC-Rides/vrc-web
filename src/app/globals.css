@@ -202,13 +202,16 @@ textarea {
   /* Car grids: three large photos per row on a computer, as many as fit on smaller screens. */
   .grid-cards {
     display: grid;
-    gap: max(2rem, 2.6vw) max(1rem, 1.5vw);
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(19 * var(--u))), 1fr));
-  }
-  @media (min-width: 56rem) {
-    .grid-cards {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+    gap: max(2rem, 2.6vw) var(--card-gap, max(1rem, 1.5vw));
+    --card-gap: max(1rem, 1.5vw);
+    /* Never fewer than 19 units wide and never more than three across: a third of the width on a wide window. */
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        min(100%, max(calc(19 * var(--u)), calc((100% - 2 * var(--card-gap)) / 3 - 0.5px))),
+        1fr
+      )
+    );
   }
 
   .cq {
@@ -224,6 +227,7 @@ textarea {
     --home-gap: calc(0.9 * var(--u));
     --home-below: calc(var(--card-photo) + 11.6 * var(--u) + var(--home-gap) - 0.65 * var(--u));
     display: grid;
+    overflow-x: clip; /* the photo may crop at its side, never push the page sideways */
     background: hsl(var(--panel));
     color: #fff;
   }

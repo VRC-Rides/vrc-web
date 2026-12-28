@@ -4,6 +4,10 @@ export interface MapArea {
   lng: number;
   label: string;
   href?: string;
+  /** Size of the area circle in metres (about 1.5 km for a ZIP area). Default 1000. */
+  radius_m?: number;
+  /** The owner chose to show the real place: a point, not a circle. */
+  exact?: boolean;
 }
 
 /** Safe to call from server components (this file is not a client module). */

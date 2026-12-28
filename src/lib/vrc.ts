@@ -98,6 +98,24 @@ export interface Vehicle {
   approx_longitude?: number | string | null;
   /** Only on distance searches. */
   distance_km?: number | null;
+  /** "12 miles from you" (US) or "19 km from you" (Canada), when the request had a position. */
+  distance_text?: string | null;
+  neighborhood?: string;
+  /** Centre of the ZIP or postal area, never the street. `exact` only when the owner chose to show it. */
+  area?: CarArea | null;
+  public_address?: string | null;
+  pickup_hours?: PickupHours;
+  turnaround_hours?: number;
+}
+export interface CarArea {
+  lat: number;
+  lng: number;
+  radius_m: number;
+  exact: boolean;
+}
+export interface PickupHours {
+  start: string;
+  end: string;
 }
 export interface ChecklistItem {
   code: string;
@@ -118,6 +136,9 @@ export interface OwnerVehicle extends Vehicle {
   /** Never published: no on/off switch yet, only Publish once nothing is missing. */
   is_draft?: boolean;
   can_publish?: boolean;
+  pickup_hours_start?: string;
+  pickup_hours_end?: string;
+  show_exact_address?: boolean;
 }
 export interface Quote {
   currency: string;
@@ -140,6 +161,21 @@ export interface Quote {
   timezone: string;
   start_at: string;
   end_at: string;
+  /** "Each started 24 hours counts as one day." */
+  day_rule_text?: string;
+}
+export interface TimeRange {
+  start: string;
+  end: string;
+}
+export interface Availability {
+  timezone: string;
+  timezone_label?: string;
+  pickup_hours: PickupHours;
+  turnaround_hours: number;
+  busy: TimeRange[];
+  /** A day not listed is free. */
+  days: Record<string, "taken" | "partial">;
 }
 export interface BusyRange {
   start_date: string;
@@ -204,6 +240,8 @@ export const cars = {
   removeImage: (id: number, imageId: number) =>
     apiPost(`/api/vehicles/${id}/images/${imageId}/remove/`),
   calendar: (id: number | string) => apiGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`),
+  availability: (id: number | string, from: string, to: string) =>
+    apiGet<Availability>(`/api/vehicles/${id}/availability/${qs({ from, to })}`),
   ownerCalendar: (start: string, end: string) =>
     apiGet<OwnerCalendar>(`/api/vehicles/owner_calendar/${qs({ start, end })}`),
   reorderImages: (id: number, order: number[]) =>
@@ -226,6 +264,8 @@ export const cars = {
     start_date: string;
     end_date: string;
     package?: string;
+    start_time?: string;
+    end_time?: string;
   }) => apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
   regions: () =>
     apiGet<{ regions: Record<Country, { code: string; name: string; timezone: string }[]> }>(
@@ -287,7 +327,18 @@ export interface Booking {
     state?: string;
     postal_code?: string;
     instructions?: string;
+    /** From the times and location contract. */
+    address?: string;
+    map_url?: string;
+    notes?: string;
+    owner_name?: string;
+    owner_phone?: string;
   } | null;
+  approved_by?: "owner" | "instant" | null;
+  deposit_state?: "none" | "will_hold" | "held" | "released";
+  deposit_text?: string;
+  start_time_text?: string;
+  end_time_text?: string;
   can_pay: boolean;
   /** What a held booking waits for. Empty otherwise. */
   awaiting?: ("owner" | "license" | "insurance")[];
@@ -887,7 +938,20 @@ export interface CheckoutInfo {
   hold_text: string;
   approval_text: string;
   qa_tools: boolean;
+  /** Free windows of the same length, nearest before and after, when the chosen time is taken. */
+  nearest?: NearestWindow[];
+  /** Other cars free for exactly these dates and times, nearest first. */
+  alternatives?: Alternative[];
 }
+export interface NearestWindow {
+  start_date: string;
+  start_time: string;
+  end_date: string;
+  end_time: string;
+  text: string;
+  when: "before" | "after";
+}
+export type Alternative = Vehicle & { total?: string };
 export const checkout = {
   get: (p: {
     vehicle: number | string;
@@ -896,6 +960,8 @@ export const checkout = {
     start_at?: string;
     end_at?: string;
     package?: string;
+    start_time?: string;
+    end_time?: string;
   }) => apiGet<CheckoutInfo>(`/api/checkout/${qs(p)}`),
 };
 

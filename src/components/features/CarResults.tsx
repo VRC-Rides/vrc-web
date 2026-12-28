@@ -89,7 +89,7 @@ export function CarResults({
       ) : null}
       {canMap && view === "map" ? (
         <div className="space-y-2">
-          <AreaMap areas={areas} height={480} />
+          <AreaMap areas={areas} height="clamp(18rem, 60dvh, 40rem)" />
           <p className="text-textMuted text-sm">
             Circles show the general area (about 1 km). Exact addresses are shared after a booking
             is confirmed.

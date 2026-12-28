@@ -68,7 +68,8 @@ function nightsBetween(a: Date, b: Date): number {
   );
 }
 
-const DESKTOP_QUERY = "(min-width: 40rem)";
+// A popover beside the field when the window has room for two months; a full-screen sheet otherwise (rem, so larger text asks for more room).
+const DESKTOP_QUERY = "(min-width: 40rem) and (min-height: 32rem)";
 const PHONE_MONTHS = 12;
 
 export function formatRange(start: string, end: string): string {

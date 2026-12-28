@@ -14,6 +14,7 @@ import {
   noSideScroll,
   open,
   personPage,
+  reachLastStep,
   photoFile,
   pickDates,
   makeCarFor,
@@ -66,9 +67,7 @@ test("double clicks on Book, Continue to card and Pay now make one booking and o
   }).toPass({ timeout: 30_000 });
   await page.locator("#book").getByRole("button", { name: "Book this car" }).dblclick();
   await expect(page).toHaveURL(/\/checkout\?/);
-  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
-  const phone = page.getByLabel("Mobile phone");
-  if (await phone.count()) await phone.fill("2085550123");
+  await reachLastStep(page);
   await page.getByRole("button", { name: "Continue to card" }).dblclick();
   // Creating the booking and opening the card step took over 5 s once under the full suite's load.
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/, { timeout: 30_000 });
@@ -209,7 +208,7 @@ test("only the short login token ending is renewed quietly, with no sign-in", as
     await expect(page.locator("#book").getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 30_000 });
   await page.locator("#book").getByRole("button", { name: "Book this car" }).click();
-  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
+  await reachLastStep(page);
   // The short token ends while the form is open (the long one stays): no sign-in page.
   const cookies = await page.context().cookies();
   await page.context().clearCookies();
@@ -233,9 +232,7 @@ test("losing the connection while booking shows a plain message, and trying agai
   }).toPass({ timeout: 30_000 });
   await page.locator("#book").getByRole("button", { name: "Book this car" }).click();
   await expect(page).toHaveURL(/\/checkout\?/);
-  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
-  const phone = page.getByLabel("Mobile phone");
-  if (await phone.count()) await phone.fill("2085550123");
+  await reachLastStep(page);
   await page.context().setOffline(true);
   await page.getByRole("button", { name: "Continue to card" }).click();
   await expect(

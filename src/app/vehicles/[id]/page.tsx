@@ -54,7 +54,12 @@ export default async function VehiclePage({ params, searchParams }: Props): Prom
       <CarDetailView
         id={id}
         from={one(sp.from)}
-        dates={{ start: one(sp.start_date), end: one(sp.end_date) }}
+        dates={{
+          start: one(sp.start_date),
+          end: one(sp.end_date),
+          startTime: one(sp.start_time),
+          endTime: one(sp.end_time),
+        }}
       />
     </PublicLayout>
   );

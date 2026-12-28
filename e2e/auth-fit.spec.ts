@@ -1,61 +1,89 @@
 import { expect, test } from "@playwright/test";
 
+import { mockApi } from "./mock-api";
+import { expectOnePage, expectReachable, expectStepFits, sweep } from "./sweep";
+
 /**
- * Sign-up and log-in: the whole form, up to the Create account / Log in button, is on the first
- * screen without scrolling at the three computer sizes and on a phone.
+ * Sign-up and log in at every width and height from a small phone to a large monitor: the page does
+ * not scroll sideways or up and down, the step's questions are whole and its button is on screen.
+ * When the space is small, the form is split into more steps instead of shrinking or scrolling.
  */
-const SIZES = [
-  [1816, 940],
-  [1536, 730],
-  [1440, 780],
-  [390, 844],
-] as const;
+test.beforeEach(async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the window is resized in the test");
+  await mockApi(page, {});
+});
 
-for (const [width, height] of SIZES) {
-  test.describe(`${width}x${height}`, () => {
-    test.beforeEach(async ({ page }, info) => {
-      test.skip(info.project.name !== "desktop", "sizes are set here");
-      await page.setViewportSize({ width, height });
-      // Nobody is signed in; no API needed for this page.
-      await page.route("**/api/auth/me/", (r) =>
-        r.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
-      );
-      await page.route("**/api/auth/refresh/", (r) =>
-        r.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
-      );
+for (const [name, url, button] of [
+  ["sign-up", "/login?mode=signup", "Create account"],
+  ["log in", "/login", "Log in"],
+] as const) {
+  test(`${name}: every window size fits one screen, button always reachable`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.goto(url, { waitUntil: "load" });
+    await page.locator('[data-testid="wizard-content"]').waitFor();
+    await sweep(page, async () => {
+      await expectOnePage(page, name);
+      await expectReachable(page, 'form[data-testid$="-form"] button[type="submit"]', "button");
+      await expectStepFits(page, name);
     });
-
-    test("sign-up: every field, Terms and the button are on the first screen", async ({ page }) => {
-      await page.goto("/login?mode=signup", { waitUntil: "load" });
-      await page.getByRole("button", { name: "Create account" }).waitFor();
-      await expect(page).toHaveTitle(/Sign up/);
-      await expect(page.getByLabel("Mobile phone (optional)")).toHaveCount(0);
-      await expect(page.getByLabel("Country")).toHaveCount(0);
-      for (const target of [
-        page.getByLabel("First name"),
-        page.getByLabel("Password", { exact: true }),
-        page.getByRole("checkbox"),
-        page.getByRole("button", { name: "Create account" }),
-      ]) {
-        const box = (await target.boundingBox())!;
-        expect(box.y + box.height, "bottom edge inside the screen").toBeLessThanOrEqual(height);
-        expect(box.x + box.width).toBeLessThanOrEqual(width);
-      }
-      const link = (await page.getByRole("button", { name: "Log in" }).last().boundingBox())!;
-      expect(link.y + link.height).toBeLessThanOrEqual(height);
-    });
-
-    test("log in: the form and the button are on the first screen", async ({ page }) => {
-      await page.goto("/login", { waitUntil: "load" });
-      await page.locator("form").getByRole("button", { name: "Log in" }).waitFor();
-      await expect(page).toHaveTitle(/Log in/);
-      const button = (await page
-        .locator("form")
-        .getByRole("button", { name: "Log in" })
-        .boundingBox())!;
-      expect(button.y + button.height).toBeLessThanOrEqual(height);
-      const forgot = (await page.getByRole("link", { name: "Forgot password?" }).boundingBox())!;
-      expect(forgot.y + forgot.height).toBeLessThanOrEqual(height);
-    });
+    void button;
   });
 }
+
+test("sign-up in a small window goes through short steps and ends with Create account", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 420 });
+  await page.goto("/login?mode=signup", { waitUntil: "load" });
+  await expect(page.getByTestId("wizard-progress")).toContainText("Step 1 of");
+  const answers: Record<string, string> = {
+    "First name": "Sam",
+    "Last name": "Guest",
+    Email: "sam@example.com",
+    Password: "longenough1",
+  };
+  const seen: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    for (const [label, value] of Object.entries(answers)) {
+      const field = page.getByLabel(label, { exact: true });
+      if (await field.isVisible()) {
+        await field.fill(value);
+        seen.push(label);
+      }
+    }
+    if (await page.getByRole("button", { name: "Create account" }).isVisible()) break;
+    const before = await page.getByTestId("signup-form").getAttribute("data-step");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByTestId("signup-form")).not.toHaveAttribute("data-step", before!);
+  }
+  expect(seen.length, "every question was shown on some step").toBe(4);
+  await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+  await expect(page.getByRole("checkbox")).toBeVisible();
+  // Back goes to the step before, with what was typed still there.
+  await page.goBack();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("longenough1");
+});
+
+test("sign-up on a large window is one step with every field and Terms", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/login?mode=signup", { waitUntil: "load" });
+  await expect(page.getByTestId("wizard-progress")).toHaveCount(0);
+  for (const l of ["First name", "Last name", "Email"])
+    await expect(page.getByLabel(l)).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+  await expect(page.getByRole("checkbox")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+});
+
+test("sign-up: the site footer is left out in a short window, so the form gets the room", async ({
+  page,
+}) => {
+  const footer = page.getByRole("contentinfo");
+  await page.setViewportSize({ width: 700, height: 320 });
+  await page.goto("/login?mode=signup", { waitUntil: "load" });
+  await page.locator('[data-testid="wizard-content"]').waitFor();
+  await expect(footer).toBeHidden();
+  await expectReachable(page, 'form[data-testid$="-form"] button[type="submit"]', "button");
+  await page.setViewportSize({ width: 700, height: 800 });
+  await expect(footer).toBeVisible();
+});
