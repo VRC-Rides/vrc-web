@@ -4,10 +4,8 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 
-import { Select } from "@/components/common/Fields";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import type { RegisterCountry } from "@/lib/auth";
 import { ROUTES } from "@/lib/constants";
 import { errorMessage } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
@@ -21,9 +19,7 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
     first_name: "",
     last_name: "",
     email: "",
-    phone_number: "",
     password: "",
-    country: "US" as RegisterCountry,
   });
   const [accept, setAccept] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +48,7 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
   }
 
   return (
-    <form className="space-y-fl-s" onSubmit={onSubmit} noValidate>
+    <form className="space-y-3" onSubmit={onSubmit} noValidate>
       <TestSiteNote>{QA_NO_EMAIL_SIGNUP}</TestSiteNote>
       <div className="grid grid-cols-2 gap-3">
         <Input
@@ -79,24 +75,12 @@ export function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () => void })
         required
       />
       <Input
-        label="Mobile phone (optional)"
-        type="tel"
-        autoComplete="tel"
-        value={form.phone_number}
-        onChange={set("phone_number")}
-        helperText="Shared with the other party only after a booking is confirmed or an offer is accepted."
-      />
-      <Select label="Country" value={form.country} onChange={set("country")}>
-        <option value="US">United States</option>
-        <option value="CA">Canada</option>
-      </Select>
-      <Input
         label="Password"
         type="password"
         autoComplete="new-password"
         value={form.password}
         onChange={set("password")}
-        helperText="At least 8 characters."
+        placeholder="At least 8 characters"
         required
       />
       <label className="flex items-start gap-2 text-sm">

@@ -9,7 +9,30 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { localDate, money } from "@/lib/format";
-import { bookings, privateFileUrl, type Booking, type CancelPreview } from "@/lib/vrc";
+import { hasTripToken } from "@/lib/api";
+import {
+  bookings,
+  openPrivateFile,
+  privateFileUrl,
+  type Booking,
+  type CancelPreview,
+} from "@/lib/vrc";
+
+/** A guest has no session cookie, so the photo opens with the trip link instead of a plain address. */
+function PrivatePhotoLink({ id, n }: { id: number; n: number }): JSX.Element {
+  const path = `/api/trip-photos/check/${id}/`;
+  if (hasTripToken())
+    return (
+      <button type="button" className="link" onClick={() => void openPrivateFile(path)}>
+        Photo {n}
+      </button>
+    );
+  return (
+    <a className="link" href={privateFileUrl(path)} target="_blank" rel="noreferrer">
+      Photo {n}
+    </a>
+  );
+}
 
 export function CancelPanel({
   booking,
@@ -139,15 +162,7 @@ export function ChecksPanel({
               </p>
               <div className="mt-1 flex flex-wrap gap-2">
                 {c.photo_ids.map((pid, i) => (
-                  <a
-                    key={pid}
-                    className="link"
-                    href={privateFileUrl(`/api/trip-photos/check/${pid}/`)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Photo {i + 1}
-                  </a>
+                  <PrivatePhotoLink key={pid} id={pid} n={i + 1} />
                 ))}
               </div>
             </li>

@@ -1,4 +1,5 @@
 /** Money, date and status formatting. Currency always comes from the API (USD or CAD). */
+import { zoneName } from "@/lib/zones";
 
 export function money(amount: string | number | null | undefined, currency = "USD"): string {
   const value = Number(amount ?? 0);
@@ -11,20 +12,21 @@ export function money(amount: string | number | null | undefined, currency = "US
   return currency === "CAD" && !formatted.includes("CA") ? `CA${formatted}` : formatted;
 }
 
-/** Date in the car's own time zone (pickup/return are local to the car). */
+/** Date in the car's own time zone (pickup/return are local to the car). A time reads "10:00 AM, Mountain time". */
 export function localDate(
   iso: string | null | undefined,
   timeZone?: string,
   withTime = false,
 ): string {
   if (!iso) return "";
-  return new Intl.DateTimeFormat("en-US", {
+  const text = new Intl.DateTimeFormat("en-US", {
     timeZone: timeZone || undefined,
     month: "short",
     day: "numeric",
     year: "numeric",
-    ...(withTime ? { hour: "numeric", minute: "2-digit", timeZoneName: "short" } : {}),
+    ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
   }).format(new Date(iso));
+  return withTime && timeZone ? `${text}, ${zoneName(timeZone)}` : text;
 }
 
 export function isoDay(date: Date): string {
@@ -43,6 +45,7 @@ export const BOOKING_STATUS: Record<
 > = {
   requested: { label: "Waiting for owner", tone: "warning" },
   awaiting_payment: { label: "Awaiting payment", tone: "warning" },
+  held: { label: "Card held", tone: "warning" },
   confirmed: { label: "Confirmed", tone: "success" },
   in_progress: { label: "On trip", tone: "success" },
   completed: { label: "Completed", tone: "default" },
@@ -68,6 +71,7 @@ export const BOOKING_STATUS: Record<
   dismissed: { label: "Dismissed", tone: "default" },
   // payments
   succeeded: { label: "Paid", tone: "success" },
+  authorized: { label: "Card held", tone: "warning" },
   refunded: { label: "Refunded", tone: "default" },
   partially_refunded: { label: "Partly refunded", tone: "default" },
   failed: { label: "Failed", tone: "danger" },
@@ -178,4 +182,33 @@ export function placeName(city?: string | null, region?: string | null): string 
 export function seatsLabel(seats: number | null | undefined): string {
   if (!seats) return "";
   return `${seats} ${seats === 1 ? "seat" : "seats"}`;
+}
+
+const AWAITING_WORDS: Record<string, string> = {
+  owner: "owner",
+  license: "license",
+  insurance: "insurance",
+};
+
+/** "owner, license, insurance" for what a held booking waits for. */
+export function awaitingList(awaiting: string[] | undefined | null): string {
+  return (awaiting ?? []).map((a) => AWAITING_WORDS[a] ?? a).join(", ");
+}
+
+/** "Mar 8, 2026, 10:00 AM, Mountain time": the booking's own words when it has them. */
+export function pickupText(b: {
+  pickup_text?: string;
+  start_at: string;
+  timezone: string;
+}): string {
+  return b.pickup_text || localDate(b.start_at, b.timezone, true);
+}
+
+export function returnText(b: { return_text?: string; end_at: string; timezone: string }): string {
+  return b.return_text || localDate(b.end_at, b.timezone, true);
+}
+
+/** "Mountain time" for a booking, never an IANA name. */
+export function bookingZoneLabel(b: { timezone_label?: string; timezone: string }): string {
+  return b.timezone_label || zoneName(b.timezone);
 }

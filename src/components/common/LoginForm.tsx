@@ -53,7 +53,7 @@ export function LoginForm({
   };
 
   return (
-    <form className="space-y-fl-s" onSubmit={onSubmit}>
+    <form className="space-y-3" onSubmit={onSubmit}>
       {searchParams.get("reason") === "expired" ? (
         <p role="status" className="text-sm font-medium" data-testid="session-ended">
           Your session ended. Sign in again to carry on where you were.

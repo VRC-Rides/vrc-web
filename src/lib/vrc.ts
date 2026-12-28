@@ -2,7 +2,16 @@
  * Typed client for the VRC Rides API (marketplace v1). One account can rent,
  * list cars, sell and buy; only "admin" is a role.
  */
-import { apiDelete, apiGet, apiPatch, apiPost, apiPostFormData } from "@/lib/api";
+import {
+  apiDelete,
+  apiGet,
+  apiGetBlob,
+  apiPatch,
+  apiPost,
+  apiPostFormData,
+  currentTripToken,
+  setTripToken,
+} from "@/lib/api";
 
 export type Country = "US" | "CA";
 export type Paged<T> = { results: T[]; count?: number; next?: string | null } | T[];
@@ -228,6 +237,7 @@ export const cars = {
 export type BookingStatus =
   | "requested"
   | "awaiting_payment"
+  | "held"
   | "confirmed"
   | "in_progress"
   | "completed"
@@ -279,6 +289,19 @@ export interface Booking {
     instructions?: string;
   } | null;
   can_pay: boolean;
+  /** What a held booking waits for. Empty otherwise. */
+  awaiting?: ("owner" | "license" | "insurance")[];
+  owner_approved_at?: string | null;
+  /** True for the car's owner while the booking is held and waits for the owner. */
+  can_accept?: boolean;
+  /** "We hold $690.00 now. You are charged only when your booking is approved." */
+  hold_text?: string;
+  /** "Mar 8, 2026, 10:00 AM, Mountain time" (the car's own time zone). */
+  pickup_text?: string;
+  return_text?: string;
+  /** "Mountain time", never an IANA name. */
+  timezone_label?: string;
+  is_guest?: boolean;
 }
 export interface CancelPreview {
   refund_percent: string;
@@ -349,6 +372,9 @@ export const bookings = {
   insurance: (id: number) => apiGet<InsuranceRecord | null>(`/api/bookings/${id}/insurance/`),
   uploadInsurance: (id: number, fd: FormData) =>
     apiPostFormData<InsuranceRecord>(`/api/bookings/${id}/insurance/`, fd),
+  /** QA only: an approved sample insurance proof. */
+  sampleInsurance: (id: number) =>
+    apiPost<InsuranceRecord>(`/api/bookings/${id}/insurance/`, { sample: true }),
   checks: (id: number) => apiGet<TripCheck[]>(`/api/bookings/${id}/checks/`),
   addCheck: (id: number, fd: FormData) =>
     apiPostFormData<TripCheck>(`/api/bookings/${id}/checks/`, fd),
@@ -366,6 +392,8 @@ export const bookings = {
 /* ---------- Payments, payouts ---------- */
 export interface Payment {
   id: number;
+  /** On the status endpoint: where the booking stands. */
+  booking_status?: string;
   booking: number;
   vehicle_name?: string;
   trip_start?: string;
@@ -379,7 +407,13 @@ export interface Payment {
   payout_due_at?: string | null;
   payout_hold?: boolean;
   created_at: string;
-  provider_data?: { client_secret?: string; publishable_key?: string; status?: string } | null;
+  provider_data?: {
+    client_secret?: string;
+    publishable_key?: string;
+    status?: string;
+    /** QA only: no Stripe, the test box calls test_pay. */
+    test_mode?: boolean;
+  } | null;
 }
 export type OnboardingStatus =
   | "not_started"
@@ -407,10 +441,13 @@ export const payments = {
   create: (booking: number, idempotencyKey?: string) =>
     apiPost<Payment>(
       "/api/payments/",
-      { booking_id: booking },
+      { booking_id: booking, booking },
       idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined,
     ),
   status: (id: number) => apiGet<Payment>(`/api/payments/${id}/status/`),
+  /** QA test payments only (provider_data.test_mode). */
+  testPay: (id: number, outcome: "success" | "decline") =>
+    apiPost<Payment>(`/api/payments/${id}/test_pay/`, { outcome }),
   refund: (id: number, amount?: string, note?: string, idempotencyKey?: string) =>
     apiPost(
       `/api/payments/${id}/refund/`,
@@ -445,6 +482,8 @@ export interface OwnerVerification {
 }
 export interface DriverLicence {
   id: number;
+  /** Admin queue: when the renter's card hold must be decided by (ISO), or null. */
+  hold_deadline?: string | null;
   user_email: string;
   legal_name: string;
   license_number_masked: string;
@@ -465,6 +504,8 @@ export const identity = {
   myLicence: () => apiGet<DriverLicence>("/api/licenses/me/"),
   submitLicence: (fd: FormData) => apiPostFormData<DriverLicence>("/api/licenses/", fd),
   resubmitLicence: (fd: FormData) => apiPostFormData<DriverLicence>("/api/licenses/resubmit/", fd),
+  /** QA only: an approved sample license for this renter or trip-link guest. */
+  sampleLicence: () => apiPost<DriverLicence>("/api/licenses/sample/", {}),
 };
 
 /* ---------- Insurance (owner policies) ---------- */
@@ -798,6 +839,12 @@ export function privateFileUrl(path: string): string {
   return `${base}${path}`;
 }
 
+/** Open a private file (it needs the session cookie or the trip link, so it cannot be a plain link). */
+export async function openPrivateFile(path: string): Promise<void> {
+  const { blob } = await apiGetBlob(path);
+  window.open(URL.createObjectURL(blob), "_blank", "noopener");
+}
+
 export function errorMessage(
   err: unknown,
   fallback = "Something went wrong. Please try again.",
@@ -815,3 +862,86 @@ export function errorMessage(
   }
   return e?.message && e.message !== "Request failed." ? e.message : fallback;
 }
+
+/* ---------- Checkout without an account, guest trips ---------- */
+export interface CheckoutInfo {
+  vehicle: {
+    id: number;
+    name: string;
+    image: string | null;
+    city: string;
+    instant_book: boolean;
+    drive_mode: DriveMode;
+    min_renter_age: number;
+  };
+  start_at: string;
+  end_at: string;
+  pickup_text: string;
+  return_text: string;
+  timezone_label: string;
+  quote: Quote;
+  available: boolean;
+  problems: string[];
+  needs: { license: boolean; insurance: boolean; phone: boolean; name: boolean };
+  have: { license_status: string | null; phone: boolean; name: boolean };
+  hold_text: string;
+  approval_text: string;
+  qa_tools: boolean;
+}
+export const checkout = {
+  get: (p: {
+    vehicle: number | string;
+    start_date?: string;
+    end_date?: string;
+    start_at?: string;
+    end_at?: string;
+    package?: string;
+  }) => apiGet<CheckoutInfo>(`/api/checkout/${qs(p)}`),
+};
+
+export interface GuestBookingResult {
+  booking: Booking;
+  trip_token: string;
+  /** QA only ("/trip/<token>"): QA sends no emails. */
+  trip_link?: string;
+  payment_window_minutes: number;
+}
+export interface GuestTrip {
+  booking: Booking;
+  payment: Payment | null;
+  license_status: string | null;
+  insurance_status: string | null;
+  conversation_id: number | null;
+  can_cancel: boolean;
+  can_add_password: boolean;
+  /** False for the link checkout got back: keeping trips then emails a link instead of asking a password. */
+  link_proven?: boolean;
+  qa_tools?: boolean;
+  email_hint?: string;
+}
+export type KeepAnswer =
+  | { status: "email_sent" }
+  | { status: "account_created"; access?: string; refresh?: string };
+
+export const guest = {
+  book: (fd: FormData) => apiPostFormData<GuestBookingResult>("/api/guest/bookings/", fd),
+  trip: () => apiGet<GuestTrip>("/api/guest/trip/"),
+  replace: () =>
+    apiPost<{ trip_token: string; trip_link?: string }>("/api/guest/trip/replace/", {}),
+  lost: (email: string) => apiPost<{ detail?: string }>("/api/guest/trip/lost/", { email }),
+  keep: (password: string) => apiPost<KeepAnswer>("/api/guest/trip/keep/", { password }),
+  /** Logged in, from an emailed link: moves the trip into the account. The link goes in X-Trip-Token and the normal login is used (no Trip header). */
+  claim: async (token: string) => {
+    const before = currentTripToken();
+    setTripToken(null);
+    try {
+      return await apiPost<{ status: string; booking_id?: number }>(
+        "/api/guest/trip/claim/",
+        {},
+        { headers: { "X-Trip-Token": token } },
+      );
+    } finally {
+      setTripToken(before);
+    }
+  },
+};

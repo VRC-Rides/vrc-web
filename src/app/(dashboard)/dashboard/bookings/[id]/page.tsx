@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
 import {
@@ -20,7 +21,15 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
-import { localDate, money, POLICY_TEXT } from "@/lib/format";
+import {
+  awaitingList,
+  bookingZoneLabel,
+  localDate,
+  money,
+  pickupText,
+  POLICY_TEXT,
+  returnText,
+} from "@/lib/format";
 import { bookings, cars, inbox, type Booking } from "@/lib/vrc";
 
 function OwnerRequest({ booking, onDone }: { booking: Booking; onDone: () => void }): JSX.Element {
@@ -33,8 +42,19 @@ function OwnerRequest({ booking, onDone }: { booking: Booking; onDone: () => voi
         <p className="text-sm italic">&ldquo;{booking.renter_message}&rdquo;</p>
       ) : null}
       <p className="text-sm">
-        Accepting gives the renter 60 minutes to pay. Dates are held until then. The request expires{" "}
-        {localDate(booking.expires_at, booking.timezone, true)}.
+        {booking.status === "held" ? (
+          <>
+            The renter&apos;s card is held, not charged. Accepting approves your side; the card is
+            charged once the driver&apos;s license and insurance are also approved. Decide by{" "}
+            {localDate(booking.expires_at, booking.timezone, true)}. If you do not answer, the hold
+            is released.
+          </>
+        ) : (
+          <>
+            Accepting gives the renter 60 minutes to pay. Dates are held until then. The request
+            expires {localDate(booking.expires_at, booking.timezone, true)}.
+          </>
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -90,10 +110,14 @@ function nextStep(
         return {
           text: `Waiting for ${other} to accept, by ${when(b.expires_at)}. You have not been charged.`,
         };
+      case "held":
+        return {
+          text: `Card held, waiting for approval${b.awaiting?.length ? `: ${awaitingList(b.awaiting)}` : ""}. We hear back by ${when(b.expires_at)}. You are charged only when it is approved.`,
+        };
       case "awaiting_payment":
       case "created":
         return {
-          text: `Pay by ${when(b.expires_at)} to confirm the trip. Your dates are held until then.`,
+          text: `Give your card by ${when(b.expires_at)} to keep your dates. You are charged only when your booking is approved.`,
           button: b.can_pay
             ? { label: "Go to checkout", href: `${ROUTES.BOOKING_PAYMENT}?bookingId=${b.id}` }
             : undefined,
@@ -123,9 +147,14 @@ function nextStep(
     switch (b.status) {
       case "requested":
         return null; // the accept and decline box says it
+      case "held":
+        if (b.can_accept) return null; // the accept and decline box says it
+        return {
+          text: `${other}'s card is held. Waiting for approval${b.awaiting?.length ? `: ${awaitingList(b.awaiting)}` : ""}, by ${when(b.expires_at)}.`,
+        };
       case "awaiting_payment":
       case "created":
-        return { text: `Waiting for ${other} to pay, by ${when(b.expires_at)}.` };
+        return { text: `Waiting for ${other} to give a card, by ${when(b.expires_at)}.` };
       case "confirmed":
         return {
           text: checkOpen
@@ -246,7 +275,9 @@ function OtherPerson({ booking, other }: { booking: Booking; other: string }): J
           The exact address appears here once the booking is confirmed. Area: {booking.city}.
         </p>
       )}
-      <p className="text-textMuted text-sm">Times are local to the car ({booking.timezone}).</p>
+      <p className="text-textMuted text-sm">
+        Times are local to the car ({bookingZoneLabel(booking)}).
+      </p>
     </Card>
   );
 }
@@ -269,7 +300,7 @@ export default function BookingPage(): JSX.Element {
           ? firstName(b.renter_name) || "the renter"
           : firstName(car?.owner?.name) || "the owner";
         const cancellable =
-          ["requested", "awaiting_payment", "confirmed"].includes(b.status) ||
+          ["requested", "awaiting_payment", "held", "confirmed"].includes(b.status) ||
           (role === "admin" && b.status === "in_progress");
         const tripStarted = ["confirmed", "in_progress", "completed"].includes(b.status);
         const step = nextStep(b, role, other);
@@ -282,22 +313,22 @@ export default function BookingPage(): JSX.Element {
               </p>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="t-h2">{b.vehicle_name}</h1>
-                {isOwner && b.status === "requested" ? (
+                {isOwner && (b.status === "requested" || b.can_accept) ? (
                   <span className="text-warning text-sm font-semibold">Needs your answer</span>
                 ) : (
                   <StatusBadge status={b.status} />
                 )}
               </div>
               <p className="text-textMuted">
-                {localDate(b.start_at, b.timezone, true)} to {localDate(b.end_at, b.timezone, true)}
-                , {days}
+                {pickupText(b)} to {returnText(b)}, {days}
               </p>
             </div>
             <TripStages booking={b} />
 
-            {b.status === "requested" && isOwner ? (
+            {isOwner && (b.status === "requested" || b.can_accept) ? (
               <OwnerRequest booking={b} onDone={reload} />
             ) : null}
+            {b.status === "held" && role === "renter" ? <HeldNotice booking={b} /> : null}
             {step ? (
               <Notice tone="warning">
                 <div
@@ -322,14 +353,13 @@ export default function BookingPage(): JSX.Element {
             ) : null}
             {b.status === "declined" ? (
               <Notice>
-                The owner declined this request. You were not charged. Pick other dates or another
-                car.
+                This booking was refused. The hold on your card is released and you were not
+                charged. Pick other dates or another car.
               </Notice>
             ) : null}
             {b.status === "expired" ? (
               <Notice>
-                This request ran out of time before it was {b.accepted_at ? "paid" : "answered"}.
-                You were not charged.
+                This booking ran out of time before it was approved. You were not charged.
               </Notice>
             ) : null}
 
@@ -401,7 +431,7 @@ export default function BookingPage(): JSX.Element {
             req &&
             req.insurance_required &&
             !req.insurance_ok &&
-            ["awaiting_payment", "confirmed", "requested"].includes(b.status) ? (
+            ["awaiting_payment", "held", "confirmed", "requested"].includes(b.status) ? (
               <Card>
                 {req.insurance_status === "submitted" ? (
                   <p className="text-sm" role="status">

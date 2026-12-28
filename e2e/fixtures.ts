@@ -269,14 +269,43 @@ export async function bookFromCarPage(
     throw err;
   }
   await page.locator("#book").getByRole("button", { name: button }).click();
+  // A signed-in renter whose details we already have sees only the message and "Continue to card".
+  await continueToCard(page);
 }
 
-/** On the checkout page: start payment and pay with the (simulated) test card. */
+/** On /checkout, signed in: add the phone if we do not have it yet (a made-up number), then go to the card. */
+export async function continueToCard(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/checkout\?/);
+  const button = page.getByRole("button", { name: "Continue to card" });
+  await expect(button).toBeVisible();
+  const phone = page.getByLabel("Mobile phone");
+  if (await phone.count()) await phone.fill("2085550123");
+  // A new account has no license on file yet: fill it in right here (made-up details, a tiny picture).
+  const number = page.getByLabel("License number");
+  if (await number.count()) {
+    await number.fill("E2E1234567");
+    await page.getByLabel("Issuing state or province").fill("ID");
+    await page.getByLabel("Expiry date").fill(isoDay(900));
+    await page.getByLabel("Date of birth").fill("1985-05-05");
+    await page.getByLabel("Front of license").setInputFiles(photoFile("front.png"));
+    await page.getByLabel("Back of license").setInputFiles(photoFile("back.png"));
+  }
+  await button.click();
+  await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/, { timeout: 30_000 });
+}
+
+/** On the checkout page: the card step starts by itself; pay with the (simulated) test card. */
 export async function payWithTestCard(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(page.getByTestId("fake-card")).toBeVisible();
   await page.getByRole("button", { name: "Pay now" }).click();
   await expect(page.getByText("Confirmed").first()).toBeVisible({ timeout: 30_000 });
+}
+
+/** Request-to-book car: the card step holds the card, and the booking waits for the owner. */
+export async function holdWithTestCard(page: Page): Promise<void> {
+  await expect(page.getByTestId("fake-card")).toBeVisible();
+  await page.getByRole("button", { name: "Pay now" }).click();
+  await expect(page.getByTestId("held-notice")).toBeVisible({ timeout: 30_000 });
 }
 
 export function bookingIdFrom(url: string): number {

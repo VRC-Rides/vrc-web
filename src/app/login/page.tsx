@@ -4,7 +4,14 @@ import { Suspense } from "react";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { AuthPageClient } from "@/components/common/AuthPageClient";
 
-export const metadata: Metadata = { title: "Log in" };
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}): Promise<Metadata> {
+  const { mode } = await searchParams;
+  return { title: mode === "signup" ? "Sign up" : "Log in" };
+}
 
 export default function LoginPage(): JSX.Element {
   return (

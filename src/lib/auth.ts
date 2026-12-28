@@ -6,7 +6,7 @@ export type RegisterCountry = "US" | "CA";
 export interface RegisterPayload {
   email: string;
   password: string;
-  country: RegisterCountry;
+  country?: RegisterCountry;
   first_name?: string;
   last_name?: string;
   phone_number?: string;

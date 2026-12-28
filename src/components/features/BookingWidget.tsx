@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { Select, TextArea } from "@/components/common/Fields";
+import { Select } from "@/components/common/Fields";
 import { PriceLines } from "@/components/features/PriceLines";
 import { Button } from "@/components/ui/Button";
 import { DateRangePicker } from "@/components/ui/DateRangePicker";
-import { bookingHref, ROUTES } from "@/lib/constants";
 import { addDays, money, POLICY_REFUND, POLICY_TEXT } from "@/lib/format";
-import { bookings, cars, errorMessage, type BusyRange, type Quote, type Vehicle } from "@/lib/vrc";
-import { useAuth } from "@/providers/AuthProvider";
+import { zoneName } from "@/lib/zones";
+import { cars, errorMessage, type BusyRange, type Quote, type Vehicle } from "@/lib/vrc";
 
 function overlaps(start: string, end: string, busy: BusyRange[]): boolean {
   // Return day is exclusive (the car comes back that morning).
@@ -31,7 +30,6 @@ export function BookingWidget({
   initialEnd?: string;
 }): JSX.Element {
   const router = useRouter();
-  const { user } = useAuth();
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const valid = /^\d{4}-\d{2}-\d{2}$/;
@@ -40,60 +38,31 @@ export function BookingWidget({
     valid.test(initialEnd) && initialEnd > initialStart ? initialEnd : "",
   );
   const [addon, setAddon] = useState("");
-  const [message, setMessage] = useState("");
-  const [quote, setQuote] = useState<Quote | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busyState, setBusyState] = useState(false);
+  // The price and any error belong to the dates and add-on they were asked for; new dates clear them.
+  const [answer, setAnswer] = useState<{ key: string; quote?: Quote; error?: string } | null>(null);
 
   const clash = start && end ? overlaps(start, end, busy) : false;
+  const key = `${car.id}|${start}|${end}|${addon}`;
+  const quote = answer?.key === key ? (answer.quote ?? null) : null;
+  const error = answer?.key === key ? (answer.error ?? null) : null;
 
   useEffect(() => {
-    setQuote(null);
-    setError(null);
     if (!start || !end || end <= start || clash) return;
     const t = setTimeout(() => {
       cars
         .quote({ vehicle: car.id, start_date: start, end_date: end, package: addon || undefined })
-        .then((r) => setQuote(r.data))
-        .catch((err) => setError(errorMessage(err)));
+        .then((r) => setAnswer({ key, quote: r.data }))
+        .catch((err) => setAnswer({ key, error: errorMessage(err) }));
     }, 250);
     return () => clearTimeout(t);
-  }, [car.id, start, end, addon, clash]);
+  }, [car.id, start, end, addon, clash, key]);
 
-  async function book(): Promise<void> {
-    if (!user) {
-      // Come back to this car with the chosen dates (and the link back to the results).
-      const sp = new URLSearchParams(window.location.search);
-      sp.set("start_date", start);
-      sp.set("end_date", end);
-      router.push(
-        `${ROUTES.LOGIN}?next=${encodeURIComponent(`/vehicles/${car.id}?${sp.toString()}`)}`,
-      );
-      return;
-    }
-    setBusyState(true);
-    setError(null);
-    try {
-      const res = await bookings.create({
-        vehicle: car.id,
-        start_date: start,
-        end_date: end,
-        package: addon ? Number(addon) : undefined,
-        message,
-      });
-      // Next scrolls the new segment to the top edge, which hides the header; open the trip at the top instead.
-      window.scrollTo({ top: 0, behavior: "instant" });
-      router.push(
-        res.data.status === "awaiting_payment"
-          ? `${ROUTES.BOOKING_PAYMENT}?bookingId=${res.data.id}`
-          : bookingHref(res.data.id),
-        { scroll: false },
-      );
-    } catch (err) {
-      setError(errorMessage(err, "Could not book these dates."));
-    } finally {
-      setBusyState(false);
-    }
+  /** No account needed to get here: the checkout step asks how to continue (guest, log in or sign up). */
+  function book(): void {
+    const sp = new URLSearchParams({ vehicle: String(car.id), start_date: start, end_date: end });
+    if (addon) sp.set("package", addon);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    router.push(`/checkout?${sp.toString()}`, { scroll: false });
   }
 
   const deposit = Number(car.security_deposit)
@@ -128,7 +97,7 @@ export function BookingWidget({
           booked={(iso) => busy.some((b) => iso >= b.start_date && iso <= b.end_date)}
         />
         <p className="text-textMuted mt-1 text-sm">
-          At 10:00 local time ({car.timezone.replace("_", " ")}). Minimum {car.min_days} day
+          At 10:00 AM, {zoneName(car.timezone)}. Minimum {car.min_days} day
           {car.min_days === 1 ? "" : "s"}.
         </p>
       </div>
@@ -195,29 +164,13 @@ export function BookingWidget({
       ) : (
         <div className="py-2" />
       )}
-      {!car.instant_book && quote ? (
-        <div className="mb-4">
-          <TextArea
-            label="Message to the owner (optional)"
-            value={message}
-            maxLength={1000}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-        </div>
-      ) : null}
       {error ? (
         <p role="alert" className="text-danger mb-3">
           {error}
         </p>
       ) : null}
       {start && end ? (
-        <Button
-          className="w-full"
-          size="lg"
-          disabled={!quote || clash}
-          loading={busyState}
-          onClick={book}
-        >
+        <Button className="w-full" size="lg" disabled={!quote || clash} onClick={book}>
           {car.instant_book ? "Book this car" : "Request to book"}
         </Button>
       ) : (
@@ -233,9 +186,8 @@ export function BookingWidget({
         {POLICY_REFUND[car.cancellation_policy] ?? POLICY_TEXT[car.cancellation_policy]}
       </p>
       <p className="text-textMuted mt-[0.6em]">
-        {car.instant_book
-          ? "You pay when you book."
-          : "The owner has 24 hours to accept. You pay only after they accept."}
+        We hold the total on your card when you book. You are charged only when your booking is
+        approved.{car.instant_book ? "" : " The owner has 24 hours to answer."}
       </p>
       {car.for_sale_listing_id ? (
         <Link href={`/buy/${car.for_sale_listing_id}`} className="link mt-[0.9em] inline-block">

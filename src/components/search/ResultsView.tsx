@@ -132,11 +132,12 @@ export async function ResultsView({
         </div>
         <div className="mt-[0.8em] mb-[max(0.8rem,1vw)] flex flex-wrap items-baseline justify-between gap-x-4">
           <h1 className="t-h2">{heading}</h1>
-          <p className="text-textMuted">{sub}</p>
+          {place?.ambiguous && place.choices?.length ? (
+            <DidYouMean choices={place.choices} base={base} params={params} />
+          ) : (
+            <p className="text-textMuted">{sub}</p>
+          )}
         </div>
-        {place?.ambiguous && place.choices?.length ? (
-          <DidYouMean choices={place.choices} base={base} params={params} />
-        ) : null}
       </div>
 
       <div className="px-gutter pb-[max(2.5rem,3.6vw)]">
@@ -189,7 +190,7 @@ export async function ResultsView({
   );
 }
 
-/** Several towns share the typed name: short buttons that switch the search to the one meant. */
+/** Several towns share the typed name: one short line with a link to each. */
 function DidYouMean({
   choices,
   base,
@@ -200,20 +201,17 @@ function DidYouMean({
   params: Params;
 }): JSX.Element {
   return (
-    <div className="mb-[max(0.8rem,1vw)] flex flex-wrap items-center gap-[0.5em]">
-      <p className="text-textMuted">Did you mean</p>
+    <p className="text-textMuted" data-testid="did-you-mean">
+      Did you mean{" "}
       {(choices ?? []).map((c, i, all) => (
-        <span key={c.near} className="inline-flex items-center gap-[0.5em]">
-          <Link
-            href={hrefWith(base, params, { where: c.near })}
-            className={buttonClass("secondary", "md")}
-          >
+        <span key={c.near}>
+          <Link href={hrefWith(base, params, { where: c.near })} className="link">
             {c.label}
           </Link>
-          {i < all.length - 1 ? <span className="text-textMuted">or</span> : <span>?</span>}
+          {i < all.length - 1 ? " or " : "?"}
         </span>
       ))}
-    </div>
+    </p>
   );
 }
 
@@ -249,14 +247,16 @@ function NoMatch({
       </p>,
     );
   } else if (help?.nearest.length && place) {
-    lines.push(
-      <p key="near" className="t-card">
-        {place.kind === "state"
-          ? `No cars ${what} in ${placeTitle(place)}.`
-          : `No cars ${what} within ${radius} ${unitWord(unit, radius)} of ${placeTitle(place)}.`}{" "}
-        The nearest are below.
-      </p>,
-    );
+    // With a "Did you mean" line above, the heading already says it: just show the nearest cars.
+    if (!place.ambiguous)
+      lines.push(
+        <p key="near" className="t-card">
+          {place.kind === "state"
+            ? `No cars ${what} in ${placeTitle(place)}.`
+            : `No cars ${what} within ${radius} ${unitWord(unit, radius)} of ${placeTitle(place)}.`}{" "}
+          The nearest are below.
+        </p>,
+      );
   } else if (!help?.other_mode) {
     lines.push(
       <p key="none" className="t-card">
@@ -276,8 +276,14 @@ function NoMatch({
     .slice(0, 2);
 
   return (
-    <div className="space-y-fl-l">
-      <div className="bg-muted px-fl-m py-fl-m space-y-[0.7em]">
+    <div className="space-y-fl-s">
+      <div
+        className={
+          help?.nearest.length && place && !place.unknown
+            ? "space-y-[0.7em]" // the nearest cars are right below: one plain line, no box
+            : "bg-muted px-fl-s space-y-[0.7em] py-[0.6em]"
+        }
+      >
         {lines}
         {otherMode ? (
           <p className="t-card">

@@ -117,17 +117,20 @@ export function StatusBadge({
   status,
   className,
   asOwner = false,
+  needsAnswer = false,
 }: {
   status: string;
   className?: string;
   /** The car's owner is reading: a new request is theirs to answer. */
   asOwner?: boolean;
+  /** A held booking that waits for this owner's answer. */
+  needsAnswer?: boolean;
 }): JSX.Element {
   const s = BOOKING_STATUS[status] ?? {
     label: status.replaceAll("_", " "),
     tone: "default" as const,
   };
-  const label = asOwner && status === "requested" ? "Needs your answer" : s.label;
+  const label = asOwner && (status === "requested" || needsAnswer) ? "Needs your answer" : s.label;
   return (
     <Badge variant={s.tone} className={className}>
       {label}

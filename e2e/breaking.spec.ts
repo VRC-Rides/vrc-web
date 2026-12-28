@@ -3,8 +3,9 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 import {
   apiAs,
   bookFromCarPage,
+  continueToCard,
+  holdWithTestCard,
   bookingIdFrom,
-  emailCount,
   emailFor,
   freshDates,
   isoDay,
@@ -50,7 +51,7 @@ async function myBookings(page: import("@playwright/test").Page, car: number): P
   return all.filter((b) => b.vehicle === car);
 }
 
-test("double clicks on Book, Continue to payment and Pay now make one booking and one payment", async ({
+test("double clicks on Book, Continue to card and Pay now make one booking and one payment", async ({
   page,
   request,
 }) => {
@@ -64,12 +65,16 @@ test("double clicks on Book, Continue to payment and Pay now make one booking an
     await expect(page.locator("#book").getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 30_000 });
   await page.locator("#book").getByRole("button", { name: "Book this car" }).dblclick();
-  // Creating the booking and opening the payment page took over 5 s once under the full suite's load.
+  await expect(page).toHaveURL(/\/checkout\?/);
+  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
+  const phone = page.getByLabel("Mobile phone");
+  if (await phone.count()) await phone.fill("2085550123");
+  await page.getByRole("button", { name: "Continue to card" }).dblclick();
+  // Creating the booking and opening the card step took over 5 s once under the full suite's load.
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/, { timeout: 30_000 });
   const id = bookingIdFrom(page.url());
   expect(await myBookings(page, car.id)).toHaveLength(1);
 
-  await page.getByRole("button", { name: "Continue to payment" }).dblclick();
   await expect(page.getByTestId("fake-card")).toBeVisible();
   await page.getByRole("button", { name: "Pay now" }).dblclick();
   await expect(page.getByText("Confirmed").first()).toBeVisible({ timeout: 30_000 });
@@ -89,31 +94,30 @@ test("double click on Accept accepts once and sends one email", async ({
   request,
 }) => {
   const car = await makeCar(request, { instant: false });
+  await mockStripe(page);
   await loginPatient(page, RENTER);
   await bookFromCarPage(page, car.id, freshDates(page), "Request to book");
-  await expect(page).toHaveURL(/\/dashboard\/bookings\/\d+/);
   const id = bookingIdFrom(page.url());
-  const before = await emailCount(request, RENTER);
+  await holdWithTestCard(page);
   const owner = await personPage(browser, page, OWNER);
   await open(owner, `/dashboard/bookings/${id}`);
   await owner.getByRole("button", { name: "Accept" }).dblclick();
-  await expect(owner.getByTestId("next-step")).toContainText("Waiting for Riley to pay");
+  await expect(owner.getByTestId("next-step")).toContainText("picks up on");
   await expect(owner.getByText(/Only pending requests|cannot be accepted/)).toHaveCount(0);
   await owner.context().close();
-  await emailFor(request, RENTER, "Request accepted", { has: `bookingId=${id}` });
+  await emailFor(request, RENTER, "is confirmed", { has: `/dashboard/bookings/${id}` });
   const sent = await request.get(
     `${process.env.E2E_API_URL ?? "http://localhost:8000"}/__e2e__/outbox/`,
     {
       params: { to: RENTER },
     },
   );
-  const accepted = (
+  const confirmed = (
     (await sent.json()) as { messages: { subject: string; body: string }[] }
   ).messages.filter(
-    (m) => m.subject.includes("Request accepted") && m.body.includes(`bookingId=${id}`),
+    (m) => m.subject.includes("is confirmed") && m.body.includes(`/dashboard/bookings/${id}`),
   );
-  expect(accepted).toHaveLength(1);
-  expect(await emailCount(request, RENTER)).toBeGreaterThan(before);
+  expect(confirmed).toHaveLength(1);
 });
 
 test("double click on Send offer makes one offer", async ({ page, request }) => {
@@ -146,12 +150,10 @@ test("back button and refresh around paying never charge twice or show a pay but
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
   const id = bookingIdFrom(page.url());
 
-  // Refresh with the card form open: the page starts again from its button.
-  await page.getByRole("button", { name: "Continue to payment" }).click();
+  // Refresh with the card form open: the card step starts again, with the same payment.
   await expect(page.getByTestId("fake-card")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Continue to payment" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByTestId("fake-card")).toBeVisible();
   await page.getByRole("button", { name: "Pay now" }).click();
   await expect(page.getByText("Confirmed").first()).toBeVisible({ timeout: 30_000 });
 
@@ -160,7 +162,6 @@ test("back button and refresh around paying never charge twice or show a pay but
   await expect(page.getByText("Confirmed").first()).toBeVisible();
   await page.goBack();
   await expect(page.getByText("Confirmed").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Continue to payment" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Pay now" })).toHaveCount(0);
   const payments = await apiAs<{ results?: unknown[] } | unknown[]>(
     page,
@@ -181,22 +182,15 @@ test("a login that ends mid-journey: the person signs in again and carries on to
   await bookFromCarPage(page, car.id, freshDates(page), "Book this car");
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
   const checkout = new URL(page.url()).pathname + new URL(page.url()).search;
+  await expect(page.getByTestId("fake-card")).toBeVisible();
   await page.context().clearCookies(); // the session is gone, as after a long wait
-  // Some browsers notice the lost session and go to log in before the click lands.
-  await Promise.race([
-    page.waitForURL(/\/login\?.*reason=expired/),
-    page
-      .getByRole("button", { name: "Continue to payment" })
-      .click()
-      .catch(() => undefined),
-  ]);
-  await expect(page).toHaveURL(/\/login\?.*reason=expired/);
-  await expect(page.getByTestId("session-ended")).toBeVisible();
+  await page.reload(); // the signed-in page needs a login again
+  await expect(page).toHaveURL(/\/login\?/);
   await page.getByLabel("Email").fill(RENTER);
   await page.getByLabel("Password").fill("Demo@1977");
   await page.locator("form").getByRole("button", { name: "Log in" }).click();
-  await expect(page).toHaveURL(new RegExp(checkout.replace(/[?]/g, "\\?")));
-  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page).toHaveURL(new RegExp(checkout.split("?")[0]));
+  await expect(page.getByTestId("fake-card")).toBeVisible();
   await page.getByRole("button", { name: "Pay now" }).click();
   await expect(page.getByText("Confirmed").first()).toBeVisible({ timeout: 30_000 });
 });
@@ -208,12 +202,19 @@ test("only the short login token ending is renewed quietly, with no sign-in", as
   const car = await makeCar(request, { instant: true });
   await mockStripe(page);
   await loginPatient(page, RENTER);
-  await bookFromCarPage(page, car.id, freshDates(page), "Book this car");
-  await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
+  const dates = freshDates(page);
+  await open(page, `/vehicles/${car.id}`);
+  await expect(async () => {
+    await pickDates(page, /Pickup date/, dates.start, dates.end);
+    await expect(page.locator("#book").getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
+  }).toPass({ timeout: 30_000 });
+  await page.locator("#book").getByRole("button", { name: "Book this car" }).click();
+  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
+  // The short token ends while the form is open (the long one stays): no sign-in page.
   const cookies = await page.context().cookies();
   await page.context().clearCookies();
   await page.context().addCookies(cookies.filter((c) => c.name !== "access"));
-  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await continueToCard(page);
   await expect(page.getByTestId("fake-card")).toBeVisible();
   await expect(page).toHaveURL(/\/booking\/payment/);
 });
@@ -230,14 +231,19 @@ test("losing the connection while booking shows a plain message, and trying agai
     await pickDates(page, /Pickup date/, dates.start, dates.end);
     await expect(page.locator("#book").getByText(/Total/).first()).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 30_000 });
-  await page.context().setOffline(true);
   await page.locator("#book").getByRole("button", { name: "Book this car" }).click();
+  await expect(page).toHaveURL(/\/checkout\?/);
+  await expect(page.getByRole("button", { name: "Continue to card" })).toBeVisible();
+  const phone = page.getByLabel("Mobile phone");
+  if (await phone.count()) await phone.fill("2085550123");
+  await page.context().setOffline(true);
+  await page.getByRole("button", { name: "Continue to card" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "No connection. Check your internet" }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/vehicles\//);
+  await expect(page).toHaveURL(/\/checkout\?/);
   await page.context().setOffline(false);
-  await page.locator("#book").getByRole("button", { name: "Book this car" }).click();
+  await page.getByRole("button", { name: "Continue to card" }).click();
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
   expect(await myBookings(page, car.id)).toHaveLength(1);
 });
@@ -320,22 +326,22 @@ test("a Canadian car across the March clock change: CA$ on the car page, checkou
   await bookFromCarPage(page, car.id, { start, end }, "Book this car");
   await expect(page).toHaveURL(/\/booking\/payment\?bookingId=\d+/);
   const id = bookingIdFrom(page.url());
-  await expect(page.getByRole("button", { name: "Continue to payment" })).toBeVisible();
+  await expect(page.getByTestId("fake-card")).toBeVisible();
   const checkout = await page.locator("main").innerText();
   expect(checkout).toContain("CA$");
   expect(checkout).not.toMatch(/(^|[^A])\$\d/);
-  const total = checkout.match(/Total charged now\s*(CA\$[\d,.]+)/)?.[1];
+  const total = checkout.match(/Total\s*(CA\$[\d,.]+)/)?.[1];
   expect(total).toBeTruthy();
   expect(checkout).toMatch(/2 days/);
-  await page.getByRole("button", { name: "Continue to payment" }).click();
   await page.getByRole("button", { name: "Pay now" }).click();
   await expect(page.getByText("Confirmed").first()).toBeVisible({ timeout: 30_000 });
   await open(page, `/dashboard/bookings/${id}`);
   const trip = await page.locator("main").innerText();
   expect(trip).toContain(String(total));
-  expect(trip).toContain("America/Toronto");
+  expect(trip).toContain("Eastern time");
+  expect(trip).not.toContain("America/");
   expect(trip).toMatch(/2 days/);
-  const paid = await emailFor(request, RENTER, "Payment received", {
+  const paid = await emailFor(request, RENTER, "is confirmed", {
     has: `/dashboard/bookings/${id}`,
   });
   expect(paid.body).toContain(String(total));
@@ -379,9 +385,10 @@ test("a 60-character name and a very long car name do not break the pages", asyn
   await open(page, "/vehicles?q=Silver+Shadow");
   await expect(page.getByRole("link", { name: /Silver Shadow II/ }).first()).toBeVisible();
   expect(await noSideScroll(page)).toBe(true);
+  await mockStripe(page);
   await bookFromCarPage(page, car.id, freshDates(page), "Request to book");
-  await expect(page).toHaveURL(/\/dashboard\/bookings\/\d+/);
   const id = bookingIdFrom(page.url());
+  await holdWithTestCard(page);
   expect(await noSideScroll(page)).toBe(true);
 
   const owner = await personPage(browser, page, OWNER);
