@@ -74,13 +74,32 @@ export function setTripToken(token: string | null): void {
   tripToken = token;
 }
 
+export function currentTripToken(): string | null {
+  return tripToken;
+}
+
 export function hasTripToken(): boolean {
   return tripToken !== null;
 }
 
-/** Sign-in calls never carry the trip link: the person may be signing in to keep the trip. */
+/** The only API paths a guest trip link is for. Everything else (sign-in, account, selling) never gets it. */
+const TRIP_PATHS = [
+  "/api/guest/",
+  "/api/bookings/",
+  "/api/payments/",
+  "/api/conversations/",
+  "/api/licenses/",
+  "/api/booking-insurance/",
+];
+
+/** "Authorization: Trip <token>" for a guest path while a guest page has set a token; else nothing. */
+export function tripHeaderFor(path: string, token: string | null): Record<string, string> {
+  if (!token || !TRIP_PATHS.some((p) => path.startsWith(p))) return {};
+  return { Authorization: `Trip ${token}` };
+}
+
 function tripHeaders(path = ""): Record<string, string> {
-  return tripToken && !path.startsWith("/api/auth/") ? { Authorization: `Trip ${tripToken}` } : {};
+  return tripHeaderFor(path, tripToken);
 }
 
 /** What people read when the browser could not reach the service at all. */

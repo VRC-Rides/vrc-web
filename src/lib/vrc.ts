@@ -9,6 +9,7 @@ import {
   apiPatch,
   apiPost,
   apiPostFormData,
+  currentTripToken,
   setTripToken,
 } from "@/lib/api";
 
@@ -929,8 +930,9 @@ export const guest = {
     apiPost<{ trip_token: string; trip_link?: string }>("/api/guest/trip/replace/", {}),
   lost: (email: string) => apiPost<{ detail?: string }>("/api/guest/trip/lost/", { email }),
   keep: (password: string) => apiPost<KeepAnswer>("/api/guest/trip/keep/", { password }),
-  /** Logged in, from an emailed link: moves the trip into the account. Sent without the trip header. */
+  /** Logged in, from an emailed link: moves the trip into the account. The link goes in X-Trip-Token and the normal login is used (no Trip header). */
   claim: async (token: string) => {
+    const before = currentTripToken();
     setTripToken(null);
     try {
       return await apiPost<{ status: string; booking_id?: number }>(
@@ -939,7 +941,7 @@ export const guest = {
         { headers: { "X-Trip-Token": token } },
       );
     } finally {
-      setTripToken(token);
+      setTripToken(before);
     }
   },
 };

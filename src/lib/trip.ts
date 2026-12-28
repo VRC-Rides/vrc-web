@@ -15,13 +15,15 @@ function store(): Storage | null {
   }
 }
 
-/** Remember the token (and, on QA, the on-screen link) and use it for every call from now on. */
+/**
+ * Remember the token (and, on QA, the on-screen link) for the trip page. Calls only carry it while the
+ * trip page is open (adoptTrip); it is cleared when that page goes away.
+ */
 export function rememberTrip(token: string, link?: string | null): void {
   const s = store();
   s?.setItem(TOKEN_KEY, token);
   if (link) s?.setItem(LINK_KEY, link);
   else s?.removeItem(LINK_KEY);
-  setTripToken(token);
 }
 
 export function savedTripToken(): string | null {
