@@ -119,10 +119,12 @@ export function Unavailable({
 }): JSX.Element {
   const nearest = info.nearest ?? [];
   const others = info.alternatives ?? [];
+  // Older servers do not send "taken": then the only reason shown here was a taken time.
+  const taken = info.taken !== false;
   return (
     <div className="space-y-fl-m max-w-[calc(52*var(--u))]" data-testid="unavailable">
       <div className="space-y-1">
-        <h1 className="t-h2">These dates are taken</h1>
+        <h1 className="t-h2">{taken ? "These dates are taken" : "Choose another time"}</h1>
         <p role="alert" className="text-danger font-medium">
           {message}
         </p>
@@ -134,7 +136,7 @@ export function Unavailable({
       </div>
       <NearestWindows nearest={nearest} pick={pick} />
       <OtherCars others={others} alternativeHref={alternativeHref} />
-      {!nearest.length && !others.length ? (
+      {taken && !nearest.length && !others.length ? (
         <p className="text-textMuted">No other free dates or cars were found for this time.</p>
       ) : null}
     </div>
