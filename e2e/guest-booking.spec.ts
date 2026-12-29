@@ -71,6 +71,10 @@ test("logged out: car, dates and total with three choices, nothing lost on the w
   await expect(page.getByRole("heading", { name: "How do you want to continue?" })).toBeVisible();
   await expect(page.getByText("1965 Ford Mustang")).toBeVisible();
   await expect(page.getByTestId("checkout-when")).toContainText("10:00 AM, Mountain time");
+  // The time zone is said once, at the end.
+  const when = (await page.getByTestId("checkout-when").textContent()) ?? "";
+  expect(when.split("Mountain time").length - 1, `zone said once in "${when}"`).toBe(1);
+  expect(when).toMatch(/^Mar 8, 2026, 10:00 AM to Mar 11, 2026, 10:00 AM, Mountain time$/);
   await expect(page.getByTestId("checkout-total")).toContainText("$690");
   await expect(page.getByRole("button", { name: "Continue as guest" })).toBeVisible();
   const login = await page
