@@ -252,9 +252,9 @@ test("request to book opens the trip at the top, header and TEST bar showing", a
   // owner accepts); then the trip page opens at the top with the header and the TEST bar showing.
   await continueToCard(page);
   await holdWithTestCard(page);
-  await page.getByRole("link", { name: "Go to booking" }).click();
+  // Once the card is accepted the booking page opens by itself (no extra click).
   await expect(page).toHaveURL(/\/dashboard\/bookings\/\d+/);
-  await expect(page.getByText(/Card held, waiting for approval/i).first()).toBeVisible();
+  await expect(page.getByText(/Card held\. Waiting for: owner/i).first()).toBeVisible();
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(page.getByText(/TEST environment/)).toBeVisible();
   await page.waitForLoadState("networkidle");

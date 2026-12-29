@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
 import { CardStep } from "@/components/features/CardStep";
+import { FullPage, PaymentStep } from "@/components/features/PaymentStep";
+import { FitScreen } from "@/components/layout/FitScreen";
 import { HeldNotice } from "@/components/features/HeldNotice";
 import { Async, ErrorBox, Loading, Notice, StatusBadge } from "@/components/common/States";
 import { buttonClass } from "@/components/ui/Button";
@@ -17,6 +19,7 @@ import { bookings, errorMessage, payments, rows, type Booking, type Requirements
 
 export function Checkout(): JSX.Element {
   const params = useSearchParams();
+  const router = useRouter();
   const bookingId = Number(params.get("bookingId"));
   // Back from the bank's 3-D Secure page; a failed check shows the card step again.
   const returned =
@@ -65,106 +68,137 @@ export function Checkout(): JSX.Element {
     return () => clearInterval(t);
   }, [returned, booking, bookingId]);
 
-  if (!bookingId) return <ErrorBox message="No booking selected." />;
-  if (loading && !booking) return <Loading />;
+  if (!bookingId)
+    return (
+      <FullPage>
+        <ErrorBox message="No booking selected." />
+      </FullPage>
+    );
+  if (loading && !booking)
+    return (
+      <FitScreen>
+        <Loading />
+      </FitScreen>
+    );
+
+  // The card step is one short screen; the booking page comes only once the card is accepted.
+  if (
+    booking?.status === "awaiting_payment" &&
+    !returned &&
+    req &&
+    !req.blockers.length &&
+    !inReview
+  )
+    return (
+      <PaymentStep
+        booking={booking}
+        returnUrl={`${window.location.origin}/booking/payment?bookingId=${booking.id}&paid=1`}
+        onHeld={(b) => router.replace(bookingHref(b.id))}
+      />
+    );
 
   return (
-    <Async loading={loading} error={!booking ? error : null} data={booking} onRetry={load}>
-      {(b) => (
-        <div className="gap-fl-l grid lg:grid-cols-[minmax(0,1fr)_minmax(calc(20*var(--u)),calc(26*var(--u)))]">
-          <div className="space-y-fl-s">
-            <div className="flex items-center gap-3">
-              <h1 className="t-h2">{b.status === "confirmed" ? "You're booked" : "Checkout"}</h1>
-              <StatusBadge status={b.status} />
-            </div>
-            <p>
-              {b.vehicle_name}, {pickupText(b)} to {returnText(b)}
-            </p>
-            {b.status === "confirmed" ? (
-              <Notice tone="success">
-                Payment received. The pickup address and owner contact are on your booking page.{" "}
-                <Link className="link" href={bookingHref(b.id)}>
-                  Go to booking
-                </Link>
-              </Notice>
-            ) : b.status === "awaiting_payment" ? (
-              <>
-                {returned ? (
-                  <Notice>Confirming your payment… this page updates automatically.</Notice>
-                ) : inReview ? (
-                  <Notice>
-                    Your insurance proof is waiting for review. Your dates are held until it is
-                    checked; we&apos;ll email you, and then you&apos;ll have time to pay.
-                  </Notice>
-                ) : null}
-                {req && req.blockers.length ? (
-                  <Card className="space-y-fl-s">
-                    <h2 className="t-card">Before you pay</h2>
-                    <ul className="list-disc space-y-1 pl-5">
-                      {req.blockers.map((x) => (
-                        <li key={x}>{x}</li>
-                      ))}
-                    </ul>
-                    {req.licence_required && req.licence_status !== "approved" ? (
-                      <Link
-                        href={`${ROUTES.IDENTITY}?next=${encodeURIComponent(`/booking/payment?bookingId=${b.id}`)}`}
-                        className={buttonClass("secondary", "md")}
-                      >
-                        Add or check my driving license
-                      </Link>
-                    ) : null}
-                    {req.insurance_required && !req.insurance_ok && !inReview ? (
-                      <InsuranceProofForm bookingId={b.id} onDone={load} />
-                    ) : null}
-                  </Card>
-                ) : !returned ? (
-                  <CardStep
-                    booking={b}
-                    returnUrl={`${window.location.origin}/booking/payment?bookingId=${b.id}&paid=1`}
-                    onHeld={setBooking}
-                  />
-                ) : null}
-              </>
-            ) : b.status === "held" ? (
-              <>
-                <HeldNotice booking={b} />
-                <Link className={buttonClass("secondary", "md")} href={bookingHref(b.id)}>
-                  Go to booking
-                </Link>
-              </>
-            ) : b.status === "requested" ? (
-              <Notice>
-                The owner hasn&apos;t accepted yet. You can pay once they do; we&apos;ll email you.
-              </Notice>
-            ) : (
-              <Notice tone="warning">This booking can no longer be paid ({b.status}).</Notice>
-            )}
-            {error && booking ? <ErrorBox message={error} /> : null}
-          </div>
-          <Card className="space-y-fl-s h-fit rounded-md lg:sticky lg:top-[calc(var(--header-h)+calc(1.5*var(--u)))]">
-            <h2 className="t-h3">Price</h2>
-            <PriceLines
-              currency={b.currency}
-              lines={[
-                { label: `Rental, ${b.days} day${b.days === 1 ? "" : "s"}`, amount: b.subtotal },
-                ...(Number(b.addon_amount) ? [{ label: "Add-on", amount: b.addon_amount }] : []),
-                ...(Number(b.service_fee) ? [{ label: "Service fee", amount: b.service_fee }] : []),
-                ...(Number(b.tax_amount)
-                  ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
-                  : []),
-                { label: "Total", amount: b.total_amount, strong: true },
-              ]}
-            />
-            {Number(b.deposit_amount) ? (
-              <p className="text-textMuted">
-                A refundable deposit hold of {money(b.deposit_amount, b.currency)} is placed on your
-                card 24 hours before pickup and released after a clean return.
+    <FullPage>
+      <Async loading={loading} error={!booking ? error : null} data={booking} onRetry={load}>
+        {(b) => (
+          <div className="gap-fl-l grid lg:grid-cols-[minmax(0,1fr)_minmax(calc(20*var(--u)),calc(26*var(--u)))]">
+            <div className="space-y-fl-s">
+              <div className="flex items-center gap-3">
+                <h1 className="t-h2">{b.status === "confirmed" ? "You're booked" : "Checkout"}</h1>
+                <StatusBadge status={b.status} />
+              </div>
+              <p>
+                {b.vehicle_name}, {pickupText(b)} to {returnText(b)}
               </p>
-            ) : null}
-            <p className="text-textMuted">{POLICY_TEXT[b.cancellation_policy]}</p>
-          </Card>
-        </div>
-      )}
-    </Async>
+              {b.status === "confirmed" ? (
+                <Notice tone="success">
+                  Payment received. The pickup address and owner contact are on your booking page.{" "}
+                  <Link className="link" href={bookingHref(b.id)}>
+                    Go to booking
+                  </Link>
+                </Notice>
+              ) : b.status === "awaiting_payment" ? (
+                <>
+                  {returned ? (
+                    <Notice>Confirming your payment… this page updates automatically.</Notice>
+                  ) : inReview ? (
+                    <Notice>
+                      Your insurance proof is waiting for review. Your dates are held until it is
+                      checked; we&apos;ll email you, and then you&apos;ll have time to pay.
+                    </Notice>
+                  ) : null}
+                  {req && req.blockers.length ? (
+                    <Card className="space-y-fl-s">
+                      <h2 className="t-card">Before you pay</h2>
+                      <ul className="list-disc space-y-1 pl-5">
+                        {req.blockers.map((x) => (
+                          <li key={x}>{x}</li>
+                        ))}
+                      </ul>
+                      {req.licence_required && req.licence_status !== "approved" ? (
+                        <Link
+                          href={`${ROUTES.IDENTITY}?next=${encodeURIComponent(`/booking/payment?bookingId=${b.id}`)}`}
+                          className={buttonClass("secondary", "md")}
+                        >
+                          Add or check my driving license
+                        </Link>
+                      ) : null}
+                      {req.insurance_required && !req.insurance_ok && !inReview ? (
+                        <InsuranceProofForm bookingId={b.id} onDone={load} />
+                      ) : null}
+                    </Card>
+                  ) : !returned ? (
+                    <CardStep
+                      booking={b}
+                      returnUrl={`${window.location.origin}/booking/payment?bookingId=${b.id}&paid=1`}
+                      onHeld={setBooking}
+                    />
+                  ) : null}
+                </>
+              ) : b.status === "held" ? (
+                <>
+                  <HeldNotice booking={b} />
+                  <Link className={buttonClass("secondary", "md")} href={bookingHref(b.id)}>
+                    Go to booking
+                  </Link>
+                </>
+              ) : b.status === "requested" ? (
+                <Notice>
+                  The owner hasn&apos;t accepted yet. You can pay once they do; we&apos;ll email
+                  you.
+                </Notice>
+              ) : (
+                <Notice tone="warning">This booking can no longer be paid ({b.status}).</Notice>
+              )}
+              {error && booking ? <ErrorBox message={error} /> : null}
+            </div>
+            <Card className="space-y-fl-s h-fit rounded-md lg:sticky lg:top-[calc(var(--header-h)+calc(1.5*var(--u)))]">
+              <h2 className="t-h3">Price</h2>
+              <PriceLines
+                currency={b.currency}
+                lines={[
+                  { label: `Rental, ${b.days} day${b.days === 1 ? "" : "s"}`, amount: b.subtotal },
+                  ...(Number(b.addon_amount) ? [{ label: "Add-on", amount: b.addon_amount }] : []),
+                  ...(Number(b.service_fee)
+                    ? [{ label: "Service fee", amount: b.service_fee }]
+                    : []),
+                  ...(Number(b.tax_amount)
+                    ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
+                    : []),
+                  { label: "Total", amount: b.total_amount, strong: true },
+                ]}
+              />
+              {Number(b.deposit_amount) ? (
+                <p className="text-textMuted">
+                  A refundable deposit hold of {money(b.deposit_amount, b.currency)} is placed on
+                  your card 24 hours before pickup and released after a clean return.
+                </p>
+              ) : null}
+              <p className="text-textMuted">{POLICY_TEXT[b.cancellation_policy]}</p>
+            </Card>
+          </div>
+        )}
+      </Async>
+    </FullPage>
   );
 }

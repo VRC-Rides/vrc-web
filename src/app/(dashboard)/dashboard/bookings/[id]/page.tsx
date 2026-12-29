@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { DepositNote, noDepositHeld, PickupDetails } from "@/components/features/TripFacts";
-import { HeldNotice } from "@/components/features/HeldNotice";
+import { chargeWhen, HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
 import {
@@ -113,12 +113,12 @@ function nextStep(
         };
       case "held":
         return {
-          text: `Card held, waiting for approval${b.awaiting?.length ? `: ${awaitingList(b.awaiting)}` : ""}. We hear back by ${when(b.expires_at)}. You are charged only when it is approved.`,
+          text: `Card held. Waiting for: ${b.awaiting?.length ? awaitingList(b.awaiting) : "the last checks"}. We hear back by ${when(b.expires_at)}. ${chargeWhen(b)}`,
         };
       case "awaiting_payment":
       case "created":
         return {
-          text: `Give your card by ${when(b.expires_at)} to keep your dates. You are charged only when your booking is approved.`,
+          text: `Give your card by ${when(b.expires_at)} to keep your dates. ${b.hold_text ?? ""}`.trim(),
           button: b.can_pay
             ? { label: "Go to checkout", href: `${ROUTES.BOOKING_PAYMENT}?bookingId=${b.id}` }
             : undefined,

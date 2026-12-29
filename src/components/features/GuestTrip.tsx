@@ -6,7 +6,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { FormError } from "@/components/common/Fields";
 import { Async, ErrorBox, Loading, Notice, StatusBadge } from "@/components/common/States";
-import { CardStep } from "@/components/features/CardStep";
+import { FitScreen } from "@/components/layout/FitScreen";
+import { FullPage, PaymentStep } from "@/components/features/PaymentStep";
 import { LicenseFields } from "@/components/features/DocumentFields";
 import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
@@ -319,136 +320,146 @@ export function GuestTripView(): JSX.Element {
       .catch((err) => setError(errorMessage(err)));
   }, [ready, claim, authLoading, user, token]);
 
-  if (!ready) return <Loading />;
+  if (!ready || (loading && !trip))
+    return (
+      <FitScreen>
+        <Loading />
+      </FitScreen>
+    );
+  // Before the card is accepted the trip is one short payment screen; the full trip page comes after.
+  if (trip?.booking.status === "awaiting_payment" && req && !req.blockers.length)
+    return (
+      <PaymentStep
+        booking={trip.booking}
+        returnUrl={`${window.location.origin}/trip/${token}?paid=1`}
+        onHeld={() => void load()}
+      />
+    );
   if (error && !trip)
     return (
-      <div className="space-y-fl-s">
-        <ErrorBox message={error} onRetry={() => void load()} />
-        <p>
-          <Link className="link" href="/trip">
-            Lost your trip link?
-          </Link>
-        </p>
-      </div>
+      <FullPage>
+        <div className="space-y-fl-s">
+          <ErrorBox message={error} onRetry={() => void load()} />
+          <p>
+            <Link className="link" href="/trip">
+              Lost your trip link?
+            </Link>
+          </p>
+        </div>
+      </FullPage>
     );
 
   return (
-    <Async loading={loading} error={error} data={trip} onRetry={() => void load()}>
-      {(t) => {
-        const b = t.booking;
-        const days = `${b.days} day${b.days === 1 ? "" : "s"}`;
-        const blocked = !!req && req.blockers.length > 0;
-        const tripStarted = ["confirmed", "in_progress", "completed"].includes(b.status);
-        return (
-          <div className="space-y-fl-m" data-testid="guest-trip">
-            <div>
-              <p className="text-textMuted">Your trip</p>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="t-h2">{b.vehicle_name}</h1>
-                <StatusBadge status={b.status} />
+    <FullPage>
+      <Async loading={loading} error={error} data={trip} onRetry={() => void load()}>
+        {(t) => {
+          const b = t.booking;
+          const days = `${b.days} day${b.days === 1 ? "" : "s"}`;
+          const blocked = !!req && req.blockers.length > 0;
+          const tripStarted = ["confirmed", "in_progress", "completed"].includes(b.status);
+          return (
+            <div className="space-y-fl-m" data-testid="guest-trip">
+              <div>
+                <p className="text-textMuted">Your trip</p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h1 className="t-h2">{b.vehicle_name}</h1>
+                  <StatusBadge status={b.status} />
+                </div>
+                <p className="text-textMuted" data-testid="trip-when">
+                  {pickupText(b)} to {returnText(b)}, {days}
+                </p>
               </div>
-              <p className="text-textMuted" data-testid="trip-when">
-                {pickupText(b)} to {returnText(b)}, {days}
-              </p>
-            </div>
-            <PrivateLink token={token} />
-            <TripStages booking={b} />
+              <PrivateLink token={token} />
+              <TripStages booking={b} />
 
-            {b.status === "awaiting_payment" ? (
-              blocked ? (
+              {b.status === "awaiting_payment" && blocked ? (
                 <Notice tone="warning">
                   <p>Before your card: {req?.blockers.join(" ")}</p>
                 </Notice>
-              ) : (
-                <CardStep
-                  booking={b}
-                  returnUrl={`${window.location.origin}/trip/${token}?paid=1`}
-                  onHeld={() => void load()}
-                />
-              )
-            ) : null}
-            {b.status === "held" ? <HeldNotice booking={b} /> : null}
-            {b.status === "confirmed" ? (
-              <Notice tone="success">{confirmedText(b, pickupText(b))}</Notice>
-            ) : null}
-            {b.status === "declined" ? (
-              <Notice>
-                This booking was refused. The hold on your card is released and you were not
-                charged. Pick other dates or another car.
-              </Notice>
-            ) : null}
-            {b.status === "expired" ? (
-              <Notice>
-                This booking ran out of time before it was approved. The hold on your card is
-                released and you were not charged.
-              </Notice>
-            ) : null}
-            {b.status === "cancelled" ? (
-              <Notice tone="warning">
-                Canceled by {b.cancelled_by || "unknown"}.{" "}
-                {Number(b.refund_amount) ? `Refund: ${money(b.refund_amount, b.currency)}.` : ""}{" "}
-                {b.cancellation_reason}
-              </Notice>
-            ) : null}
-
-            <div className="gap-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(22*var(--u))),1fr))]">
-              <Card className="space-y-fl-s">
-                <h2 className="t-card">Price</h2>
-                <PriceLines
-                  currency={b.currency}
-                  lines={[
-                    { label: `Rental, ${days}`, amount: b.subtotal },
-                    ...(Number(b.addon_amount)
-                      ? [{ label: "Add-on", amount: b.addon_amount }]
-                      : []),
-                    ...(Number(b.service_fee)
-                      ? [{ label: "Service fee", amount: b.service_fee }]
-                      : []),
-                    ...(Number(b.tax_amount)
-                      ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
-                      : []),
-                    { label: "Total", amount: b.total_amount, strong: true },
-                    ...(Number(b.deposit_amount) && !noDepositHeld(b)
-                      ? [
-                          {
-                            label: "Deposit, held not charged",
-                            amount: b.deposit_amount,
-                            muted: true,
-                          },
-                        ]
-                      : []),
-                  ]}
-                />
-                <DepositNote booking={b} />
-                <p className="text-textMuted">{POLICY_TEXT[b.cancellation_policy]}</p>
-                <p className="text-textMuted">Times are in {bookingZoneLabel(b)}.</p>
-              </Card>
-              {b.pickup ? (
-                <Card className="space-y-fl-s" data-testid="trip-pickup">
-                  <h2 className="t-card">Pickup</h2>
-                  <PickupDetails pickup={b.pickup} />
-                </Card>
               ) : null}
-              {req ? <Documents trip={t} req={req} onDone={() => void load()} /> : null}
-            </div>
+              {b.status === "held" ? <HeldNotice booking={b} /> : null}
+              {b.status === "confirmed" ? (
+                <Notice tone="success">{confirmedText(b, pickupText(b))}</Notice>
+              ) : null}
+              {b.status === "declined" ? (
+                <Notice>
+                  This booking was refused. The hold on your card is released and you were not
+                  charged. Pick other dates or another car.
+                </Notice>
+              ) : null}
+              {b.status === "expired" ? (
+                <Notice>
+                  This booking ran out of time before it was approved. The hold on your card is
+                  released and you were not charged.
+                </Notice>
+              ) : null}
+              {b.status === "cancelled" ? (
+                <Notice tone="warning">
+                  Canceled by {b.cancelled_by || "unknown"}.{" "}
+                  {Number(b.refund_amount) ? `Refund: ${money(b.refund_amount, b.currency)}.` : ""}{" "}
+                  {b.cancellation_reason}
+                </Notice>
+              ) : null}
 
-            <TripMessages
-              booking={b}
-              conversationId={t.conversation_id}
-              onStarted={() => void load()}
-            />
-            {tripStarted ? <ChecksPanel booking={b} onDone={() => void load()} /> : null}
-            {t.can_cancel ? <CancelPanel booking={b} onDone={() => void load()} /> : null}
-            {t.can_add_password ? <KeepTrips proven={!!t.link_proven} booking={b} /> : null}
-            <ReplaceLink
-              onNew={(nt, link) => {
-                rememberTrip(nt, link);
-                router.replace(`/trip/${nt}`);
-              }}
-            />
-          </div>
-        );
-      }}
-    </Async>
+              <div className="gap-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(22*var(--u))),1fr))]">
+                <Card className="space-y-fl-s">
+                  <h2 className="t-card">Price</h2>
+                  <PriceLines
+                    currency={b.currency}
+                    lines={[
+                      { label: `Rental, ${days}`, amount: b.subtotal },
+                      ...(Number(b.addon_amount)
+                        ? [{ label: "Add-on", amount: b.addon_amount }]
+                        : []),
+                      ...(Number(b.service_fee)
+                        ? [{ label: "Service fee", amount: b.service_fee }]
+                        : []),
+                      ...(Number(b.tax_amount)
+                        ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
+                        : []),
+                      { label: "Total", amount: b.total_amount, strong: true },
+                      ...(Number(b.deposit_amount) && !noDepositHeld(b)
+                        ? [
+                            {
+                              label: "Deposit, held not charged",
+                              amount: b.deposit_amount,
+                              muted: true,
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
+                  <DepositNote booking={b} />
+                  <p className="text-textMuted">{POLICY_TEXT[b.cancellation_policy]}</p>
+                  <p className="text-textMuted">Times are in {bookingZoneLabel(b)}.</p>
+                </Card>
+                {b.pickup ? (
+                  <Card className="space-y-fl-s" data-testid="trip-pickup">
+                    <h2 className="t-card">Pickup</h2>
+                    <PickupDetails pickup={b.pickup} />
+                  </Card>
+                ) : null}
+                {req ? <Documents trip={t} req={req} onDone={() => void load()} /> : null}
+              </div>
+
+              <TripMessages
+                booking={b}
+                conversationId={t.conversation_id}
+                onStarted={() => void load()}
+              />
+              {tripStarted ? <ChecksPanel booking={b} onDone={() => void load()} /> : null}
+              {t.can_cancel ? <CancelPanel booking={b} onDone={() => void load()} /> : null}
+              {t.can_add_password ? <KeepTrips proven={!!t.link_proven} booking={b} /> : null}
+              <ReplaceLink
+                onNew={(nt, link) => {
+                  rememberTrip(nt, link);
+                  router.replace(`/trip/${nt}`);
+                }}
+              />
+            </div>
+          );
+        }}
+      </Async>
+    </FullPage>
   );
 }

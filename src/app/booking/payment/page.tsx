@@ -3,22 +3,21 @@ import { Suspense } from "react";
 
 import { Checkout } from "@/components/features/Checkout";
 import { Loading } from "@/components/common/States";
-import { PublicLayout } from "@/components/layout/PublicLayout";
-import { Container } from "@/components/ui/Container";
-import { Section } from "@/components/ui/Section";
+import { FitScreen } from "@/components/layout/FitScreen";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
+/** Checkout frames itself: the one-screen card step, or the full page for anything else. */
 export default function PaymentPage(): JSX.Element {
   return (
-    <PublicLayout>
-      <Section>
-        <Container>
-          <Suspense fallback={<Loading />}>
-            <Checkout />
-          </Suspense>
-        </Container>
-      </Section>
-    </PublicLayout>
+    <Suspense
+      fallback={
+        <FitScreen>
+          <Loading />
+        </FitScreen>
+      }
+    >
+      <Checkout />
+    </Suspense>
   );
 }

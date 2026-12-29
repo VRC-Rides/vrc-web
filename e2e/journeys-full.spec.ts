@@ -121,7 +121,7 @@ test("request: the card is held, the owner accepts, the booking is confirmed (si
   const id = bookingIdFrom(page.url());
   await expect(page.getByTestId("hold-text")).toContainText("You are charged only when");
   await holdWithTestCard(page);
-  await expect(page.getByTestId("held-notice")).toContainText("waiting for approval: owner");
+  await expect(page.getByTestId("held-notice")).toContainText("Waiting for: owner");
   const asked = await emailFor(request, OWNER, "New booking request", {
     has: `/dashboard/bookings/${id}`,
   });
