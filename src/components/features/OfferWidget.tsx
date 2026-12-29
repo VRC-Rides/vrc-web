@@ -15,6 +15,8 @@ import { ROUTES } from "@/lib/constants";
 import { money } from "@/lib/format";
 import { useAction } from "@/hooks/useLoad";
 import { errorMessage, inbox, market, type Offer, type SaleListing } from "@/lib/vrc";
+import { TradeBlockNotice } from "@/components/features/TradeBlockNotice";
+import { useTradeBlock } from "@/lib/tradeBlock";
 import { useAuth } from "@/providers/AuthProvider";
 
 /**
@@ -105,6 +107,7 @@ export function ListingJumpBar({
 
 export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element {
   const router = useRouter();
+  const block = useTradeBlock();
   const { user } = useAuth();
   const viewer = useListingViewer(listing);
   const [amount, setAmount] = useState(listing.negotiable ? "" : listing.asking_price);
@@ -249,6 +252,8 @@ export function OfferWidget({ listing }: { listing: SaleListing }): JSX.Element 
             </Button>
           </div>
         </>
+      ) : block ? (
+        <TradeBlockNotice block={block} />
       ) : (
         <div className="grid gap-[0.5em]">
           {listing.status === "active" && viewer.ready ? (

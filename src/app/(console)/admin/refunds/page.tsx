@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { MoneyTabs } from "@/components/admin/MoneyTabs";
 import { FormError } from "@/components/common/Fields";
 import { Async, Empty, Notice, PageTitle } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { bookingHref } from "@/lib/constants";
+import { adminBookingHref } from "@/lib/constants";
 import { localDate, money } from "@/lib/format";
 import { admin, rows, type FailedRefund } from "@/lib/vrc";
 
@@ -114,6 +115,7 @@ export default function RefundsPage(): JSX.Element {
         title="Failed refunds"
         subtitle="Refunds that Stripe did not complete. Retry the refund, or link it to a refund that already exists in Stripe."
       />
+      <MoneyTabs />
       <Notice tone="warning">
         Failed refunds block the owner&apos;s payout for that booking until an admin resolves them.
       </Notice>
@@ -124,7 +126,7 @@ export default function RefundsPage(): JSX.Element {
               {rows(d).map((x) => (
                 <Card key={x.id} className="p-4 text-sm">
                   <p className="font-medium">
-                    <Link className="link" href={bookingHref(x.booking_id)}>
+                    <Link className="link" href={adminBookingHref(x.booking_id)}>
                       Booking #{x.booking_id}
                     </Link>
                     , {money(x.amount, x.currency || "USD")}

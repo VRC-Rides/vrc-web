@@ -97,6 +97,7 @@ function nextStep(
   b: Booking,
   role: Booking["viewer_role"],
   other: string,
+  reviewed = false,
 ): { text: ReactNode; button?: { label: string; href: string } } | null {
   const when = (iso: string | null | undefined): string => localDate(iso, b.timezone, true);
   const pickup = b.trip_steps?.pickup;
@@ -132,6 +133,7 @@ function nextStep(
           button: { label: "Record return check", href: "#checks" },
         };
       case "completed":
+        if (reviewed) return { text: "Trip finished. Thank you for your review." };
         return {
           text: "Trip finished. A short review helps the next renter and the owner.",
           button: { label: "Write a review", href: "#review" },
@@ -165,6 +167,10 @@ function nextStep(
           button: { label: "Record return check", href: "#checks" },
         };
       case "completed":
+        if (reviewed)
+          return {
+            text: "Trip finished. You are paid 24 hours after the return. Report damage within 48 hours.",
+          };
         return {
           text: "Trip finished. You are paid 24 hours after the return. Report damage within 48 hours, and review the renter.",
           button: { label: "Review the renter", href: "#review" },
@@ -271,6 +277,11 @@ function OtherPerson({ booking, other }: { booking: Booking; other: string }): J
 export default function BookingPage(): JSX.Element {
   const { id } = useParams<{ id: string }>();
   const { data: b, loading, error, reload } = useLoad(() => bookings.get(id), [id]);
+  const { data: written } = useLoad(
+    () =>
+      b?.status === "completed" ? bookings.reviews(Number(id)) : Promise.reject(new Error("wait")),
+    [id, b?.status],
+  );
   const { data: req, reload: reloadReq } = useLoad(() => bookings.requirements(id), [id]);
   const { data: car } = useLoad(
     () => (b ? cars.get(b.vehicle) : Promise.reject(new Error("wait"))),
@@ -289,7 +300,13 @@ export default function BookingPage(): JSX.Element {
           ["requested", "awaiting_payment", "held", "confirmed"].includes(b.status) ||
           (role === "admin" && b.status === "in_progress");
         const tripStarted = ["confirmed", "in_progress", "completed"].includes(b.status);
-        const step = nextStep(b, role, other);
+        const mine = role === "owner" ? "owner_to_renter" : "renter_to_owner";
+        const step = nextStep(
+          b,
+          role,
+          other,
+          (written ?? []).some((r) => r.direction === mine),
+        );
         const days = `${b.days} day${b.days === 1 ? "" : "s"}`;
         return (
           <div className="space-y-fl-m">

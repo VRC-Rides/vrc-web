@@ -24,4 +24,8 @@ export interface UserMe {
   email_verified?: boolean;
   /** Set only for accounts that existed before verification; they keep access until then. */
   email_verification_deadline?: string | null;
+  /** Not sent by the API yet; the site also learns it from a refused call (403, "suspended"). */
+  suspended?: boolean;
+  suspended_text?: string;
+  is_super_admin?: boolean;
 }

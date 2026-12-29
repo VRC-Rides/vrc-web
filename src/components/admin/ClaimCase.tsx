@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { bookingHref } from "@/lib/constants";
+import { adminBookingHref } from "@/lib/constants";
 import { localDate, money } from "@/lib/format";
 import {
   admin,
@@ -208,7 +208,7 @@ export function ClaimCase({ id }: { id: number | string }): JSX.Element {
                 <Card className="space-y-fl-s">
                   <h2 className="t-card">Booking</h2>
                   <p>
-                    <Link className="link" href={bookingHref(c.booking.id)}>
+                    <Link className="link" href={adminBookingHref(c.booking.id)}>
                       {c.car.name}
                     </Link>
                   </p>

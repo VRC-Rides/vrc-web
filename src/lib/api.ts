@@ -1,5 +1,6 @@
 import type { ApiError, ApiResponse, HttpMethod } from "@/types/api";
 import { API_BASE_URL, ROUTES, STAGING_HEADERS, isProtectedPath } from "@/lib/constants";
+import { isSuspendedRefusal, setSuspendedText } from "@/lib/suspension";
 
 /** Paths where a 401 must not trigger refresh (avoid loops / wrong semantics). */
 const AUTH_PATHS_NO_REFRESH = new Set([
@@ -14,6 +15,11 @@ export const AUTH_EXPIRED_EVENT = "vrc:auth-expired";
 
 /** Event dispatched when the API says the account must verify its email (403 email_not_verified). */
 export const EMAIL_NOT_VERIFIED_EVENT = "vrc:email-not-verified";
+
+function notifySuspended(status: number, payload: unknown): void {
+  const detail = (payload as { detail?: string } | null)?.detail;
+  if (isSuspendedRefusal(status, detail)) setSuspendedText(detail as string);
+}
 
 function notifyIfEmailNotVerified(status: number, payload: unknown): void {
   const code = (payload as { code?: string } | null)?.code;
@@ -214,6 +220,7 @@ async function request<T>(
 
   if (!response.ok) {
     notifyIfEmailNotVerified(response.status, payload);
+    notifySuspended(response.status, payload);
     const normalizedError: ApiError = {
       message:
         (payload as { detail?: string; message?: string } | null)?.detail ??
@@ -323,6 +330,7 @@ export async function apiPostFormData<T>(
 
   if (!response.ok) {
     notifyIfEmailNotVerified(response.status, payload);
+    notifySuspended(response.status, payload);
     const normalizedError: ApiError = {
       message: (payload as { detail?: string } | null)?.detail ?? "Request failed.",
       status: response.status,

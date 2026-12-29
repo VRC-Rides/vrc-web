@@ -9,6 +9,8 @@ import { NearestWindows, OtherCars } from "@/components/features/CheckoutParts";
 import { PriceLines } from "@/components/features/PriceLines";
 import { TimeSelect } from "@/components/features/TimePick";
 import { Button } from "@/components/ui/Button";
+import { TradeBlockNotice } from "@/components/features/TradeBlockNotice";
+import { useTradeBlock } from "@/lib/tradeBlock";
 import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { addDays, money, POLICY_REFUND, POLICY_TEXT } from "@/lib/format";
 import { zoneName } from "@/lib/zones";
@@ -60,6 +62,7 @@ export function BookingWidget({
   initialEndTime?: string;
 }): JSX.Element {
   const router = useRouter();
+  const block = useTradeBlock();
   const here = useSearchParams();
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -369,38 +372,47 @@ export function BookingWidget({
       ) : null}
       {/* On a computer the total and the button stay in view while the box is on screen,
           except while the dates are taken: then the free-date choices must not be covered. */}
-      <div
-        className={
-          clash
-            ? "pt-3"
-            : "min-[56rem]:border-border bg-white min-[56rem]:sticky min-[56rem]:bottom-0 min-[56rem]:z-10 min-[56rem]:-mx-[max(1.2rem,1.6vw)] min-[56rem]:border-t min-[56rem]:px-[max(1.2rem,1.6vw)] min-[56rem]:pt-3 min-[56rem]:pb-3"
-        }
-        data-testid="book-bar"
-      >
-        <div className="flex items-center gap-[calc(0.9*var(--u))]">
-          {quote ? (
-            <p className="price shrink-0 leading-tight" data-testid="widget-total">
-              <span className="text-textMuted block">Total</span>
-              <span className="text-[length:var(--step-1)] font-bold">
-                {money(quote.total, quote.currency)}
-              </span>
-            </p>
-          ) : null}
-          {start && end ? (
-            <Button className="min-w-0 flex-1" size="lg" disabled={!quote || clash} onClick={book}>
-              {car.instant_book ? "Book this car" : "Request to book"}
-            </Button>
-          ) : (
-            <Button
-              className="min-w-0 flex-1"
-              size="lg"
-              onClick={() => document.getElementById("book-dates")?.click()}
-            >
-              Choose dates
-            </Button>
-          )}
+      {block ? (
+        <TradeBlockNotice block={block} />
+      ) : (
+        <div
+          className={
+            clash
+              ? "pt-3"
+              : "min-[56rem]:border-border bg-white min-[56rem]:sticky min-[56rem]:bottom-0 min-[56rem]:z-10 min-[56rem]:-mx-[max(1.2rem,1.6vw)] min-[56rem]:border-t min-[56rem]:px-[max(1.2rem,1.6vw)] min-[56rem]:pt-3 min-[56rem]:pb-3"
+          }
+          data-testid="book-bar"
+        >
+          <div className="flex items-center gap-[calc(0.9*var(--u))]">
+            {quote ? (
+              <p className="price shrink-0 leading-tight" data-testid="widget-total">
+                <span className="text-textMuted block">Total</span>
+                <span className="text-[length:var(--step-1)] font-bold">
+                  {money(quote.total, quote.currency)}
+                </span>
+              </p>
+            ) : null}
+            {start && end ? (
+              <Button
+                className="min-w-0 flex-1"
+                size="lg"
+                disabled={!quote || clash}
+                onClick={book}
+              >
+                {car.instant_book ? "Book this car" : "Request to book"}
+              </Button>
+            ) : (
+              <Button
+                className="min-w-0 flex-1"
+                size="lg"
+                onClick={() => document.getElementById("book-dates")?.click()}
+              >
+                Choose dates
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       <p className="mt-[0.9em]">
         {POLICY_REFUND[car.cancellation_policy] ?? POLICY_TEXT[car.cancellation_policy]}
       </p>

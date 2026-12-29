@@ -151,7 +151,7 @@ test("admin resolves a failed refund: note required, confirm, link rejects bad i
   await open(page, "/admin/refunds");
   await expect(page.getByText("Failed refunds block the owner")).toBeVisible();
   await expect(page.getByText("card_declined")).toBeVisible();
-  await expect(page.getByTestId("nav-badge")).toHaveText("1");
+  await expect(page.getByTestId("menu-count-money")).toHaveText("1");
 
   // Note is required.
   await page.getByRole("button", { name: "Retry" }).click();

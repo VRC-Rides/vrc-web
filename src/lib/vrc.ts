@@ -509,6 +509,8 @@ export interface InsuranceRecord {
   policy_number: string;
   status: "submitted" | "verified" | "rejected";
   rejection_reason: string;
+  has_proof_document?: boolean;
+  created_at?: string;
 }
 
 export const claims = {
@@ -672,6 +674,9 @@ export interface DriverLicence {
   expiry_date: string;
   date_of_birth: string;
   has_front_image: boolean;
+  /** Admin only: plain sentences about what looks wrong (expired, under age, name differs...). */
+  warnings?: string[];
+  submitted_at?: string;
   status: ReviewStatus;
   rejection_reason: string;
   submission_count: number;

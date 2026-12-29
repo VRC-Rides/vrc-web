@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FormError } from "@/components/common/Fields";
+import { MoneyTabs } from "@/components/admin/MoneyTabs";
 import { Async, Empty, PageTitle } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { bookingHref } from "@/lib/constants";
+import { adminBookingHref } from "@/lib/constants";
 import { localDate, money } from "@/lib/format";
 import { admin, rows } from "@/lib/vrc";
 
@@ -62,6 +63,7 @@ export default function DisputesPage(): JSX.Element {
         title="Disputes"
         subtitle="Card disputes from Stripe. The owner's payout is paused while a dispute is open; respond with evidence in the Stripe Dashboard. If a dispute is lost after the owner was paid, you can reverse the owner's payout here."
       />
+      <MoneyTabs />
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) =>
           rows(d).length ? (
@@ -69,7 +71,7 @@ export default function DisputesPage(): JSX.Element {
               {rows(d).map((x) => (
                 <Card key={x.id} className="p-4 text-sm">
                   <p className="font-medium">
-                    <Link className="link" href={bookingHref(x.booking_id)}>
+                    <Link className="link" href={adminBookingHref(x.booking_id)}>
                       Booking #{x.booking_id}
                     </Link>
                     , {money(x.amount, x.currency || "USD")}, {x.status.replaceAll("_", " ")}

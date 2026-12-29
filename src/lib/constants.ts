@@ -66,3 +66,5 @@ export const STAGING_KEY = process.env.NEXT_PUBLIC_STAGING_KEY ?? "";
 export const STAGING_HEADERS: Record<string, string> = STAGING_KEY
   ? { "X-Staging-Key": STAGING_KEY }
   : {};
+
+export const adminBookingHref = (id: number | string): string => `/admin/bookings/${id}`;

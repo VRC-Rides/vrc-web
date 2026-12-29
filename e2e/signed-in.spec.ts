@@ -333,8 +333,7 @@ test("admin pages show their queues at the top, and only the ones with something
   await open(page, "/admin/reports");
   await expect(page.getByText("Waiting:")).toHaveCount(0);
   await open(page, "/admin");
-  await expect(page.getByTestId("admin-queues")).toContainText("1 open report");
-  await expect(page.getByTestId("admin-queues")).not.toContainText(/\b0 /);
+  await expect(page.getByTestId("menu-count-reports")).toHaveText("1");
 });
 
 test("trip page, renter: price and deposit speak to the reader", async ({ page }) => {

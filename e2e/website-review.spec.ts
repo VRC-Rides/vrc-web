@@ -146,13 +146,13 @@ test("empty saved cars offers cars for sale, not only rentals", async ({ page })
   await expect(page.getByRole("link", { name: "Browse cars to rent" })).toHaveCount(0);
 });
 
-test("admin menu: Failed refunds, next to Bookings & refunds", async ({ page }) => {
+test("admin menu: Money holds Failed refunds and Disputes", async ({ page }) => {
   test.skip(isPhone(test.info().project.use as never), "desktop layout");
   await login(page, "admin@example.com");
-  await open(page, "/admin/bookings");
-  const side = page.getByRole("navigation").filter({ hasText: "Bookings & refunds" }).first();
-  await expect(side.getByRole("link", { name: "Failed refunds" })).toBeVisible();
-  await expect(side.getByRole("link", { name: "Refunds", exact: true })).toHaveCount(0);
+  await open(page, "/admin/refunds");
+  const tabs = page.getByRole("navigation", { name: "Money" });
+  await expect(tabs.getByRole("link", { name: "Failed refunds" })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Disputes" })).toBeVisible();
 });
 
 test("admin bookings: refund where something can be refunded, 'Fully refunded' where not", async ({

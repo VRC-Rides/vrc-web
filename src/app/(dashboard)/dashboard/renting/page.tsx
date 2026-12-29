@@ -18,6 +18,8 @@ const TRIP_KINDS = [
   "trip_ending",
   "check_in_needed",
   "check_out_needed",
+  "difference_to_accept",
+  "deposit_card_needed",
   "claim_to_answer",
   "review_to_write",
   "license_needed",
@@ -43,7 +45,7 @@ function Trips(): JSX.Element {
   return (
     <div className="space-y-fl-m">
       <PageTitle
-        title="Trips"
+        title={side === "owner" ? "Requests and bookings" : "Trips"}
         subtitle={
           hasCars
             ? "Cars you have booked, bookings of your cars, and what to do next."

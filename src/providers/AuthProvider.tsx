@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { AUTH_EXPIRED_EVENT } from "@/lib/api";
+import { setSuspendedText } from "@/lib/suspension";
 import { announceAuth, onAuthAnnouncement } from "@/lib/auth-channel";
 import { ROUTES, isProtectedPath } from "@/lib/constants";
 import {
@@ -142,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       // The session may already be gone (e.g. the account was just deleted).
     }
     announceAuth({ type: "signed-out" });
+    setSuspendedText(null);
     if (next) {
       window.location.replace(next);
       return;
