@@ -106,6 +106,7 @@ const TRIP_PATHS = [
   "/api/conversations/",
   "/api/licenses/",
   "/api/booking-insurance/",
+  "/api/trip-photos/",
 ];
 
 /** "Authorization: Trip <token>" for a guest path while a guest page has set a token; else nothing. */

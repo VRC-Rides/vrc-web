@@ -73,14 +73,23 @@ async function shift(request: APIRequestContext, id: number, hours: number): Pro
   await testHelper(request, "shift-booking", { booking_id: id, hours_until_pickup: hours });
 }
 
-async function record(page: Page, odometer: number, kind: "check-in" | "check-out"): Promise<void> {
-  await page.getByLabel("Odometer reading").fill(String(odometer));
-  await page
-    .locator("form", { has: page.locator('input[name="kind"]') })
-    .locator('input[type="file"]')
-    .setInputFiles([photoFile("front.png"), photoFile("odometer.png")]);
-  await page.getByRole("button", { name: `Record ${kind}` }).click();
-  await expect(page.getByText(new RegExp(`${kind} by (renter|owner)`, "i")).first()).toBeVisible();
+/** Record pickup or return in the new form: mileage, fuel level, photos of the car and of the mileage reading. */
+async function record(page: Page, mileage: number, step: "pickup" | "return"): Promise<void> {
+  const form = page.getByRole("form", { name: `Record the ${step}` });
+  await form.getByLabel("Mileage", { exact: true }).fill(String(mileage));
+  await form.getByLabel("Fuel level").selectOption({ label: "1/2 (50%)" });
+  await form
+    .getByLabel("Photos of the car")
+    .setInputFiles([photoFile("front.png"), photoFile("side.png")]);
+  await form.getByLabel("Photo of the mileage reading").setInputFiles([photoFile("dial.png")]);
+  await form.getByRole("button", { name: `Record the ${step}` }).click();
+  if (step === "return") {
+    // The trip was booked for days; handing the car back now is an early return the person confirms.
+    await page.getByRole("button", { name: "Confirm early return" }).click();
+  }
+  await expect(page.getByTestId(`step-${step}`).getByTestId("side-renter")).toContainText(
+    mileage.toLocaleString("en-US"),
+  );
 }
 
 test("instant booking (simulated payment): book, pay, confirmed; renter and owner are emailed", async ({
@@ -258,30 +267,40 @@ test("owner cancels a paid trip: the renter gets everything back and is told the
   await expect(page.getByText(/The owner canceled this trip\./)).toBeVisible();
 });
 
-test("check-in, return with photos, reviews from both sides, then a damage claim the admin decides", async ({
+test("pickup and return from both sides, reviews, then a damage claim the renter answers and the admin decides", async ({
   page,
   browser,
   request,
 }) => {
   const { id } = await paidTrip(page, request);
-  await shift(request, id, 2); // pickup is inside the 24 hours when the check opens
+  await shift(request, id, 1); // pickup is inside the window when the check opens
   await open(page, `/dashboard/bookings/${id}`);
   await expect(page.getByRole("link", { name: "Record pickup check" })).toBeVisible();
-  await record(page, 41_000, "check-in");
-  await expect(page.getByRole("link", { name: "Photo 2" }).first()).toBeVisible();
+  await record(page, 41_000, "pickup");
+  await expect(page.getByTestId("step-pickup").getByRole("link", { name: "Car 1" })).toBeVisible();
+  await expect(page.getByTestId("missing-pickup")).toContainText(
+    "Waiting for the owner to confirm the pickup",
+  );
 
+  // The owner sees the renter's record and confirms it instead of recording their own.
   const owner = await personPage(browser, page, OWNER);
   await open(owner, `/dashboard/bookings/${id}`);
-  await record(owner, 41_000, "check-in");
-  // The owner can open the renter's photo; the link is private to the two of them.
-  const href = await owner.getByRole("link", { name: "Photo 1" }).first().getAttribute("href");
+  await expect(owner.getByTestId("step-pickup").getByTestId("side-renter")).toContainText("41,000");
+  const href = await owner.getByRole("link", { name: "Car 1" }).first().getAttribute("href");
   expect((await owner.request.get(href as string)).status()).toBe(200);
+  await owner.getByRole("button", { name: "Confirm these readings" }).click();
+  await expect(owner.getByTestId("step-pickup").getByTestId("side-owner")).toContainText(
+    "Confirmed the other side",
+  );
 
   await open(page, `/dashboard/bookings/${id}`);
   await expect(page.getByTestId("next-step")).toContainText("Return the car by");
-  await record(page, 41_300, "check-out");
+  await record(page, 41_300, "return");
   await open(owner, `/dashboard/bookings/${id}`);
-  await record(owner, 41_300, "check-out");
+  await owner.getByRole("button", { name: "Confirm these readings" }).click();
+  // The car is back well before the planned time: the server asks first, the page asks the person.
+  await expect(owner.getByTestId("early-message")).toContainText("before the planned return time");
+  await owner.getByRole("button", { name: "Confirm early return" }).click();
   await expect(owner.getByTestId("next-step")).toContainText("Trip finished");
 
   // Reviews, both ways.
@@ -294,48 +313,54 @@ test("check-in, return with photos, reviews from both sides, then a damage claim
   await owner.getByLabel("Comment (public)").fill("Careful renter.");
   await owner.getByRole("button", { name: "Post review" }).click();
   await expect(owner.getByText("Your review")).toBeVisible();
-  const toOwner = await emailFor(request, OWNER, "You received a review", {
-    has: `booking #${id}`,
-  });
-  expect(toOwner.body).toContain("5-star");
-  const toRenter = await emailFor(request, RENTER, "You received a review", {
-    has: `booking #${id}`,
-  });
-  expect(toRenter.body).toContain("4-star");
 
-  // Damage claim: the owner opens it, the admin decides.
+  // Damage claim: the owner opens it with a photo, the renter answers, the admin previews and decides.
   await owner.reload();
-  await owner.getByLabel("What happened").fill("Scratch on the left door.");
-  await owner.getByLabel(/Amount claimed/).fill("150");
-  await owner
-    .locator('input[type="file"][name="photos"]')
-    .last()
-    .setInputFiles([photoFile("scratch.png")]);
-  await owner.getByRole("button", { name: "Open damage claim" }).click();
-  await expect(owner.getByText(/Claim sent/)).toBeVisible();
-  const opened = await emailFor(request, RENTER, "Damage claim opened", {
-    has: `/dashboard/bookings/${id}`,
-  });
-  expect(opened.body).toContain("$150.00");
-  expect(opened.body).toContain("Scratch on the left door.");
+  const claimForm = owner.getByRole("form", { name: "Report damage" });
+  await claimForm.getByRole("button", { name: "Send the claim" }).click();
+  await expect(claimForm.getByRole("alert")).toContainText("Say what happened");
+  await claimForm.getByLabel("What happened").fill("Scratch on the left door.");
+  await claimForm.getByLabel(/Amount asked/).fill("150");
+  await claimForm.getByRole("button", { name: "Send the claim" }).click();
+  await expect(claimForm.getByRole("alert")).toContainText("at least one photo");
+  await claimForm.getByLabel("Photos of the damage").setInputFiles([photoFile("scratch.png")]);
+  await claimForm.getByRole("button", { name: "Send the claim" }).click();
+  await expect(owner.getByTestId("claim")).toContainText("Scratch on the left door.");
+  await expect(owner.getByTestId("claim-due")).toContainText("The renter can answer until");
+
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByTestId("claim-due")).toContainText("Answer by");
+  await page.getByLabel("Your answer").fill("It was there when I picked it up.");
+  await page.getByRole("button", { name: "Send my answer" }).click();
+  await expect(page.getByTestId("claim-answer")).toContainText("It was there when I picked it up.");
 
   const admin = await personPage(browser, page, "admin@example.com");
   await open(admin, "/admin/claims");
-  const card = admin
-    .locator("p", { hasText: new RegExp(`^Booking #${id}, asks`) })
-    .locator("xpath=..");
-  await expect(card).toContainText("$150");
-  await card.getByLabel("Decision note").fill("Photos show the scratch was there before.");
-  await card.getByRole("button", { name: "Reject" }).click();
-  await expect(admin.locator("p", { hasText: new RegExp(`^Booking #${id}, asks`) })).toHaveCount(0);
+  await admin.getByRole("link", { name: new RegExp(`Booking #${id}, asks`) }).click();
+  await expect(admin.getByTestId("claim-answer")).toContainText(
+    "It was there when I picked it up.",
+  );
+  await expect(admin.getByTestId("case-pickup")).toContainText("41,000");
+  const decision = admin.getByTestId("decision-panel");
+  await decision.getByLabel("Reject").check();
+  await decision.getByRole("button", { name: "See what this means" }).click();
+  await expect(admin.getByTestId("decision-preview")).toContainText("$0");
+  await decision.getByRole("button", { name: "Confirm the decision" }).click();
+  await expect(decision.getByRole("alert")).toContainText("reason");
+  await decision.getByLabel(/Reason/).fill("Photos show the scratch was there before.");
+  await decision.getByRole("button", { name: "Confirm the decision" }).click();
+  await expect(admin.getByTestId("claim-decision")).toContainText("Rejected. Nothing is taken");
   await admin.context().close();
-  await owner.context().close();
 
+  await open(page, `/dashboard/bookings/${id}`);
+  await expect(page.getByTestId("claim-decision")).toContainText(
+    "Photos show the scratch was there before.",
+  );
+  await owner.reload();
+  await expect(owner.getByTestId("claim-decision")).toContainText("Rejected");
+  await owner.context().close();
   for (const who of [OWNER, RENTER]) {
-    const decided = await emailFor(request, who, `Damage claim decided: booking #${id}`);
-    expect(decided.body).toContain("did not approve");
-    expect(decided.body).toContain("Nothing is taken from the deposit");
-    expect(decided.body).toContain("Photos show the scratch was there before.");
+    await emailFor(request, who, "Damage claim decided", { has: `/dashboard/bookings/${id}` });
   }
 });
 

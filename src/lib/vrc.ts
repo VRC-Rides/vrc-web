@@ -336,8 +336,15 @@ export interface Booking {
     owner_phone?: string;
   } | null;
   approved_by?: "owner" | "instant" | null;
-  deposit_state?: "none" | "will_hold" | "held" | "released";
+  deposit_state?: "none" | "will_hold" | "held" | "released" | "captured" | "failed";
   deposit_text?: string;
+  /** Pickup and return: both sides' records, what differs and what is still missing. Null before confirmation. */
+  trip_steps?: TripSteps | null;
+  /** The latest damage claim, for the renter, the owner and admins. */
+  claim?: DamageClaim | null;
+  can_open_claim?: boolean;
+  /** Owner and admin: pickup time came and the deposit hold is still not in place. */
+  deposit_missing_at_pickup?: boolean;
   start_time_text?: string;
   end_time_text?: string;
   can_pay: boolean;
@@ -363,6 +370,8 @@ export interface CancelPreview {
   rule: string;
   cancelled_by: string;
   status: string;
+  /** The owner cancels after pickup time with no deposit hold in place: no penalty. */
+  deposit_missing?: boolean;
 }
 export interface Requirements {
   licence_required: boolean;
@@ -372,6 +381,106 @@ export interface Requirements {
   /** The renter's insurance proof: "submitted" while an admin reviews it. */
   insurance_status: "submitted" | "verified" | "rejected" | null;
   blockers: string[];
+}
+export interface TripPhotoRef {
+  id: number;
+  kind: "car" | "odometer";
+}
+/** One side's record of pickup or return, as the booking sends it. */
+export interface StepRecord {
+  id: number;
+  odometer: number;
+  fuel_level: number;
+  confirms_other: boolean;
+  original_odometer: number | null;
+  correction_note: string;
+  difference_accepted: boolean;
+  created_at: string;
+  photos: TripPhotoRef[];
+}
+export interface TripStep {
+  renter: StepRecord | null;
+  owner: StepRecord | null;
+  differ: boolean;
+  /** "renter", "owner", "renter_accepts_difference", "owner_accepts_difference", "deposit". */
+  missing: string[];
+  open: boolean;
+}
+export interface TripSteps {
+  pickup: TripStep & { opens_at: string; opens_text: string };
+  return: TripStep & { early: boolean };
+  photos_needed: { car: number; odometer: number };
+}
+export interface ClaimPhoto {
+  id: number;
+  by: "owner" | "renter";
+}
+export interface CaseSide {
+  odometer: number;
+  fuel_level: number;
+  confirms_other: boolean;
+  original_odometer: number | null;
+  correction_note: string;
+  created_at: string;
+  photos: TripPhotoRef[];
+}
+export interface CasePerson {
+  id: string | number;
+  name: string;
+  email: string;
+}
+/** Everything an admin needs on one page (admins only, on one claim). */
+export interface ClaimCaseData {
+  booking: { id: number; status: string; start_text: string; end_text: string };
+  car: { id: number; name: string };
+  renter: CasePerson | null;
+  owner: CasePerson | null;
+  deposit: {
+    amount: string;
+    status: string;
+    status_text: string;
+    captured_amount: string;
+    released: boolean;
+    release_after: string | null;
+    last_error: string;
+  } | null;
+  checks: {
+    pickup: Partial<Record<"renter" | "owner", CaseSide>>;
+    return: Partial<Record<"renter" | "owner", CaseSide>>;
+  };
+  messages: { sender: string | number; sender_role: string; body: string; created_at: string }[];
+}
+export type ClaimStatus = "open" | "approved" | "partly_approved" | "rejected";
+export interface DamageClaim {
+  id: number;
+  booking: number;
+  description: string;
+  amount_requested: string;
+  currency: string;
+  status: ClaimStatus | string;
+  status_text: string;
+  capture_amount: string | null;
+  decision_note: string;
+  decided_at: string | null;
+  created_at: string;
+  photo_ids: number[];
+  photos: ClaimPhoto[];
+  answer_due_at: string | null;
+  answer_due_text: string;
+  renter_answer: string;
+  renter_answered_at: string | null;
+  deposit_takeable: string;
+  can_decide: boolean;
+  case?: ClaimCaseData | null;
+}
+export type ClaimOutcome = "full" | "part" | "reject";
+export interface ClaimPreview {
+  status: string;
+  renter_pays: string;
+  owner_receives: string;
+  deposit_released: string;
+  deposit_held: string;
+  amount_requested: string;
 }
 export interface TripCheck {
   id: number;
@@ -402,6 +511,11 @@ export interface InsuranceRecord {
   rejection_reason: string;
 }
 
+export const claims = {
+  answer: (id: number, fd: FormData) =>
+    apiPostFormData<DamageClaim>(`/api/damage-claims/${id}/answer/`, fd),
+};
+
 export const bookings = {
   list: (p: { as?: "renter" | "owner"; status?: string; when?: string; scope?: string } = {}) =>
     apiGet<Paged<Booking>>(`/api/bookings/${qs(p)}`),
@@ -431,7 +545,21 @@ export const bookings = {
   addCheck: (id: number, fd: FormData) =>
     apiPostFormData<TripCheck>(`/api/bookings/${id}/checks/`, fd),
   damageClaim: (id: number, fd: FormData) =>
-    apiPostFormData(`/api/bookings/${id}/damage_claim/`, fd),
+    apiPostFormData<DamageClaim>(`/api/bookings/${id}/damage_claim/`, fd),
+  /** Confirm the other side's reading: the same call with confirm=true and no photos. */
+  acceptDifference: (id: number, kind: "check_in" | "check_out") =>
+    apiPost(`/api/bookings/${id}/accept_difference/`, { kind }),
+  correctReading: (id: number, checkId: number, mileage: number, note: string) =>
+    apiPost(`/api/bookings/${id}/checks/${checkId}/correct/`, { odometer: mileage, note }),
+  /** After a failed deposit hold: a Stripe payment method, or on the QA test site approve or decline. */
+  depositCard: (
+    id: number,
+    body: { payment_method_id?: string; test_outcome?: "approve" | "decline" },
+  ) =>
+    apiPost<{ deposit_status: string | null; booking: Booking }>(
+      `/api/bookings/${id}/deposit_card/`,
+      body,
+    ),
   reviews: (id: number) => apiGet<Review[]>(`/api/bookings/${id}/reviews/`),
   review: (id: number, rating: number, comment: string) =>
     apiPost<Review>(`/api/bookings/${id}/reviews/`, { rating, comment }),
@@ -816,23 +944,15 @@ export const admin = {
         created_at: string;
       }>
     >("/api/refunds/"),
-  claims: (status = "open") =>
-    apiGet<
-      Paged<{
-        id: number;
-        booking: number;
-        description: string;
-        amount_requested: string;
-        currency: string;
-        status: string;
-        photo_ids: number[];
-      }>
-    >(`/api/damage-claims/${qs({ status })}`),
-  decideClaim: (id: number, approve: boolean, captureAmount: string, note: string) =>
-    apiPost(`/api/damage-claims/${id}/decide/`, {
-      approve,
-      capture_amount: captureAmount || "0",
-      note,
+  claims: (status = "open") => apiGet<Paged<DamageClaim>>(`/api/damage-claims/${qs({ status })}`),
+  claim: (id: number | string) => apiGet<DamageClaim>(`/api/damage-claims/${id}/`),
+  claimPreview: (id: number, outcome: ClaimOutcome, amount?: string) =>
+    apiGet<ClaimPreview>(`/api/damage-claims/${id}/preview/${qs({ outcome, amount })}`),
+  decideClaim: (id: number, outcome: ClaimOutcome, amount: string | undefined, reason: string) =>
+    apiPost<DamageClaim>(`/api/damage-claims/${id}/decide/`, {
+      outcome,
+      ...(outcome === "part" ? { amount } : {}),
+      reason,
     }),
   reports: (status = "open") =>
     apiGet<

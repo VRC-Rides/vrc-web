@@ -8,13 +8,10 @@ import { DepositNote, noDepositHeld, PickupDetails } from "@/components/features
 import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
-import {
-  CancelPanel,
-  ChecksPanel,
-  checkInOpensAt,
-  DamageClaimPanel,
-  ReviewPanel,
-} from "@/components/features/TripPanels";
+import { CancelPanel, ReviewPanel } from "@/components/features/TripPanels";
+import { ChecksPanel } from "@/components/features/TripSteps";
+import { ClaimPanel } from "@/components/features/Claims";
+import { DepositActions } from "@/components/features/DepositCard";
 import { FormError, TextArea } from "@/components/common/Fields";
 import { Async, Notice, StatusBadge } from "@/components/common/States";
 import { TripStages } from "@/components/features/TripStages";
@@ -102,8 +99,9 @@ function nextStep(
   other: string,
 ): { text: ReactNode; button?: { label: string; href: string } } | null {
   const when = (iso: string | null | undefined): string => localDate(iso, b.timezone, true);
-  const checkOpens = checkInOpensAt(b);
-  const checkOpen = Date.now() >= checkOpens;
+  const pickup = b.trip_steps?.pickup;
+  const checkOpen = !!pickup?.open;
+  const opensText = pickup?.opens_text ?? "24 hours before pickup";
   if (role === "renter") {
     switch (b.status) {
       case "requested":
@@ -125,7 +123,7 @@ function nextStep(
         return {
           text: checkOpen
             ? `Pick up on ${when(b.start_at)}. Record the pickup check with the owner.`
-            : `Pickup is on ${when(b.start_at)}. The pickup check opens ${when(new Date(checkOpens).toISOString())}.`,
+            : `Pickup is on ${when(b.start_at)}. The pickup check opens at ${opensText}.`,
           button: checkOpen ? { label: "Record pickup check", href: "#checks" } : undefined,
         };
       case "in_progress":
@@ -158,7 +156,7 @@ function nextStep(
         return {
           text: checkOpen
             ? `Hand over the car on ${when(b.start_at)}. Record the pickup check with the renter.`
-            : `${other} picks up on ${when(b.start_at)}. The pickup check opens 24 hours before.`,
+            : `${other} picks up on ${when(b.start_at)}. The pickup check opens at ${opensText}.`,
           button: checkOpen ? { label: "Record pickup check", href: "#checks" } : undefined,
         };
       case "in_progress":
@@ -403,6 +401,7 @@ export default function BookingPage(): JSX.Element {
                     card about 24 hours before pickup and released after a clean return.
                   </p>
                 ) : null}
+                <DepositActions booking={b} onDone={reload} />
                 {isOwner ? (
                   <p className="text-textMuted text-sm">
                     Paid out 24 hours after the trip is completed.
@@ -436,14 +435,12 @@ export default function BookingPage(): JSX.Element {
                 )}
               </Card>
             ) : null}
-            {tripStarted && role !== "admin" ? (
+            {tripStarted ? (
               <div id="checks" className="scroll-mt-24">
                 <ChecksPanel booking={b} onDone={reload} />
               </div>
             ) : null}
-            {isOwner && ["in_progress", "completed"].includes(b.status) ? (
-              <DamageClaimPanel booking={b} />
-            ) : null}
+            <ClaimPanel booking={b} onDone={reload} />
             {b.status === "completed" ? (
               <div id="review" className="scroll-mt-24">
                 <ReviewPanel booking={b} />

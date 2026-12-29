@@ -33,6 +33,11 @@ export function BookingList({
                   {localDate(b.start_at, b.timezone)} to {localDate(b.end_at, b.timezone)}
                   {side === "owner" ? `, ${b.renter_name}` : `, ${b.city}`}
                 </p>
+                {b.deposit_state === "failed" && b.deposit_text ? (
+                  <p className="text-danger mt-1 text-sm" data-testid="deposit-failed">
+                    {b.deposit_text}
+                  </p>
+                ) : null}
               </div>
               <div className="text-right">
                 <StatusBadge

@@ -316,7 +316,7 @@ test("a confirmed trip shows the pickup address and notes; the owner sees the re
   await expect(page.locator("body")).not.toContainText("&apos;");
 });
 
-test("a confirmed trip with no address says so; check-in opens only 24 hours before pickup", async ({
+test("a confirmed trip with no address says so; the pickup check opens only shortly before pickup", async ({
   page,
   request,
 }) => {
@@ -325,14 +325,14 @@ test("a confirmed trip with no address says so; check-in opens only 24 hours bef
   await expect(
     page.getByText("The owner has not added the pickup address yet. Message them."),
   ).toBeVisible();
-  await expect(page.getByLabel("Odometer reading")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Record check-in" })).toHaveCount(0);
-  await expect(page.getByText(/Check-in opens /).first()).toBeVisible();
+  await expect(page.getByLabel("Mileage", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Record the pickup" })).toHaveCount(0);
+  await expect(page.getByText(/Pickup check opens at /).first()).toBeVisible();
 
-  await testHelper(request, "shift-booking", { booking_id: trip.id, hours_until_pickup: 5 });
+  await testHelper(request, "shift-booking", { booking_id: trip.id, hours_until_pickup: 1 });
   await open(page, `/dashboard/bookings/${trip.id}`);
-  await expect(page.getByLabel("Odometer reading")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Record check-in" })).toBeVisible();
+  await expect(page.getByLabel("Mileage", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record the pickup" })).toBeVisible();
 });
 
 test("selling form: honest subtitle, and Canada defaults for a Canadian owner", async ({

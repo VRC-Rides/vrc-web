@@ -16,7 +16,7 @@ const VERB: Record<string, string> = {
   trip_ending: "Open trip",
   check_in_needed: "Record check",
   check_out_needed: "Record check",
-  claim_to_answer: "See claim",
+  claim_to_answer: "Answer the claim",
   review_to_write: "Write review",
   unread_messages: "Read",
   license_needed: "Add license",

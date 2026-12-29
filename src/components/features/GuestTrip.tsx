@@ -13,7 +13,8 @@ import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
 import { TripMessages } from "@/components/features/TripMessages";
-import { CancelPanel, ChecksPanel } from "@/components/features/TripPanels";
+import { CancelPanel } from "@/components/features/TripPanels";
+import { ChecksPanel } from "@/components/features/TripSteps";
 import { TripStages } from "@/components/features/TripStages";
 import {
   confirmedText,
