@@ -327,7 +327,7 @@ test("a Canadian car across the March clock change: CA$ on the car page, checkou
   const checkout = await page.locator("main").innerText();
   expect(checkout).toContain("CA$");
   expect(checkout).not.toMatch(/(^|[^A])\$\d/);
-  const total = checkout.match(/Total\s*(CA\$[\d,.]+)/)?.[1];
+  const total = checkout.match(/(CA\$[\d,.]+) total/)?.[1];
   expect(total).toBeTruthy();
   expect(checkout).toMatch(/2 days/);
   await page.getByRole("button", { name: "Pay now" }).click();

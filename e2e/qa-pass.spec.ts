@@ -26,6 +26,9 @@ const req = {
   insurance_status: null,
   blockers: [],
 };
+// The full trip page shows before payment only while something blocks the card (a document to add); otherwise the
+// guest sees the short payment step (payment-step.spec.ts).
+const blockedReq = { ...req, blockers: ["Add your driver's license first."] };
 
 test("an owner-approval car does not show Accepted as done before the card is given", async ({
   page,
@@ -34,7 +37,7 @@ test("an owner-approval car does not show Accepted as done before the card is gi
     "GET /api/guest/trip/": {
       body: trip(booking({ status: "awaiting_payment", instant_book: false, accepted_at: null })),
     },
-    "GET /api/bookings/12/requirements/": { body: req },
+    "GET /api/bookings/12/requirements/": { body: blockedReq },
   });
   await page.goto("/trip/tok123");
   await expect(page.getByTestId("trip-stage-now")).toContainText("Payment");
@@ -49,7 +52,7 @@ test("an instant-book car shows Accepted as done before the card", async ({ page
     "GET /api/guest/trip/": {
       body: trip(booking({ status: "awaiting_payment", instant_book: true })),
     },
-    "GET /api/bookings/12/requirements/": { body: req },
+    "GET /api/bookings/12/requirements/": { body: blockedReq },
   });
   await page.goto("/trip/tok123");
   const stages = page.getByTestId("trip-stages").getByRole("listitem");

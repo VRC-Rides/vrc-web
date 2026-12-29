@@ -202,7 +202,9 @@ test("guest trip: pickup address, map link, notes and owner contact only when th
 test("trip stages say Payment before the card is held, never Paid", async ({ page }) => {
   await mockApi(page, {
     "GET /api/guest/trip/": { body: trip(booking({ status: "awaiting_payment" })) },
-    "GET /api/bookings/12/requirements/": { body: req },
+    "GET /api/bookings/12/requirements/": {
+      body: { ...req, blockers: ["Add your driver's license first."] },
+    },
     "POST /api/payments/": {
       body: { id: 3, status: "pending", provider_data: { test_mode: true } },
     },

@@ -68,6 +68,12 @@ export function Checkout(): JSX.Element {
     return () => clearInterval(t);
   }, [returned, booking, bookingId]);
 
+  // Paid (card held or charged): the booking page is the trip page from now on.
+  const paid = booking?.status === "held" || booking?.status === "confirmed";
+  useEffect(() => {
+    if (paid && booking) router.replace(bookingHref(booking.id));
+  }, [paid, booking, router]);
+
   if (!bookingId)
     return (
       <FullPage>
