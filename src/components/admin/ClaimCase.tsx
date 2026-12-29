@@ -126,7 +126,7 @@ export function DecisionPanel({
           <dl className="border-border grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-md border p-3">
             <dt>Taken from the deposit, paid by the renter</dt>
             <dd className="text-right font-semibold">{money(preview.renter_pays, cur)}</dd>
-            <dt>Received by the owner</dt>
+            <dt>Owed to the owner, sent by our team</dt>
             <dd className="text-right font-semibold">{money(preview.owner_receives, cur)}</dd>
             <dt>Deposit released to the renter</dt>
             <dd className="text-right font-semibold">{money(preview.deposit_released, cur)}</dd>

@@ -67,54 +67,78 @@ export function DataTable<T>({
   onSort?: (sort: string) => void;
   label: string;
 }): JSX.Element {
+  const sortable = onSort ? columns.filter((c) => c.sort) : [];
   return (
-    <table className="rtable" aria-label={label}>
-      <thead>
-        <tr>
-          {columns.map((c) => {
-            const active = c.sort && sort?.replace(/^-/, "") === c.sort;
-            const desc = sort?.startsWith("-");
-            return (
-              <th
-                key={c.key}
-                scope="col"
-                aria-sort={active ? (desc ? "descending" : "ascending") : undefined}
-              >
-                {c.sort && onSort ? (
-                  <button
-                    type="button"
-                    className="hover:text-text font-semibold"
-                    onClick={() => onSort(active && !desc ? `-${c.sort}` : (c.sort as string))}
-                  >
-                    {c.label}
-                    {active ? (desc ? " (down)" : " (up)") : ""}
-                  </button>
-                ) : (
-                  c.label
-                )}
-              </th>
-            );
-          })}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={rowKey(row)}>
-            {columns.map((c, i) => (
-              <td key={c.key} data-label={c.label}>
-                {i === 0 && rowHref ? (
-                  <Link className="link font-medium" href={rowHref(row)}>
-                    {c.render(row)}
-                  </Link>
-                ) : (
-                  c.render(row)
-                )}
-              </td>
-            ))}
+    <>
+      {sortable.length ? (
+        // On a phone the headings are hidden, so the sort is a plain choice above the cards.
+        <label className="rtable-sort mb-3 text-sm">
+          <span className="text-textMuted mb-1 block">Sort by</span>
+          <select
+            className="border-border bg-surface w-full rounded border px-3 py-2"
+            value={sort ?? ""}
+            onChange={(e) => onSort?.(e.target.value)}
+          >
+            {!sort ? <option value="">Default</option> : null}
+            {sortable.flatMap((c) => [
+              <option key={c.sort} value={c.sort}>
+                {c.label}, earliest or lowest first
+              </option>,
+              <option key={`-${c.sort}`} value={`-${c.sort}`}>
+                {c.label}, latest or highest first
+              </option>,
+            ])}
+          </select>
+        </label>
+      ) : null}
+      <table className="rtable" aria-label={label}>
+        <thead>
+          <tr>
+            {columns.map((c) => {
+              const active = c.sort && sort?.replace(/^-/, "") === c.sort;
+              const desc = sort?.startsWith("-");
+              return (
+                <th
+                  key={c.key}
+                  scope="col"
+                  aria-sort={active ? (desc ? "descending" : "ascending") : undefined}
+                >
+                  {c.sort && onSort ? (
+                    <button
+                      type="button"
+                      className="hover:text-text font-semibold"
+                      onClick={() => onSort(active && !desc ? `-${c.sort}` : (c.sort as string))}
+                    >
+                      {c.label}
+                      {active ? (desc ? " (down)" : " (up)") : ""}
+                    </button>
+                  ) : (
+                    c.label
+                  )}
+                </th>
+              );
+            })}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={rowKey(row)}>
+              {columns.map((c, i) => (
+                <td key={c.key} data-label={c.label}>
+                  {i === 0 && rowHref ? (
+                    <Link className="link font-medium" href={rowHref(row)}>
+                      {c.render(row)}
+                    </Link>
+                  ) : (
+                    c.render(row)
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 

@@ -267,7 +267,7 @@ function PaymentsSection({ owner }: { owner: boolean }): JSX.Element {
                         <dd data-testid="charged">{charged(p)}</dd>
                         <dt className="text-textMuted">Refunded</dt>
                         <dd>{refunded(p)}</dd>
-                        <dt className="text-textMuted">Status</dt>
+                        <dt className="text-textMuted">Renter payment</dt>
                         <dd>
                           <StatusBadge status={p.status} />
                         </dd>
@@ -292,7 +292,7 @@ function PaymentsSection({ owner }: { owner: boolean }): JSX.Element {
                     <th>Date</th>
                     <th>Charged</th>
                     <th>Refunded</th>
-                    <th>Status</th>
+                    <th>Renter payment</th>
                     {owner ? <th>Payout</th> : null}
                   </tr>
                 </thead>

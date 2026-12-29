@@ -740,7 +740,17 @@ test("approvals: the license shows its car, dates and a link to the booking; fie
 test("admin menu follows me.is_super_admin", async ({ page }) => {
   await mockApi(page, adminTable());
   await page.goto("/admin");
-  await expect(page.getByRole("link", { name: "Admin team" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  const menu = page.locator('button[aria-controls="admin-menu"]');
+  if (await menu.isVisible()) {
+    await expect(async () => {
+      if ((await menu.getAttribute("aria-expanded")) !== "true") await menu.click();
+      await expect(menu).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
+    }).toPass();
+  }
+  await expect(
+    page.getByRole("link", { name: "Admin team" }).locator("visible=true").first(),
+  ).toBeVisible();
 });
 
 test("admin bookings: search, dates and sort go to the server", async ({ page }) => {
@@ -763,7 +773,9 @@ test("admin bookings: search, dates and sort go to the server", async ({ page })
   await expect(page).toHaveURL(/from=2027-03-01/);
   await page.getByLabel("Pickup before").fill("2027-04-01");
   await expect(page).toHaveURL(/to=2027-04-01/);
-  await page.getByRole("button", { name: /^Pickup/ }).click();
+  const sortBy = page.getByLabel("Sort by");
+  if (await sortBy.isVisible()) await sortBy.selectOption("start_at");
+  else await page.getByRole("button", { name: /^Pickup/ }).click();
   const lastQuery = (): Record<string, string> =>
     Object.fromEntries(new URLSearchParams(urls[urls.length - 1] ?? "").entries());
   await expect
