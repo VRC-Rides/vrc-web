@@ -225,6 +225,8 @@ textarea {
     --card-photo: calc((100vw - 2 * var(--gutter) - 2 * max(1rem, 1.5vw)) / 4.5);
     /* Clear space under the search box, paid for by a slightly tighter gap under "Cars to rent". */
     --home-gap: calc(0.9 * var(--u));
+    /* Even space between the menu and the headline, and between the line under it and the tabs. */
+    --hero-gap: calc(0.9 * var(--u));
     --home-below: calc(var(--card-photo) + 11.6 * var(--u) + var(--home-gap) - 0.65 * var(--u));
     display: grid;
     overflow-x: clip; /* the photo may crop at its side, never push the page sideways */
@@ -242,12 +244,15 @@ textarea {
   }
   @media (min-width: 56rem) {
     .home-hero {
-      height: clamp(
-        7.5rem,
+      /* The hero is as tall as the window leaves room for, but never shorter than its text plus an even
+         space above and below it, so the headline never touches the menu or the line the tabs. */
+      --hero-h: clamp(
+        4rem,
         calc(100svh - var(--banner-h) - var(--header-h) - var(--home-below)),
         17rem
       );
-      grid-template-columns: minmax(0, 1fr) auto;
+      min-height: var(--hero-h);
+      grid-template-columns: minmax(0, 1fr) min(30vw, calc(var(--hero-h) * 2.4));
     }
     .home-hero-copy {
       display: flex;
@@ -255,21 +260,13 @@ textarea {
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 0 max(1.5rem, 3vw) calc(3.7 * var(--u)) var(--badge-side);
+      padding: var(--hero-gap) max(1.5rem, 3vw) calc(3.7 * var(--u) + var(--hero-gap))
+        var(--badge-side);
     }
     .home-hero-photo {
       display: block;
       position: relative;
-      height: 100%;
-      aspect-ratio: 2.4 / 1;
       overflow: hidden;
-    }
-  }
-  /* On narrower computers and tablets the photo gives way, so the headline keeps room to stay
-     on two lines away from the logo; the photo crops at its sides. */
-  @media (min-width: 56rem) and (max-width: 85rem) {
-    .home-hero-photo {
-      max-width: 30vw;
     }
   }
   /* Listing page: the main photo is limited by the window height so the photo, the thumbnails,

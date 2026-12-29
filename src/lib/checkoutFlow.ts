@@ -39,7 +39,19 @@ export interface CreatedBooking {
   tripPath?: string;
   /** How many steps the person went through, so the card page can say "Step 5 of 5". */
   total: number;
+  /** The last checkout step (message and terms), where Back from the card returns. */
+  checkoutPath?: string;
 }
+
+/** A guest's trip token, read from the trip page address saved with the booking. */
+export function tokenOf(c: CreatedBooking): string | null {
+  const m = c.tripPath?.match(/^\/trip\/([^/?#]+)/);
+  return m ? m[1] : null;
+}
+
+/** Said when the person comes back after the time to pay ran out. */
+export const TIME_RAN_OUT =
+  "Your time to pay ran out, so these dates were released. Check them and continue.";
 export const createdBooking = (): CreatedBooking | null => read<CreatedBooking>(CREATED);
 export const rememberCreated = (c: CreatedBooking): void => write(CREATED, c);
 export function forgetCreated(): void {

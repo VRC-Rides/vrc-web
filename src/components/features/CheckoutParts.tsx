@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CarPhoto, photoUrl } from "@/components/features/Cards";
 import { PriceLines } from "@/components/features/PriceLines";
 import { buttonClass } from "@/components/ui/Button";
-import { dayRangeText, money } from "@/lib/format";
+import { bookingRangeText, dayRangeText, money } from "@/lib/format";
 import { showDistance, usePlace } from "@/lib/place";
 import { DAY_RULE, timeLabel } from "@/lib/times";
 import type { Alternative, CheckoutInfo, NearestWindow, Quote } from "@/lib/vrc";
@@ -69,7 +69,14 @@ export function CheckoutSummary({ info }: { info: CheckoutInfo }): JSX.Element {
           </span>
         </p>
         <p className="text-textMuted" data-testid="checkout-when">
-          {info.pickup_text} to {info.return_text}
+          {bookingRangeText({
+            pickup_text: info.pickup_text,
+            return_text: info.return_text,
+            start_at: info.start_at,
+            end_at: info.end_at,
+            timezone: "",
+            timezone_label: info.timezone_label,
+          })}
         </p>
       </div>
       <button

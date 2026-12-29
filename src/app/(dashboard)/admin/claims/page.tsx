@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
+import { linkedClass, useLinkedBooking } from "@/hooks/useLinkedBooking";
 import { bookingHref } from "@/lib/constants";
 import { money } from "@/lib/format";
 import { admin, privateFileUrl, rows } from "@/lib/vrc";
@@ -66,6 +67,7 @@ function Decide({ id, onDone }: { id: number; onDone: () => void }): JSX.Element
 
 export default function ClaimsPage(): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => admin.claims());
+  const linked = useLinkedBooking(data);
   return (
     <div>
       <PageTitle
@@ -77,7 +79,11 @@ export default function ClaimsPage(): JSX.Element {
           rows(d).length ? (
             <div className="space-y-fl-s">
               {rows(d).map((c) => (
-                <Card key={c.id} className="space-y-2 p-4">
+                <Card
+                  key={c.id}
+                  id={`booking-${c.booking}`}
+                  className={`space-y-2 p-4 ${linkedClass(linked === c.booking)}`}
+                >
                   <p className="font-medium">
                     <Link className="link" href={bookingHref(c.booking)}>
                       Booking #{c.booking}

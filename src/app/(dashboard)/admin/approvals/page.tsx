@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { AdminDecision } from "@/components/features/AdminDecision";
@@ -8,6 +9,7 @@ import { Async, Loading, PageTitle } from "@/components/common/States";
 import { Tabs } from "@/components/ui/Tabs";
 import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
+import { linkedClass, useLinkedBooking } from "@/hooks/useLinkedBooking";
 import { bookingHref } from "@/lib/constants";
 import { localDate, money } from "@/lib/format";
 import { admin, privateFileUrl, rows } from "@/lib/vrc";
@@ -162,13 +164,18 @@ function Policies({ onChanged }: { onChanged: () => void }): JSX.Element {
 
 function RenterInsurance({ onChanged }: { onChanged: () => void }): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => admin.bookingInsurance());
+  const linked = useLinkedBooking(data);
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
       {(d) => (
         <div className="space-y-fl-s">
           {rows(d).length === 0 ? <p className="text-textMuted text-sm">Nothing waiting.</p> : null}
           {rows(d).map((x) => (
-            <Card key={x.id} className="space-y-2 p-4">
+            <Card
+              key={x.id}
+              id={`booking-${x.booking}`}
+              className={`space-y-2 p-4 ${linkedClass(linked === x.booking)}`}
+            >
               <p className="font-medium">
                 <Link className="link" href={bookingHref(x.booking)}>
                   Booking #{x.booking}
@@ -219,8 +226,16 @@ function useTabCounts(): { counts: Record<Tab, number> | null; reload: () => voi
   return { counts: data, reload: () => void reload() };
 }
 
+const TAB_PARAM: Record<string, Tab> = {
+  licenses: "Licenses",
+  insurance: "Renter insurance",
+  owners: "Owners",
+};
+
 export default function ApprovalsPage(): JSX.Element {
-  const [picked, setPicked] = useState<Tab | null>(null);
+  // An alert email opens the queue its item is in (?tab=licenses or ?tab=insurance).
+  const fromLink = TAB_PARAM[useSearchParams().get("tab") ?? ""] ?? null;
+  const [picked, setPicked] = useState<Tab | null>(fromLink);
   const { counts, reload } = useTabCounts();
   if (!counts) {
     return (
