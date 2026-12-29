@@ -8,7 +8,7 @@ import { FitScreen } from "@/components/layout/FitScreen";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
-import { money, pickupText, returnText } from "@/lib/format";
+import { bookingZoneLabel, money, pickupText, returnText } from "@/lib/format";
 import type { Booking } from "@/lib/vrc";
 
 /** A normal scrolling page (the full trip or booking page, errors). */
@@ -42,6 +42,11 @@ export function PaymentStep({
 }): JSX.Element {
   const photo = photoUrl(b.vehicle_image ? [{ url: b.vehicle_image }] : []);
   const days = `${b.days} day${b.days === 1 ? "" : "s"}`;
+  // Say the time zone once: "Mar 8, 2026, 10:00 AM to Mar 11, 2026, 10:00 AM, Mountain time".
+  const zone = `, ${bookingZoneLabel(b)}`;
+  const pickup = pickupText(b);
+  const from =
+    returnText(b).endsWith(zone) && pickup.endsWith(zone) ? pickup.slice(0, -zone.length) : pickup;
   return (
     <FitScreen>
       <div className="px-gutter min-h-0 flex-1 overflow-y-auto py-[var(--space-s)]">
@@ -69,7 +74,7 @@ export function PaymentStep({
                 </span>
               </p>
               <p className="text-textMuted" data-testid="payment-when">
-                {pickupText(b)} to {returnText(b)}, {days}
+                {from} to {returnText(b)}, {days}
               </p>
               {Number(b.deposit_amount) ? (
                 <p className="text-textMuted" data-testid="payment-deposit">

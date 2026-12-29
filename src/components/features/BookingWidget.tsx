@@ -367,9 +367,14 @@ export function BookingWidget({
           {error}
         </p>
       ) : null}
-      {/* On a computer the total and the button stay in view while the box is on screen. */}
+      {/* On a computer the total and the button stay in view while the box is on screen,
+          except while the dates are taken: then the free-date choices must not be covered. */}
       <div
-        className="min-[56rem]:border-border bg-white min-[56rem]:sticky min-[56rem]:bottom-0 min-[56rem]:z-10 min-[56rem]:-mx-[max(1.2rem,1.6vw)] min-[56rem]:border-t min-[56rem]:px-[max(1.2rem,1.6vw)] min-[56rem]:pt-3 min-[56rem]:pb-3"
+        className={
+          clash
+            ? "pt-3"
+            : "min-[56rem]:border-border bg-white min-[56rem]:sticky min-[56rem]:bottom-0 min-[56rem]:z-10 min-[56rem]:-mx-[max(1.2rem,1.6vw)] min-[56rem]:border-t min-[56rem]:px-[max(1.2rem,1.6vw)] min-[56rem]:pt-3 min-[56rem]:pb-3"
+        }
         data-testid="book-bar"
       >
         <div className="flex items-center gap-[calc(0.9*var(--u))]">
