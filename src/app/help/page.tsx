@@ -36,8 +36,8 @@ export default function HelpPage(): JSX.Element {
             </Link>
           </li>
           <li>
-            Driving it yourself? Add your driving license when you book. It must be approved, valid
-            through the return date, and you must meet the car&apos;s minimum age.
+            Driving it yourself? Add your driver&apos;s license when you book. It must be approved,
+            valid through the return date, and you must meet the car&apos;s minimum age.
           </li>
           <li>
             Every booking needs insurance on record: the owner&apos;s policy, once an admin has

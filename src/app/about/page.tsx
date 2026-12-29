@@ -24,7 +24,7 @@ const CHECKS = [
   ],
   [
     "Renters",
-    "Anyone who drives a car themselves adds their driving license first. It must be approved, valid through the return date, and meet the car's minimum age.",
+    "Anyone who drives a car themselves adds their driver's license first. It must be approved, valid through the return date, and meet the car's minimum age.",
   ],
   [
     "Insurance",

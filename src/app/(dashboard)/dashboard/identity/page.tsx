@@ -122,12 +122,12 @@ function LicenceCard(): JSX.Element {
   return (
     <Card className="space-y-fl-s">
       <div className="flex items-center justify-between">
-        <h2 className="t-card">Driving license</h2>
+        <h2 className="t-card">Driver&apos;s license</h2>
         {data ? <StatusBadge status={data.status} /> : null}
       </div>
       <p className="text-textMuted text-sm">
         Needed to drive a self-drive car yourself. You must meet the car&apos;s minimum age on the
-        pickup day and your license must be valid through the return date.
+        pickup day and your driver&apos;s license must be valid through the return date.
       </p>
       {data && !resubmit ? (
         <p className="text-sm">
@@ -145,8 +145,8 @@ function LicenceCard(): JSX.Element {
           onSubmit={submit}
           className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]"
         >
-          <Input label="Name on license" name="legal_name" required />
-          <Input label="License number" name="license_number" required />
+          <Input label="Name on driver's license" name="legal_name" required />
+          <Input label="Driver's license number" name="license_number" required />
           <Select label="Issuing country" name="issuing_country" defaultValue="US">
             <option value="US">United States</option>
             <option value="CA">Canada</option>
@@ -160,14 +160,14 @@ function LicenceCard(): JSX.Element {
           <Input label="Expiry date" name="expiry_date" type="date" required />
           <Input label="Date of birth" name="date_of_birth" type="date" required />
           <FileInput
-            label="Front of license"
+            label="Front of driver's license"
             name="front_image"
             accept="image/jpeg,image/png,image/webp,image/heic"
             required
             personalDocument
           />
           <FileInput
-            label="Back of license"
+            label="Back of driver's license"
             name="back_image"
             accept="image/jpeg,image/png,image/webp,image/heic"
             personalDocument

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { errorMessage, guest } from "@/lib/vrc";
 
 /** "Lost your trip link?": always the same answer, whether or not the email has guest trips. */
-export function LostTripLink(): JSX.Element {
+export function LostTripLink({ embedded = false }: { embedded?: boolean } = {}): JSX.Element {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -31,8 +31,12 @@ export function LostTripLink(): JSX.Element {
   }
 
   return (
-    <Card className="space-y-fl-s mx-auto max-w-lg" data-testid="lost-trip-link">
-      <h1 className="t-h2">Lost your trip link?</h1>
+    <Card className="space-y-fl-s mx-auto w-full max-w-lg" data-testid="lost-trip-link">
+      {embedded ? (
+        <h2 className="t-card">Resend my trip link</h2>
+      ) : (
+        <h1 className="t-h2">Resend my trip link</h1>
+      )}
       {sent ? (
         <Notice tone="success">
           <p role="status">
@@ -54,7 +58,7 @@ export function LostTripLink(): JSX.Element {
           />
           <FormError message={error} />
           <Button type="submit" loading={busy}>
-            Send my links
+            Resend my trip link
           </Button>
         </form>
       )}

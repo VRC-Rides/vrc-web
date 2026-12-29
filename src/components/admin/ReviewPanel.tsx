@@ -86,7 +86,7 @@ export function ReviewPanel({
           </ul>
         </Notice>
       ) : null}
-      <div className="gap-fl-m grid [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
+      <div className="gap-fl-m grid [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-start">
         <Facts>
           {review.facts.map(([k, v]) => (
             <Field key={k} label={k}>

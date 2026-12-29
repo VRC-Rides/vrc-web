@@ -98,7 +98,7 @@ export async function CarDetailView({
       : []),
     ...(car.drive_mode === "chauffeur_only"
       ? []
-      : ([["Drivers", `${car.min_renter_age} or older, license checked by VRC Rides`]] as [
+      : ([["Drivers", `${car.min_renter_age} or older, driver's license checked by VRC Rides`]] as [
           string,
           string,
         ][])),

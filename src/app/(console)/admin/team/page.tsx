@@ -56,8 +56,10 @@ function AddAdmin({ onAdded }: { onAdded: () => void }): JSX.Element {
 export default function TeamPage(): JSX.Element {
   const { user } = useAuth();
   const { counts } = useConsole();
-  const { data, loading, error, reload } = useLoad(() => adminApi.team(), [counts?.is_super_admin]);
-  if (counts && !counts.is_super_admin)
+  // The signed-in user says it; the console counts are only the fallback for older replies.
+  const isSuper = user?.is_super_admin ?? counts?.is_super_admin;
+  const { data, loading, error, reload } = useLoad(() => adminApi.team(), [isSuper]);
+  if (user && !isSuper)
     return (
       <div>
         <PageTitle title="Admin team" />

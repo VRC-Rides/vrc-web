@@ -17,8 +17,8 @@ export function HeldNotice({ booking }: { booking: Booking }): JSX.Element {
       <div data-testid="held-notice" className="space-y-1">
         <p className="font-semibold">Card held. Waiting for: {waits || "the last checks"}</p>
         <p>
-          {booking.expires_at
-            ? `We hear back by ${localDate(booking.expires_at, booking.timezone, true)}. `
+          {booking.expires_text || booking.expires_at
+            ? `We hear back by ${booking.expires_text || localDate(booking.expires_at, booking.timezone, true)}. `
             : ""}
           {chargeWhen(booking)} If it is refused or not answered in time, the hold is released.
         </p>

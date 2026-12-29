@@ -276,7 +276,7 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
     );
   }
 
-  const items = MENU.filter((m) => !m.superOnly || counts?.is_super_admin);
+  const items = MENU.filter((m) => !m.superOnly || (user.is_super_admin ?? counts?.is_super_admin));
 
   return (
     <ConsoleContext.Provider value={value}>

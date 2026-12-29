@@ -6,11 +6,11 @@ import { Input } from "@/components/ui/Input";
 const GRID = "gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(13*var(--u))),1fr))]";
 const PHOTO = "image/jpeg,image/png,image/webp,image/heic";
 
-/** The driving license fields (names are the API's own). `disabled` while sample documents are used. */
+/** The driver's license fields (names are the API's own). `disabled` while sample documents are used. */
 export function LicenseFields({ disabled }: { disabled?: boolean }): JSX.Element {
   return (
     <fieldset className={GRID} disabled={disabled}>
-      <Input label="License number" name="license_number" required={!disabled} />
+      <Input label="Driver's license number" name="license_number" required={!disabled} />
       <Select label="Issuing country" name="issuing_country" defaultValue="US">
         <option value="US">United States</option>
         <option value="CA">Canada</option>
@@ -24,13 +24,18 @@ export function LicenseFields({ disabled }: { disabled?: boolean }): JSX.Element
       <Input label="Expiry date" name="expiry_date" type="date" required={!disabled} />
       <Input label="Date of birth" name="date_of_birth" type="date" required={!disabled} />
       <FileInput
-        label="Front of license"
+        label="Front of driver's license"
         name="front_image"
         accept={PHOTO}
         required={!disabled}
         personalDocument
       />
-      <FileInput label="Back of license" name="back_image" accept={PHOTO} required={!disabled} />
+      <FileInput
+        label="Back of driver's license"
+        name="back_image"
+        accept={PHOTO}
+        required={!disabled}
+      />
     </fieldset>
   );
 }
@@ -67,7 +72,7 @@ export function licenseParts(disabled?: boolean): FieldPart[] {
       cell: true,
       node: (
         <Input
-          label="License number"
+          label="Driver's license number"
           name="license_number"
           required={!disabled}
           disabled={disabled}
@@ -134,7 +139,7 @@ export function licenseParts(disabled?: boolean): FieldPart[] {
       node: (
         <fieldset disabled={disabled}>
           <FileInput
-            label="Front of license"
+            label="Front of driver's license"
             name="front_image"
             accept={PHOTO}
             required={!disabled}
@@ -149,7 +154,7 @@ export function licenseParts(disabled?: boolean): FieldPart[] {
       node: (
         <fieldset disabled={disabled}>
           <FileInput
-            label="Back of license"
+            label="Back of driver's license"
             name="back_image"
             accept={PHOTO}
             required={!disabled}

@@ -43,14 +43,22 @@ async function load(tab: Tab, decided: boolean): Promise<Review[]> {
       sub: l.user_email,
       deadline: l.hold_deadline,
       since: l.submitted_at,
-      booking: (l as { booking?: number | null }).booking ?? null,
+      booking: l.booking?.id ?? null,
       warnings: l.warnings ?? [],
       facts: [
-        ["License number", l.license_number_masked],
+        ["Driver's license number", l.license_number_masked],
         ["Issued in", `${l.issuing_region}, ${l.issuing_country}`],
         ["Born", localDate(l.date_of_birth)],
         ["Expires", localDate(l.expiry_date)],
         ["Attempt", String(l.submission_count)],
+        ...(l.booking
+          ? ([
+              [
+                "Needed for",
+                `${l.booking.vehicle}, ${localDate(l.booking.start_at)} to ${localDate(l.booking.end_at)}`,
+              ],
+            ] as [string, string][])
+          : []),
       ],
       docs: [
         {
@@ -255,7 +263,7 @@ function Approvals(): JSX.Element {
         label="Approval queues"
         value={tab}
         onChange={setTab}
-        options={TABS.map((t) => ({ value: t, label: t }))}
+        options={TABS.map((t) => ({ value: t, label: t === "Licenses" ? "Driver's licenses" : t }))}
       />
       <Queue key={tab} tab={tab} onChanged={reload} />
     </div>

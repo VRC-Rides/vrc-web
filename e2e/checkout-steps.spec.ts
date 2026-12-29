@@ -81,7 +81,7 @@ async function answerHere(page: Page): Promise<string[]> {
     "Last name": "Guest",
     Email: "sam@example.com",
     "Mobile phone": "2085550100",
-    "License number": "D1234567",
+    "Driver's license number": "D1234567",
     "Issuing state or province": "ID",
     "Expiry date": "2031-05-01",
     "Date of birth": "1990-02-03",
@@ -97,8 +97,8 @@ async function answerHere(page: Page): Promise<string[]> {
     }
   }
   for (const label of [
-    "Front of license",
-    "Back of license",
+    "Front of driver's license",
+    "Back of driver's license",
     "Insurance card or policy document",
   ]) {
     const f = page.getByLabel(label);
@@ -220,7 +220,7 @@ test("refresh keeps the dates and the step; the license is in neither the addres
   await answerHere(page);
   await next(page);
   await answerHere(page); // license: number, state, dates, both photos
-  await expect(page.getByLabel("License number")).toHaveValue("D1234567");
+  await expect(page.getByLabel("Driver's license number")).toHaveValue("D1234567");
   const dump = async (): Promise<string> =>
     page.evaluate(() =>
       JSON.stringify({
@@ -239,7 +239,7 @@ test("refresh keeps the dates and the step; the license is in neither the addres
   const kept = new URL(page.url()).searchParams;
   expect([kept.get("start_date"), kept.get("start_time")]).toEqual(["2026-03-08", "10:00"]);
   await expect(page.getByTestId("checkout-summary")).toContainText("1965 Ford Mustang");
-  await expect(page.getByLabel("License number")).toHaveValue(""); // never remembered
+  await expect(page.getByLabel("Driver's license number")).toHaveValue(""); // never remembered
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByLabel("First name")).toHaveValue("Sam");
 });
@@ -294,12 +294,12 @@ test("a small window shares the license over more steps, with every question kep
     await next(page);
   }
   for (const l of [
-    "License number",
+    "Driver's license number",
     "Issuing state or province",
     "Expiry date",
     "Date of birth",
-    "Front of license",
-    "Back of license",
+    "Front of driver's license",
+    "Back of driver's license",
   ])
     expect(seen.has(l), `${l} was asked`).toBe(true);
 });

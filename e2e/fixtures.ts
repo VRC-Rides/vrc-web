@@ -296,7 +296,7 @@ export async function reachLastStep(page: Page): Promise<void> {
     await expect(page.locator("[data-part][data-on]").first()).toBeVisible();
     const fields: Record<string, string> = {
       "Mobile phone": "2085550123",
-      "License number": "E2E1234567",
+      "Driver's license number": "E2E1234567",
       "Issuing state or province": "ID",
       "Expiry date": isoDay(900),
       "Date of birth": "1985-05-05",
@@ -307,8 +307,8 @@ export async function reachLastStep(page: Page): Promise<void> {
         await f.fill(value);
     }
     for (const [label, file] of [
-      ["Front of license", "front.png"],
-      ["Back of license", "back.png"],
+      ["Front of driver's license", "front.png"],
+      ["Back of driver's license", "back.png"],
     ] as const) {
       const f = page.getByLabel(label);
       if ((await f.count()) && (await f.isVisible())) await f.setInputFiles(photoFile(file));

@@ -19,13 +19,16 @@ export function localDate(
   withTime = false,
 ): string {
   if (!iso) return "";
+  // A calendar day ("2030-05-01": a birthday, an expiry) has no zone; read through UTC it would
+  // show the day before for anyone west of Greenwich.
+  const plainDay = /^\d{4}-\d{2}-\d{2}$/.test(iso);
   const text = new Intl.DateTimeFormat("en-US", {
-    timeZone: timeZone || undefined,
+    timeZone: plainDay ? "UTC" : timeZone || undefined,
     month: "short",
     day: "numeric",
     year: "numeric",
     ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
-  }).format(new Date(iso));
+  }).format(new Date(plainDay ? `${iso}T12:00:00Z` : iso));
   return withTime && timeZone ? `${text}, ${zoneName(timeZone)}` : text;
 }
 
@@ -263,4 +266,19 @@ export function canceledText(b: {
   return Number(b.refund_amount) > 0
     ? `${who} Refund: ${money(b.refund_amount, b.currency)} to your original payment method. It may take a few business days to appear on your statement.`
     : `${who} No refund applies under the cancellation policy for this booking.`;
+}
+
+/** The calendar day (YYYY-MM-DD) of a moment in the car's own time zone. */
+export function localDay(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: timeZone || undefined,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}
+
+/** Today's date where the person is, as YYYY-MM-DD (never the UTC date). */
+export function todayLocal(now = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }

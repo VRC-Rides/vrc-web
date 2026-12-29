@@ -361,6 +361,23 @@ export interface Booking {
   /** "Mountain time", never an IANA name. */
   timezone_label?: string;
   is_guest?: boolean;
+  /** A sentence for the viewer on a declined, expired or canceled booking: the reason, the released hold, the refund. */
+  outcome_text?: string;
+  /** "ended": never show "You pay" or "Your payout" as still due. */
+  money_state?: "due" | "ended";
+  /** The answer or payment deadline in the car's time zone, with the zone named. */
+  expires_text?: string;
+  /** Owner and admin only: what the owner may know before answering. */
+  renter_profile?: RenterProfile | null;
+}
+export interface RenterProfile {
+  first_name: string;
+  is_guest: boolean;
+  license_approved: boolean;
+  past_trips: number;
+  rating: number | null;
+  reviews: number;
+  member_since: number;
 }
 export interface CancelPreview {
   refund_percent: string;
@@ -572,6 +589,21 @@ export const bookings = {
 };
 
 /* ---------- Payments, payouts ---------- */
+export type PayoutState = "none" | "upcoming" | "on_hold" | "paid";
+export interface PayoutView {
+  state: PayoutState;
+  amount: string;
+  text: string;
+  /** What the renter's card was charged: 0 when the hold was released. */
+  charged: string;
+  due_at?: string | null;
+}
+export interface PayoutTotals {
+  upcoming: string;
+  on_hold: string;
+  paid: string;
+}
+export type PaymentList = Paged<Payment> & { totals?: PayoutTotals };
 export interface Payment {
   id: number;
   /** On the status endpoint: where the booking stands. */
@@ -585,6 +617,8 @@ export interface Payment {
   status: string;
   refunded_amount: string;
   host_payout_amount?: string;
+  /** What the owner really gets after refunds, and where it stands. Owners only. */
+  payout?: PayoutView;
   payout_status?: string;
   payout_due_at?: string | null;
   payout_hold?: boolean;
@@ -619,7 +653,10 @@ export interface PayoutSettings {
   last_payout_failure?: string;
 }
 export const payments = {
-  list: (booking?: number) => apiGet<Paged<Payment>>(`/api/payments/${qs({ booking })}`),
+  list: (booking?: number, opts: { payout?: PayoutState; totals?: boolean } = {}) =>
+    apiGet<PaymentList>(
+      `/api/payments/${qs({ booking, payout: opts.payout, totals: opts.totals ? 1 : undefined })}`,
+    ),
   create: (booking: number, idempotencyKey?: string) =>
     apiPost<Payment>(
       "/api/payments/",
@@ -674,6 +711,14 @@ export interface DriverLicence {
   expiry_date: string;
   date_of_birth: string;
   has_front_image: boolean;
+  /** Admin only: the soonest live booking that needs this license, or null. */
+  booking?: {
+    id: number;
+    status: string;
+    start_at: string;
+    end_at: string;
+    vehicle: string;
+  } | null;
   /** Admin only: plain sentences about what looks wrong (expired, under age, name differs...). */
   warnings?: string[];
   submitted_at?: string;
@@ -784,6 +829,10 @@ export interface Offer {
   can_respond: boolean;
   contacts: Contacts | null;
   buyer_name: string;
+  /** What the seller asked for the car (not the offer). */
+  asking_price?: string;
+  /** Why a canceled offer was closed (the seller's reason when a deal fell through). */
+  closed_reason?: string;
 }
 export const market = {
   search: (p: SearchParams) => apiGet<Paged<SaleListing>>(`/api/sale-listings/${qs(p)}`),
@@ -793,8 +842,11 @@ export const market = {
     apiPost<OwnerSaleListing>("/api/sale-listings/", body),
   update: (id: number, body: Partial<OwnerSaleListing>) =>
     apiPatch<OwnerSaleListing>(`/api/sale-listings/${id}/`, body),
-  action: (id: number, name: "publish" | "withdraw" | "reopen" | "mark_sold") =>
-    apiPost<OwnerSaleListing>(`/api/sale-listings/${id}/${name}/`),
+  action: (id: number, name: "publish" | "withdraw" | "reopen" | "mark_sold", reason?: string) =>
+    apiPost<OwnerSaleListing>(
+      `/api/sale-listings/${id}/${name}/`,
+      name === "reopen" ? { reason } : undefined,
+    ),
   addImage: (id: number, file: File) => {
     const fd = new FormData();
     fd.append("image", file);
@@ -910,8 +962,11 @@ export const admin = {
     ),
   decide: (path: string, id: number, verb: string, reason?: string) =>
     apiPost(`/api/${path}/${id}/${verb}/`, { reason }),
-  bookings: (status?: string) =>
-    apiGet<Paged<Booking>>(`/api/bookings/${qs({ scope: "all", status })}`),
+  /** The server does the search, the pickup dates (`to` is exclusive) and the sort. */
+  bookings: (status?: string, f: { q?: string; from?: string; to?: string; sort?: string } = {}) =>
+    apiGet<Paged<Booking>>(
+      `/api/bookings/${qs({ scope: "all", status, q: f.q?.trim(), from: f.from, to: f.to, sort: f.sort })}`,
+    ),
   disputes: () =>
     apiGet<
       Paged<{

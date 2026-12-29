@@ -8,6 +8,7 @@ import { FormError } from "@/components/common/Fields";
 import { Async, ErrorBox, Loading, Notice, StatusBadge } from "@/components/common/States";
 import { FitScreen } from "@/components/layout/FitScreen";
 import { FullPage, PaymentStep } from "@/components/features/PaymentStep";
+import { LostTripLink } from "@/components/features/LostTripLink";
 import { LicenseFields } from "@/components/features/DocumentFields";
 import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
@@ -364,11 +365,7 @@ export function GuestTripView(): JSX.Element {
       <FullPage>
         <div className="space-y-fl-s">
           <ErrorBox message={error} onRetry={() => void load()} />
-          <p>
-            <Link className="link" href="/trip">
-              Lost your trip link?
-            </Link>
-          </p>
+          <LostTripLink embedded />
         </div>
       </FullPage>
     );

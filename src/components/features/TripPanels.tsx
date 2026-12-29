@@ -88,7 +88,8 @@ export function CancelPanel({
 export function ReviewPanel({ booking }: { booking: Booking }): JSX.Element {
   const { data, reload } = useLoad(() => bookings.reviews(booking.id), [booking.id]);
   const { busy, error, run } = useAction();
-  const [rating, setRating] = useState(5);
+  // No rating is chosen for the person: Post review stays off until they pick one.
+  const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const myDirection = booking.viewer_role === "owner" ? "owner_to_renter" : "renter_to_owner";
   const mine = data?.find((r) => r.direction === myDirection);
@@ -132,6 +133,7 @@ export function ReviewPanel({ booking }: { booking: Booking }): JSX.Element {
           <FormError message={error} />
           <Button
             loading={busy}
+            disabled={!rating}
             onClick={() =>
               run(async () => {
                 await bookings.review(booking.id, rating, comment);

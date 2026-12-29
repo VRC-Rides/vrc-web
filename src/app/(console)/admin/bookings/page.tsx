@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { useConsole } from "@/components/admin/AdminShell";
 import {
@@ -94,36 +94,31 @@ function Bookings(): JSX.Element {
     status: "",
     from: "",
     to: "",
-    sort: "-start",
+    sort: "-start_at",
     page: "1",
   });
-  const list = useLoad(() => admin.bookings(params.status || undefined), [params.status]);
-
-  const view = useMemo(() => {
-    let all: Booking[] = rows(list.data);
-    const q = params.q.trim().toLowerCase();
-    if (q)
-      all = all.filter((b) =>
-        [`#${b.id}`, String(b.id), b.vehicle_name, b.renter_name, b.user_email ?? "", b.city]
-          .join(" ")
-          .toLowerCase()
-          .includes(q),
-      );
-    if (params.from) all = all.filter((b) => b.start_at.slice(0, 10) >= params.from);
-    if (params.to) all = all.filter((b) => b.start_at.slice(0, 10) <= params.to);
-    const key = params.sort.replace(/^-/, "");
-    const dir = params.sort.startsWith("-") ? -1 : 1;
-    const value = (b: Booking): string | number =>
-      key === "total"
-        ? Number(b.total_amount)
-        : key === "status"
-          ? b.status
-          : key === "car"
-            ? b.vehicle_name
-            : b.start_at;
-    all = [...all].sort((a, b) => (value(a) < value(b) ? -dir : value(a) > value(b) ? dir : 0));
-    return all;
-  }, [list.data, params.q, params.from, params.to, params.sort]);
+  // The server searches and sorts; typing waits a moment so each key is not a request.
+  const [typed, setTyped] = useState(params.q);
+  const setRef = useRef(set);
+  setRef.current = set;
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (typed !== params.q) setRef.current({ q: typed });
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed]);
+  const list = useLoad(
+    () =>
+      admin.bookings(params.status || undefined, {
+        q: params.q,
+        from: params.from,
+        to: params.to,
+        sort: params.sort,
+      }),
+    [params.status, params.q, params.from, params.to, params.sort],
+  );
+  const view: Booking[] = rows(list.data);
 
   const page = Math.max(1, Number(params.page) || 1);
   const pages = Math.max(1, Math.ceil(view.length / PAGE));
@@ -142,8 +137,8 @@ function Bookings(): JSX.Element {
             label="Search"
             type="search"
             placeholder="Car, renter, email or number"
-            defaultValue={params.q}
-            onChange={(e) => set({ q: e.target.value })}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
           />
           <Select
             label="Status"
@@ -164,7 +159,7 @@ function Bookings(): JSX.Element {
             onChange={(e) => set({ from: e.target.value })}
           />
           <Input
-            label="Pickup to"
+            label="Pickup before"
             type="date"
             value={params.to}
             onChange={(e) => set({ to: e.target.value })}
@@ -187,20 +182,18 @@ function Bookings(): JSX.Element {
                     {
                       key: "car",
                       label: "Booking",
-                      sort: "car",
                       render: (b) => `#${b.id} ${b.vehicle_name}`,
                     },
                     { key: "renter", label: "Renter", render: (b) => b.renter_name },
                     {
                       key: "start",
                       label: "Pickup",
-                      sort: "start",
+                      sort: "start_at",
                       render: (b) => localDate(b.start_at, b.timezone),
                     },
                     {
                       key: "status",
                       label: "Status",
-                      sort: "status",
                       render: (b) => <StatusBadge status={b.status} />,
                     },
                     {

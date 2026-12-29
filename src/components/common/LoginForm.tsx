@@ -90,6 +90,29 @@ export function LoginForm({
       onFinish={onFinish}
       busy={loading}
       error={error}
+      snug
+      footer={
+        <div
+          className="flex flex-wrap items-center justify-between gap-x-4"
+          data-testid="login-links"
+        >
+          {onSwitchToSignup ? (
+            <button type="button" onClick={onSwitchToSignup} className="link min-h-10">
+              Don&apos;t have an account? Sign up
+            </button>
+          ) : (
+            <Link href={ROUTES.SIGNUP} className="link">
+              Don&apos;t have an account? Sign up
+            </Link>
+          )}
+          <Link
+            href={ROUTES.FORGOT_PASSWORD}
+            className="text-textMuted hover:text-text min-h-10 underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+      }
       sections={[
         {
           id: "login",
@@ -128,28 +151,6 @@ export function LoginForm({
                   onChange={(event) => setPassword(event.target.value)}
                   required
                 />
-              ),
-            },
-            {
-              key: "links",
-              node: (
-                <div className="flex flex-wrap items-center justify-between gap-x-4">
-                  {onSwitchToSignup ? (
-                    <button type="button" onClick={onSwitchToSignup} className="link min-h-10">
-                      Don&apos;t have an account? Sign up
-                    </button>
-                  ) : (
-                    <Link href={ROUTES.SIGNUP} className="link">
-                      Don&apos;t have an account? Sign up
-                    </Link>
-                  )}
-                  <Link
-                    href={ROUTES.FORGOT_PASSWORD}
-                    className="text-textMuted hover:text-text min-h-10 underline"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
               ),
             },
           ],

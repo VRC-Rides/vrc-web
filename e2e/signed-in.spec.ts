@@ -137,9 +137,7 @@ test("trip page, renter: a held card waiting for the owner is said once, and not
   });
   await expect(page.getByTestId("held-notice")).toContainText("Card held. Waiting for: owner");
   await expect(page.getByText(/Card held\. Waiting for/)).toHaveCount(1);
-  await expect(page.getByTestId("trip-stage-now")).toHaveText(
-    "Now: Waiting for the owner to accept",
-  );
+  await expect(page.getByTestId("trip-stage-now")).toHaveText("Now: Waiting for owner");
 });
 
 test("trip page, owner: a held request says it waits for my answer, not that it is accepted", async ({

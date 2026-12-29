@@ -18,8 +18,11 @@ import {
   DETAIL_FIELDS,
   forgetCreated,
   rememberCreated,
+  forgetMessage,
   saveDetails,
   savedDetails,
+  saveMessage,
+  savedMessage,
   TIME_RAN_OUT,
   tokenOf,
   type CreatedBooking,
@@ -369,6 +372,7 @@ export function BookingCheckout(): JSX.Element {
         message: text("message"),
       });
       bookingId = created.data.id;
+      forgetMessage(); // the note now belongs to this booking's conversation
       setDone((d) => ({ ...d, booking: bookingId }));
     }
     if (c.needs.insurance && !done.insurance) {
@@ -533,7 +537,8 @@ export function BookingCheckout(): JSX.Element {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-textMuted min-w-0 flex-1">
                       Needed to drive this car yourself. You must be {c.vehicle.min_renter_age} or
-                      older on the pickup day and your license valid through the return date.
+                      older on the pickup day and your driver&apos;s license valid through the
+                      return date.
                     </p>
                     {sampleButton}
                   </div>
@@ -579,7 +584,7 @@ export function BookingCheckout(): JSX.Element {
               label="Message to the owner (optional)"
               name="message"
               maxLength={1000}
-              defaultValue={saved.message}
+              defaultValue={savedMessage(c.vehicle.id)}
             />
           ),
         },
@@ -621,7 +626,9 @@ export function BookingCheckout(): JSX.Element {
   /** Name, email, phone and message stay for this tab (never the license or insurance papers). */
   function remember(e: FormEvent<HTMLDivElement>): void {
     const t = e.target as HTMLInputElement;
-    if ((DETAIL_FIELDS as readonly string[]).includes(t.name)) saveDetails({ [t.name]: t.value });
+    if (t.name === "message") saveMessage(c.vehicle.id, t.value);
+    else if ((DETAIL_FIELDS as readonly string[]).includes(t.name))
+      saveDetails({ [t.name]: t.value });
   }
 
   return (
