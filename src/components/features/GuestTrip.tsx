@@ -54,9 +54,9 @@ function PrivateLink({
   const full = `${window.location.origin}${link.startsWith("/") ? link : `/trip/${token}`}`;
   if (compact)
     return (
-      <p className="text-textMuted break-all" data-testid="qa-trip-link">
+      <p className="text-textMuted" data-testid="qa-trip-link">
         {QA_TRIP_LINK_NOTE}{" "}
-        <Link className="link" href={link.startsWith("/") ? link : `/trip/${token}`}>
+        <Link className="link break-all" href={link.startsWith("/") ? link : `/trip/${token}`}>
           {full}
         </Link>
       </p>

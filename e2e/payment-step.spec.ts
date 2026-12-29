@@ -23,6 +23,9 @@ async function guestTrip(page: Page): Promise<{ outcome: () => string; payments:
           status: status === "authorized" ? "held" : "awaiting_payment",
           awaiting: ["license"],
           deposit_amount: "500.00",
+          pickup_text: "Mar 8, 2026, 10:00 AM, Mountain time",
+          return_text: "Mar 11, 2026, 10:00 AM, Mountain time",
+          timezone_label: "Mountain time",
           expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
           hold_text:
             "We hold $690.00 now and charge it once your driver's license is checked. No owner approval is needed.",
@@ -72,11 +75,22 @@ test("the payment step shows car, dates, total, deposit, time left and Pay on on
   page,
 }) => {
   await guestTrip(page);
+  await page.addInitScript(() => {
+    sessionStorage.setItem("vrc:trip-token", "tok123");
+    sessionStorage.setItem("vrc:trip-link", "/trip/tok123");
+  });
   await page.goto("/trip/tok123");
   const step = page.getByTestId("payment-step");
   await expect(step).toBeVisible();
   await expect(page.getByTestId("payment-total")).toContainText("$690 total");
-  await expect(page.getByTestId("payment-when")).toBeVisible();
+  // The time zone is said once, not after both dates.
+  const when = (await page.getByTestId("payment-when").textContent()) ?? "";
+  expect(when.match(/Mountain time/g)?.length, when).toBe(1);
+  expect(when).toContain("Mar 8, 2026, 10:00 AM to Mar 11, 2026, 10:00 AM, Mountain time");
+  // The QA link note breaks only inside the long link, never inside words.
+  const note = page.getByTestId("qa-trip-link");
+  await expect(note).toBeVisible();
+  expect(await note.evaluate((el) => getComputedStyle(el).wordBreak)).not.toBe("break-all");
   await expect(page.getByTestId("payment-deposit")).toContainText("Deposit");
   await expect(page.getByTestId("time-left")).toContainText("left to pay");
   await expect(page.getByTestId("hold-text")).toContainText("No owner approval is needed");

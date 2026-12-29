@@ -133,6 +133,12 @@ test("taken dates: the free dates are on the first screen of a laptop, right und
       box.y + box.height,
       `${width}x${height}: nearest free dates below the screen`,
     ).toBeLessThanOrEqual(height);
+    // Nothing covers it: the book bar does not float over the choices.
+    const bar = (await page.getByTestId("book-bar").boundingBox())!;
+    expect(
+      bar.y >= box.y + box.height || bar.y + bar.height <= box.y,
+      `${width}x${height}: book bar covers the nearest free dates`,
+    ).toBe(true);
     // Empty time boxes ("No time free") are not shown while the dates are taken.
     await expect(page.getByText("No time free")).toHaveCount(0);
   }
