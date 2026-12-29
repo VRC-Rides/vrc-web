@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { DepositNote, noDepositHeld, PickupDetails } from "@/components/features/TripFacts";
-import { chargeWhen, HeldNotice } from "@/components/features/HeldNotice";
+import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
 import {
@@ -111,9 +111,8 @@ function nextStep(
           text: `Waiting for ${other} to accept, by ${when(b.expires_at)}. You have not been charged.`,
         };
       case "held":
-        return {
-          text: `Card held. Waiting for: ${b.awaiting?.length ? awaitingList(b.awaiting) : "the last checks"}. We hear back by ${when(b.expires_at)}. ${chargeWhen(b)}`,
-        };
+        // The held notice above says what the card waits for and when; not repeated here.
+        return null;
       case "awaiting_payment":
       case "created":
         return {

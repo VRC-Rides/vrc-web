@@ -109,7 +109,13 @@ export function TripStages({ booking }: { booking: Booking }): JSX.Element {
         ) : current && done < stages.length ? (
           <>
             <span className="text-textMuted">Now: </span>
-            <span className="font-semibold">{current}</span>
+            <span className="font-semibold">
+              {current === "Accepted"
+                ? booking.viewer_role === "owner"
+                  ? "Waiting for your answer"
+                  : "Waiting for the owner to accept"
+                : current}
+            </span>
           </>
         ) : (
           <span className="font-semibold">Closed</span>
