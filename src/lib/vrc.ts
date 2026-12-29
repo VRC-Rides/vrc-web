@@ -307,8 +307,10 @@ export interface Booking {
   tax_percent: string;
   total_amount: string;
   deposit_amount: string;
+  /** After refunds (owners and admins): the same numbers the payout and the Overview use. */
   commission_amount?: string;
   owner_payout_amount?: string;
+  money?: BookingMoney;
   cancellation_policy: CancellationPolicy;
   instant_book: boolean;
   expires_at: string | null;
@@ -488,6 +490,11 @@ export interface DamageClaim {
   renter_answered_at: string | null;
   deposit_takeable: string;
   can_decide: boolean;
+  /** The decisions an admin may take: only "reject" when nothing can be taken. */
+  outcomes?: ClaimOutcome[];
+  /** Damage claim money for the owner: "" until a decision takes money. */
+  transfer_status?: "" | "pending" | "processing" | "sent" | "failed";
+  transfer_text?: string;
   case?: ClaimCaseData | null;
 }
 export type ClaimOutcome = "full" | "part" | "reject";
@@ -597,13 +604,42 @@ export interface PayoutView {
   /** What the renter's card was charged: 0 when the hold was released. */
   charged: string;
   due_at?: string | null;
+  /** Damage claim money for the owner, next to the trip payout. */
+  claim_text?: string;
 }
 export interface PayoutTotals {
   upcoming: string;
   on_hold: string;
   paid: string;
 }
-export type PaymentList = Paged<Payment> & { totals?: PayoutTotals };
+export type PaymentList = Paged<Payment> & {
+  totals?: PayoutTotals;
+  /** One line per currency: USD and CAD are never added together. */
+  totals_by_currency?: (PayoutTotals & { currency: string })[];
+};
+export interface MoneySplit {
+  currency: string;
+  charged: string;
+  held: string;
+  refunded: string;
+  kept: string;
+  commission: string;
+  owner_share: string;
+}
+export interface ClaimMoney {
+  claim_id: number;
+  status: string;
+  requested: string;
+  taken: string;
+  currency: string;
+  transfer_status: "" | "pending" | "processing" | "sent" | "failed";
+  transfer_text: string;
+}
+export interface BookingMoney extends MoneySplit {
+  expected: boolean;
+  claim_taken: string;
+  claim: ClaimMoney | null;
+}
 export interface Payment {
   id: number;
   /** On the status endpoint: where the booking stands. */
@@ -619,6 +655,10 @@ export interface Payment {
   host_payout_amount?: string;
   /** What the owner really gets after refunds, and where it stands. Owners only. */
   payout?: PayoutView;
+  /** Plain status: a card hold that is not charged is "Held", never "Paid". */
+  status_text?: string;
+  /** Commission and the owner's share after refunds (owners and admins). */
+  split?: MoneySplit;
   payout_status?: string;
   payout_due_at?: string | null;
   payout_hold?: boolean;

@@ -351,6 +351,15 @@ export default function BookingPage(): JSX.Element {
                           },
                         ]
                       : []),
+                    ...(isOwner && b.money?.claim && Number(b.money.claim.taken) > 0
+                      ? [
+                          {
+                            label: `Damage claim, ${b.money.claim.transfer_status === "sent" ? "sent" : b.money.claim.transfer_status === "failed" ? "not sent yet, retrying" : "being sent"}`,
+                            amount: b.money.claim.taken,
+                            strong: true,
+                          },
+                        ]
+                      : []),
                   ]}
                 />
                 {b.deposit_text || b.status === "cancelled" ? (
