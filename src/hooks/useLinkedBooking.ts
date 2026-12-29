@@ -16,6 +16,6 @@ export function useLinkedBooking(loaded: unknown): number | null {
   return id;
 }
 
-/** Marks the linked item: a clear outline in the site colour. */
+/** Marks the linked item: a clear outline in the site color. */
 export const linkedClass = (on: boolean): string =>
   on ? "outline outline-2 outline-offset-2 outline-primary" : "";
