@@ -12,13 +12,17 @@ import { FitScreen } from "@/components/layout/FitScreen";
 import { FitWizard, type WizardSection } from "@/components/layout/FitWizard";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { apiPatch } from "@/lib/api";
+import { apiPatch, currentTripToken, setTripToken } from "@/lib/api";
 import {
   createdBooking,
   DETAIL_FIELDS,
+  forgetCreated,
   rememberCreated,
   saveDetails,
   savedDetails,
+  TIME_RAN_OUT,
+  tokenOf,
+  type CreatedBooking,
 } from "@/lib/checkoutFlow";
 import { ROUTES } from "@/lib/constants";
 import { isTime } from "@/lib/times";
@@ -31,6 +35,7 @@ import {
   identity,
   type Alternative,
   type CheckoutInfo,
+  type Booking,
   type NearestWindow,
 } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
@@ -92,6 +97,51 @@ function Choice({
   );
 }
 
+/** The booking made earlier in this tab, read with the guest's trip token when it is a guest's. */
+async function withOwnToken<T>(c: CreatedBooking, call: () => Promise<T>): Promise<T> {
+  const token = tokenOf(c);
+  const before = currentTripToken();
+  if (token) setTripToken(token);
+  try {
+    return await call();
+  } finally {
+    if (token) setTripToken(before);
+  }
+}
+
+const isOpen = (b: Booking | null): boolean =>
+  !!b &&
+  b.status === "awaiting_payment" &&
+  (!b.expires_at || new Date(b.expires_at).getTime() > Date.now());
+
+/**
+ * Before the checkout is shown again (Back from the card, a refresh, Forward): the same choices keep the same unpaid
+ * booking; other choices release it first; a booking whose time ran out is said plainly.
+ */
+async function reconcile(flowKey: string): Promise<{ mine: boolean; notice: string | null }> {
+  const earlier = createdBooking();
+  if (!earlier?.bookingId) return { mine: false, notice: null };
+  const booking = await withOwnToken(earlier, () => bookings.get(earlier.bookingId))
+    .then((r) => r.data)
+    .catch(() => null);
+  if (earlier.key === flowKey) {
+    if (isOpen(booking)) return { mine: true, notice: null };
+    forgetCreated();
+    const ranOut = booking?.status === "awaiting_payment" || booking?.status === "expired";
+    return { mine: false, notice: ranOut ? TIME_RAN_OUT : null };
+  }
+  if (booking && isOpen(booking))
+    await withOwnToken(earlier, () => bookings.cancel(booking.id, "Dates changed")).catch(
+      () => null,
+    );
+  forgetCreated();
+  return { mine: false, notice: null };
+}
+
+/** The only problem is that the dates are taken (so, when the booking is the person's own, nothing is wrong). */
+const onlyTaken = (c: CheckoutInfo): boolean =>
+  c.problems.length > 0 && c.problems.every((p) => p.startsWith("This car is already booked"));
+
 export function BookingCheckout(): JSX.Element {
   const params = useSearchParams();
   const router = useRouter();
@@ -124,11 +174,15 @@ export function BookingCheckout(): JSX.Element {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false); // set at once, so a double click cannot start two bookings
+  const guestBookingId = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [sample, setSample] = useState(false);
   const [accept, setAccept] = useState(() =>
     typeof window === "undefined" ? false : savedDetails().accept === "1",
   );
+  // The person's own unpaid booking for exactly these choices (Back from the card): not "taken" for them.
+  const [mine, setMine] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   // Steps that already worked, so a retry after a failure does not repeat them.
   const [done, setDone] = useState<{ license?: boolean; booking?: number; insurance?: boolean }>(
     {},
@@ -138,16 +192,25 @@ export function BookingCheckout(): JSX.Element {
     if (authLoading) return;
     let stale = false;
     setLoading(true);
-    checkout
-      .get({
-        vehicle,
-        start_date: startDate,
-        end_date: endDate,
-        package: pkg || undefined,
-        start_time: startTime || undefined,
-        end_time: endTime || undefined,
+    const key = [user?.id ?? "guest", vehicle, startDate, startTime, endDate, endTime, pkg].join(
+      "|",
+    );
+    reconcile(key)
+      .then(async (own) => {
+        const r = await checkout.get({
+          vehicle,
+          start_date: startDate,
+          end_date: endDate,
+          package: pkg || undefined,
+          start_time: startTime || undefined,
+          end_time: endTime || undefined,
+        });
+        if (stale) return;
+        setInfo(r.data);
+        setMine(own.mine || !!r.data.own_booking);
+        setNotice(own.notice);
+        setLoadError(null);
       })
-      .then((r) => !stale && (setInfo(r.data), setLoadError(null)))
       .catch((err) => !stale && setLoadError(errorMessage(err, "We couldn't load this booking.")))
       .finally(() => !stale && setLoading(false));
     return () => {
@@ -184,7 +247,7 @@ export function BookingCheckout(): JSX.Element {
   const c = info;
 
   // Taken dates are said first, with the free dates and other cars, before any choice is asked.
-  if (!c.available)
+  if (!c.available && !(mine && onlyTaken(c)))
     return (
       <Screen>
         <Unavailable
@@ -251,6 +314,7 @@ export function BookingCheckout(): JSX.Element {
     if (sample) fd.set("use_sample_documents", "true");
     const res = await guest.book(fd);
     rememberTrip(res.data.trip_token, res.data.trip_link);
+    guestBookingId.current = res.data.booking.id;
     return `/trip/${res.data.trip_token}`;
   }
 
@@ -334,19 +398,28 @@ export function BookingCheckout(): JSX.Element {
     setError(null);
     try {
       const earlier = createdBooking();
+      const total = sections.length + 1;
+      const checkoutPath = `${window.location.pathname}${window.location.search}`;
       let path: string;
       if (earlier && earlier.key === flowKey) {
         path = earlier.tripPath ?? `${ROUTES.BOOKING_PAYMENT}?bookingId=${earlier.bookingId}`;
+      } else if (user && c.own_booking) {
+        // Their unpaid booking from another tab or an earlier visit: the same booking and timer.
+        path = `${ROUTES.BOOKING_PAYMENT}?bookingId=${c.own_booking.id}`;
+        rememberCreated({ key: flowKey, bookingId: c.own_booking.id, total, checkoutPath });
+      } else if (user) {
+        const r = await submitMember(form);
+        path = r.path;
+        rememberCreated({ key: flowKey, bookingId: r.id, total, checkoutPath });
       } else {
-        const total = sections.length + 1;
-        if (user) {
-          const r = await submitMember(form);
-          path = r.path;
-          rememberCreated({ key: flowKey, bookingId: r.id, total });
-        } else {
-          path = await submitGuest(form);
-          rememberCreated({ key: flowKey, bookingId: 0, tripPath: path, total });
-        }
+        path = await submitGuest(form);
+        rememberCreated({
+          key: flowKey,
+          bookingId: guestBookingId.current,
+          tripPath: path,
+          total,
+          checkoutPath,
+        });
       }
       router.push(path, { scroll: false });
     } catch (err) {
@@ -561,13 +634,26 @@ export function BookingCheckout(): JSX.Element {
           testId="checkout-form"
           sections={sections}
           extraSteps={["Card"]}
-          chrome={<CheckoutSummary info={c} />}
+          chrome={
+            <>
+              {notice ? (
+                <p
+                  role="status"
+                  className="text-warning pb-1 font-medium"
+                  data-testid="time-ran-out"
+                >
+                  {notice}
+                </p>
+              ) : null}
+              <CheckoutSummary info={c} />
+            </>
+          }
           finishLabel="Continue to card"
           onFinish={onFinish}
           busy={busy}
           error={error}
           finishDisabled={guestMode && !accept}
-          skipChecks={createdBooking()?.key === flowKey}
+          skipChecks={mine || createdBooking()?.key === flowKey}
         />
       </div>
     </FitScreen>

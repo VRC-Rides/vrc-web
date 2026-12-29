@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
+import { linkedClass, useLinkedBooking } from "@/hooks/useLinkedBooking";
 import { bookingHref } from "@/lib/constants";
 import { BOOKING_STATUS, localDate, money } from "@/lib/format";
 import { admin, payments, rows, type Booking, type Payment } from "@/lib/vrc";
@@ -70,6 +71,7 @@ function RefundBox({ booking }: { booking: Booking }): JSX.Element {
 export default function AdminBookingsPage(): JSX.Element {
   const [status, setStatus] = useState("");
   const list = useLoad(() => admin.bookings(status || undefined), [status]);
+  const linked = useLinkedBooking(list.data);
   const refunds = useLoad(() => admin.refunds());
   return (
     <div className="space-y-fl-m">
@@ -101,7 +103,11 @@ export default function AdminBookingsPage(): JSX.Element {
         {(d) => (
           <div className="space-y-2">
             {rows(d).map((b) => (
-              <Card key={b.id} className="space-y-2 p-4">
+              <Card
+                key={b.id}
+                id={`booking-${b.id}`}
+                className={`space-y-2 p-4 ${linkedClass(linked === b.id)}`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link className="link" href={bookingHref(b.id)}>
                     #{b.id} {b.vehicle_name}

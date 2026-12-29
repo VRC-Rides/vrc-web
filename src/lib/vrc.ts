@@ -943,6 +943,8 @@ export interface CheckoutInfo {
   nearest?: NearestWindow[];
   /** Other cars free for exactly these dates and times, nearest first. */
   alternatives?: Alternative[];
+  /** The signed-in person's own unpaid booking for exactly this car and time (the same booking is reused). */
+  own_booking?: { id: number; expires_at: string } | null;
 }
 export interface NearestWindow {
   start_date: string;

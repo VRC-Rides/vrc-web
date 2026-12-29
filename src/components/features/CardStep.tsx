@@ -60,8 +60,10 @@ export function CardStep({
   const [stepLabel, setStepLabel] = useState<string | null>(null);
   useEffect(() => {
     const flow = createdBooking();
-    if (flow && flow.total > 1) setStepLabel(`Step ${flow.total} of ${flow.total}: Card`);
-  }, []);
+    // On the one-screen payment step the progress bar above says it.
+    if (flow && flow.total > 1 && !compact)
+      setStepLabel(`Step ${flow.total} of ${flow.total}: Card`);
+  }, [compact]);
   const timeUp = countdown === "0:00";
 
   const start = useCallback(async () => {
