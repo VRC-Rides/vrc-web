@@ -141,6 +141,8 @@ export interface OwnerVehicle extends Vehicle {
   show_exact_address?: boolean;
 }
 export interface Quote {
+  /** Pickup under the deposit lead time: the deposit is held now and what canceling returns. Empty otherwise. */
+  late_pickup_text?: string;
   currency: string;
   days: number;
   daily_rate: string;
@@ -338,6 +340,8 @@ export interface Booking {
   approved_by?: "owner" | "instant" | null;
   deposit_state?: "none" | "will_hold" | "held" | "released" | "captured" | "failed";
   deposit_text?: string;
+  /** Renter only: a close pickup, so the deposit is held now and what canceling returns. Empty otherwise. */
+  late_pickup_text?: string;
   /** Pickup and return: both sides' records, what differs and what is still missing. Null before confirmation. */
   trip_steps?: TripSteps | null;
   /** The latest damage claim, for the renter, the owner and admins. */
@@ -422,6 +426,8 @@ export interface TripStep {
   /** "renter", "owner", "renter_accepts_difference", "owner_accepts_difference", "deposit". */
   missing: string[];
   open: boolean;
+  /** Pickup only: when the deposit is held ("We hold the deposit on ..."), empty once held or when the hold failed. */
+  deposit_note?: string;
 }
 export interface TripSteps {
   pickup: TripStep & { opens_at: string; opens_text: string };

@@ -194,13 +194,15 @@ export function Checkout(): JSX.Element {
                   { label: "Total", amount: b.total_amount, strong: true },
                 ]}
               />
-              {Number(b.deposit_amount) ? (
+              {Number(b.deposit_amount) && !b.late_pickup_text ? (
                 <p className="text-textMuted">
                   A refundable deposit hold of {money(b.deposit_amount, b.currency)} is placed on
                   your card 24 hours before pickup and released after a clean return.
                 </p>
               ) : null}
-              <p className="text-textMuted">{POLICY_TEXT[b.cancellation_policy]}</p>
+              <p className="text-textMuted" data-testid="refund-rule">
+                {b.late_pickup_text || POLICY_TEXT[b.cancellation_policy]}
+              </p>
             </Card>
           </div>
         )}
