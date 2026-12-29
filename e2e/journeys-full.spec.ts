@@ -185,8 +185,10 @@ test("renter cancels a paid trip: the refund shown is the policy refund, and the
   expect(m?.[1]).toBe(m?.[3]);
   await page.getByLabel(/Reason/).fill("My plans changed");
   await page.getByRole("button", { name: "Cancel booking" }).click();
-  await expect(page.getByText(/Canceled by renter/)).toBeVisible();
-  await expect(page.getByText(`Refund: $${m?.[1]}`).first()).toBeVisible();
+  await expect(page.getByText(/You canceled this trip\./)).toBeVisible();
+  await expect(
+    page.getByText(`Refund: $${m?.[1]} to your original payment method`).first(),
+  ).toBeVisible();
 
   const mine = await emailFor(request, RENTER, `Booking #${id} canceled`);
   expect(mine.body).toContain("You canceled");
@@ -198,7 +200,7 @@ test("renter cancels a paid trip: the refund shown is the policy refund, and the
 
   const owner = await personPage(browser, page, OWNER);
   await open(owner, `/dashboard/bookings/${id}`);
-  await expect(owner.getByText(/Canceled by renter/)).toBeVisible();
+  await expect(owner.getByText(/The renter canceled this trip\./)).toBeVisible();
   await owner.context().close();
 });
 
@@ -221,7 +223,7 @@ test("inside 24 hours the refund is half, and the cancel button agrees with the 
   const paid = Number((m as RegExpMatchArray)[3].replace(",", ""));
   expect(Number((m as RegExpMatchArray)[1].replace(",", ""))).toBeCloseTo(paid / 2, 2);
   await page.getByRole("button", { name: "Cancel booking" }).click();
-  await expect(page.getByText(/Canceled by renter/)).toBeVisible();
+  await expect(page.getByText(/You canceled this trip\./)).toBeVisible();
   const mail = await emailFor(request, RENTER, `Booking #${id} canceled`);
   expect(mail.body).toContain(`Refund: $${m?.[1]}`);
 });
@@ -244,7 +246,7 @@ test("owner cancels a paid trip: the renter gets everything back and is told the
   expect(m, text).toBeTruthy();
   expect(m?.[2]).toBe("100"); // an owner cancel always refunds in full
   await owner.getByRole("button", { name: "Cancel booking" }).click();
-  await expect(owner.getByText(/Canceled by owner/)).toBeVisible();
+  await expect(owner.getByText(/You canceled this trip\./)).toBeVisible();
   await owner.context().close();
 
   const mine = await emailFor(request, RENTER, `Booking #${id} canceled`);
@@ -253,7 +255,7 @@ test("owner cancels a paid trip: the renter gets everything back and is told the
   const theirs = await emailFor(request, OWNER, `Booking #${id} canceled`);
   expect(theirs.body).toContain("You canceled");
   await open(page, `/dashboard/bookings/${id}`);
-  await expect(page.getByText(/Canceled by owner/)).toBeVisible();
+  await expect(page.getByText(/The owner canceled this trip\./)).toBeVisible();
 });
 
 test("check-in, return with photos, reviews from both sides, then a damage claim the admin decides", async ({

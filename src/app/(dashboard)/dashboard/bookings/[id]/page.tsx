@@ -24,12 +24,11 @@ import { useAction, useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
 import {
   awaitingList,
+  bookingRangeText,
   bookingZoneLabel,
+  canceledText,
   localDate,
-  money,
-  pickupText,
   POLICY_TEXT,
-  returnText,
 } from "@/lib/format";
 import { bookings, cars, inbox, type Booking } from "@/lib/vrc";
 
@@ -310,7 +309,7 @@ export default function BookingPage(): JSX.Element {
                 )}
               </div>
               <p className="text-textMuted">
-                {pickupText(b)} to {returnText(b)}, {days}
+                {bookingRangeText(b)}, {days}
               </p>
             </div>
             <TripStages booking={b} />
@@ -336,9 +335,7 @@ export default function BookingPage(): JSX.Element {
             ) : null}
             {b.status === "cancelled" ? (
               <Notice tone="warning">
-                Canceled by {b.cancelled_by || "unknown"}.{" "}
-                {Number(b.refund_amount) ? `Refund: ${money(b.refund_amount, b.currency)}.` : ""}{" "}
-                {b.cancellation_reason}
+                {canceledText(b)} {b.cancellation_reason}
               </Notice>
             ) : null}
             {b.status === "declined" ? (

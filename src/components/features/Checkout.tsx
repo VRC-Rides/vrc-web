@@ -14,7 +14,7 @@ import { Async, ErrorBox, Loading, Notice, StatusBadge } from "@/components/comm
 import { buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { bookingHref, ROUTES } from "@/lib/constants";
-import { money, pickupText, POLICY_TEXT, returnText } from "@/lib/format";
+import { bookingRangeText, money, POLICY_TEXT } from "@/lib/format";
 import { bookings, errorMessage, payments, rows, type Booking, type Requirements } from "@/lib/vrc";
 
 export function Checkout(): JSX.Element {
@@ -114,7 +114,7 @@ export function Checkout(): JSX.Element {
                 <StatusBadge status={b.status} />
               </div>
               <p>
-                {b.vehicle_name}, {pickupText(b)} to {returnText(b)}
+                {b.vehicle_name}, {bookingRangeText(b)}
               </p>
               {b.status === "confirmed" ? (
                 <Notice tone="success">

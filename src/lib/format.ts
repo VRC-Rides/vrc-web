@@ -218,7 +218,49 @@ export function returnText(b: { return_text?: string; end_at: string; timezone: 
   return b.return_text || localDate(b.end_at, b.timezone, true);
 }
 
+/** "Mar 8, 2026, 10:00 AM to Mar 11, 2026, 10:00 AM, Mountain time": the time zone said once. */
+export function bookingRangeText(b: {
+  pickup_text?: string;
+  return_text?: string;
+  start_at: string;
+  end_at: string;
+  timezone: string;
+  timezone_label?: string;
+}): string {
+  const zone = `, ${bookingZoneLabel(b)}`;
+  const pickup = pickupText(b);
+  const ret = returnText(b);
+  const from = pickup.endsWith(zone) && ret.endsWith(zone) ? pickup.slice(0, -zone.length) : pickup;
+  return `${from} to ${ret}`;
+}
+
 /** "Mountain time" for a booking, never an IANA name. */
 export function bookingZoneLabel(b: { timezone_label?: string; timezone: string }): string {
   return b.timezone_label || zoneName(b.timezone);
+}
+
+/**
+ * What a canceled booking says, in the cancellation email's words: who canceled and, for the
+ * renter, what comes back.
+ */
+export function canceledText(b: {
+  cancelled_by: string;
+  viewer_role?: string | null;
+  refund_amount?: string | null;
+  currency: string;
+}): string {
+  const viewer = b.viewer_role ?? "renter";
+  const by = b.cancelled_by;
+  const who =
+    by === viewer
+      ? "You canceled this trip."
+      : by === "owner"
+        ? "The owner canceled this trip."
+        : by === "renter"
+          ? "The renter canceled this trip."
+          : "This trip was canceled.";
+  if (viewer !== "renter" || b.refund_amount == null) return who;
+  return Number(b.refund_amount) > 0
+    ? `${who} Refund: ${money(b.refund_amount, b.currency)} to your original payment method. It may take a few business days to appear on your statement.`
+    : `${who} No refund applies under the cancellation policy for this booking.`;
 }

@@ -26,7 +26,13 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { setTripToken } from "@/lib/api";
 import { bookingHref } from "@/lib/constants";
-import { bookingZoneLabel, money, pickupText, POLICY_TEXT, returnText } from "@/lib/format";
+import {
+  bookingRangeText,
+  bookingZoneLabel,
+  canceledText,
+  pickupText,
+  POLICY_TEXT,
+} from "@/lib/format";
 import { adoptTrip, forgetTrip, QA_TRIP_LINK_NOTE, rememberTrip, savedTripLink } from "@/lib/trip";
 import {
   bookings,
@@ -383,7 +389,7 @@ export function GuestTripView(): JSX.Element {
                   <StatusBadge status={b.status} />
                 </div>
                 <p className="text-textMuted" data-testid="trip-when">
-                  {pickupText(b)} to {returnText(b)}, {days}
+                  {bookingRangeText(b)}, {days}
                 </p>
               </div>
               <PrivateLink token={token} />
@@ -412,9 +418,7 @@ export function GuestTripView(): JSX.Element {
               ) : null}
               {b.status === "cancelled" ? (
                 <Notice tone="warning">
-                  Canceled by {b.cancelled_by || "unknown"}.{" "}
-                  {Number(b.refund_amount) ? `Refund: ${money(b.refund_amount, b.currency)}.` : ""}{" "}
-                  {b.cancellation_reason}
+                  {canceledText(b)} {b.cancellation_reason}
                 </Notice>
               ) : null}
 

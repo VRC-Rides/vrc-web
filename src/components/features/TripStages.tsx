@@ -60,16 +60,26 @@ function acceptedStillToCome(b: Booking): boolean {
   );
 }
 
+/** An instant booking is not approved by an owner, so it has no Requested and Accepted steps. */
+function isInstant(b: Booking): boolean {
+  return b.instant_book || b.approved_by === "instant";
+}
+
 export function TripStages({ booking }: { booking: Booking }): JSX.Element {
   const ended = ENDED[booking.status];
-  const done = stagesDone(booking);
-  const skipAccepted = !ended && acceptedStillToCome(booking);
-  const nowIndex = Math.min(done, STAGES.length - 1);
-  const current = ended ? null : STAGES[nowIndex];
+  const skip = isInstant(booking) ? 2 : 0;
+  const stages = STAGES.slice(skip);
+  const done = Math.max(0, stagesDone(booking) - skip);
+  const skipAccepted = !skip && !ended && acceptedStillToCome(booking);
+  const nowIndex = Math.min(done, stages.length - 1);
+  const current = ended ? null : stages[nowIndex];
   return (
     <div data-testid="trip-stages">
-      <ol className="grid grid-cols-7 gap-2" aria-label="Trip stages">
-        {STAGES.map((label, i) => {
+      <ol
+        className={cn("grid gap-2", stages.length === 7 ? "grid-cols-7" : "grid-cols-5")}
+        aria-label="Trip stages"
+      >
+        {stages.map((label, i) => {
           const finished = i < done && !(skipAccepted && i === 1);
           const now = !ended && i === done;
           return (
@@ -96,7 +106,7 @@ export function TripStages({ booking }: { booking: Booking }): JSX.Element {
       <p className="mt-2 text-sm" data-testid="trip-stage-now">
         {ended ? (
           <span className="text-danger font-semibold">{ended}</span>
-        ) : current && done < STAGES.length ? (
+        ) : current && done < stages.length ? (
           <>
             <span className="text-textMuted">Now: </span>
             <span className="font-semibold">{current}</span>
