@@ -372,6 +372,56 @@ test("admin: a decided claim no longer says how much can be taken", async ({ pag
   await expect(page.getByText(/can be taken for this claim/)).toHaveCount(0);
 });
 
+test("owner: after a decided claim the page no longer asks for a report or calls the deposit uncharged", async ({
+  page,
+}) => {
+  // Live QA, Dec 2026: "Report damage within 48 hours" stayed on, and "Deposit, held not charged $400"
+  // sat right above "$300 of the $400 deposit was charged".
+  await openTrip(
+    page,
+    "owner@example.com",
+    booking({
+      status: "completed",
+      viewer_role: "owner",
+      deposit_amount: "400.00",
+      deposit_state: "captured",
+      deposit_text:
+        "$300 of the $400 deposit was charged after a damage claim. The rest was released.",
+      money_state: "due",
+      owner_payout_amount: "306.00",
+      commission_amount: "54.00",
+      can_open_claim: false,
+      claim: claim({
+        status: "approved",
+        status_text: "Approved",
+        capture_amount: "300.00",
+        case: null,
+      }),
+    }),
+  );
+  await expect(page.getByText("of the $400 deposit was charged")).toBeVisible();
+  await expect(page.getByText("Deposit, held not charged")).toHaveCount(0);
+  await expect(page.getByText(/Report damage within 48 hours/)).toHaveCount(0);
+});
+
+test("owner: right after the return the page still says how long damage can be reported", async ({
+  page,
+}) => {
+  await openTrip(
+    page,
+    "owner@example.com",
+    booking({
+      status: "completed",
+      viewer_role: "owner",
+      deposit_amount: "400.00",
+      deposit_state: "held",
+      can_open_claim: true,
+    }),
+  );
+  await expect(page.getByText(/Report damage within 48 hours/).first()).toBeVisible();
+  await expect(page.getByText("Deposit, held not charged")).toBeVisible();
+});
+
 test("admin: no decision before the renter answers or the time passes", async ({ page }) => {
   await login(page, "admin@example.com");
   await mock(page, /\/api\/damage-claims\/9\/$/, () => ({

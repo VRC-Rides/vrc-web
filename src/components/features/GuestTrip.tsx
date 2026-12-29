@@ -20,7 +20,7 @@ import { TripStages } from "@/components/features/TripStages";
 import {
   confirmedText,
   DepositNote,
-  noDepositHeld,
+  depositStillHeld,
   PickupDetails,
 } from "@/components/features/TripFacts";
 import { Button } from "@/components/ui/Button";
@@ -437,7 +437,7 @@ export function GuestTripView(): JSX.Element {
                         ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
                         : []),
                       { label: "Total", amount: b.total_amount, strong: true },
-                      ...(Number(b.deposit_amount) && !noDepositHeld(b)
+                      ...(Number(b.deposit_amount) && depositStillHeld(b)
                         ? [
                             {
                               label: "Deposit, held not charged",

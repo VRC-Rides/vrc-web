@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { type ReactNode } from "react";
 
 import { EndedNotice, OwnerRequest } from "@/components/features/RequestAnswer";
-import { DepositNote, noDepositHeld, PickupDetails } from "@/components/features/TripFacts";
+import { DepositNote, depositStillHeld, PickupDetails } from "@/components/features/TripFacts";
 import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
@@ -110,15 +110,16 @@ function nextStep(
           text: `${other} returns the car by ${when(b.end_at)}. Record the return check when it is back; that completes the trip.`,
           button: { label: "Record return check", href: "#checks" },
         };
-      case "completed":
+      case "completed": {
+        // The server says whether a damage report can still be made (within the window, none open).
+        const report = b.can_open_claim ? " Report damage within 48 hours." : "";
         if (reviewed)
-          return {
-            text: "Trip finished. You are paid 24 hours after the return. Report damage within 48 hours.",
-          };
+          return { text: `Trip finished. You are paid 24 hours after the return.${report}` };
         return {
-          text: "Trip finished. You are paid 24 hours after the return. Report damage within 48 hours, and review the renter.",
+          text: `Trip finished. You are paid 24 hours after the return.${report} Review the renter.`,
           button: { label: "Review the renter", href: "#review" },
         };
+      }
       default:
         return null;
     }
@@ -327,7 +328,7 @@ export default function BookingPage(): JSX.Element {
                           amount: b.total_amount,
                           strong: !isOwner,
                         },
-                    ...(Number(b.deposit_amount) && !noDepositHeld(b) && !ended
+                    ...(Number(b.deposit_amount) && depositStillHeld(b) && !ended
                       ? [
                           {
                             label: "Deposit, held not charged",
