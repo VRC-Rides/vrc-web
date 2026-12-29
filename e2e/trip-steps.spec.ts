@@ -422,6 +422,20 @@ test("owner: right after the return the page still says how long damage can be r
   await expect(page.getByText("Deposit, held not charged")).toBeVisible();
 });
 
+test("a claim on a trip with no deposit says nothing can be taken, not up to $0", async ({
+  page,
+}) => {
+  // Live QA app walk, Dec 2026.
+  await openTrip(
+    page,
+    "renter@example.com",
+    booking({ status: "completed", claim: claim({ status: "open", deposit_takeable: "0" }) }),
+  );
+  await expect(page.getByTestId("claim-takeable")).toHaveText(
+    "No deposit is held for this trip, so nothing can be taken through VRC Rides.",
+  );
+});
+
 test("admin: no decision before the renter answers or the time passes", async ({ page }) => {
   await login(page, "admin@example.com");
   await mock(page, /\/api\/damage-claims\/9\/$/, () => ({

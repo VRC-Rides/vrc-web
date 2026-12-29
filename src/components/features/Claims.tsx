@@ -89,7 +89,9 @@ export function ClaimView({
       {open ? (
         <>
           <p className="text-sm" data-testid="claim-takeable">
-            Up to {money(claim.deposit_takeable, claim.currency)} can be taken from the deposit.
+            {Number(claim.deposit_takeable) > 0
+              ? `Up to ${money(claim.deposit_takeable, claim.currency)} can be taken from the deposit.`
+              : "No deposit is held for this trip, so nothing can be taken through VRC Rides."}
           </p>
           {claim.answer_due_text && !claim.renter_answered_at ? (
             <p className="text-sm" data-testid="claim-due">
