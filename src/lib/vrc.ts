@@ -141,6 +141,8 @@ export interface OwnerVehicle extends Vehicle {
   show_exact_address?: boolean;
 }
 export interface Quote {
+  /** Pickup under the deposit lead time: the deposit is held now and what canceling returns. Empty otherwise. */
+  late_pickup_text?: string;
   currency: string;
   days: number;
   daily_rate: string;
@@ -307,8 +309,10 @@ export interface Booking {
   tax_percent: string;
   total_amount: string;
   deposit_amount: string;
+  /** After refunds (owners and admins): the same numbers the payout and the Overview use. */
   commission_amount?: string;
   owner_payout_amount?: string;
+  money?: BookingMoney;
   cancellation_policy: CancellationPolicy;
   instant_book: boolean;
   expires_at: string | null;
@@ -338,6 +342,8 @@ export interface Booking {
   approved_by?: "owner" | "instant" | null;
   deposit_state?: "none" | "will_hold" | "held" | "released" | "captured" | "failed";
   deposit_text?: string;
+  /** Renter only: a close pickup, so the deposit is held now and what canceling returns. Empty otherwise. */
+  late_pickup_text?: string;
   /** Pickup and return: both sides' records, what differs and what is still missing. Null before confirmation. */
   trip_steps?: TripSteps | null;
   /** The latest damage claim, for the renter, the owner and admins. */
@@ -422,6 +428,8 @@ export interface TripStep {
   /** "renter", "owner", "renter_accepts_difference", "owner_accepts_difference", "deposit". */
   missing: string[];
   open: boolean;
+  /** Pickup only: when the deposit is held ("We hold the deposit on ..."), empty once held or when the hold failed. */
+  deposit_note?: string;
 }
 export interface TripSteps {
   pickup: TripStep & { opens_at: string; opens_text: string };
@@ -488,6 +496,11 @@ export interface DamageClaim {
   renter_answered_at: string | null;
   deposit_takeable: string;
   can_decide: boolean;
+  /** The decisions an admin may take: only "reject" when nothing can be taken. */
+  outcomes?: ClaimOutcome[];
+  /** Damage claim money for the owner: "" until a decision takes money. */
+  transfer_status?: "" | "pending" | "processing" | "sent" | "failed";
+  transfer_text?: string;
   case?: ClaimCaseData | null;
 }
 export type ClaimOutcome = "full" | "part" | "reject";
@@ -597,13 +610,42 @@ export interface PayoutView {
   /** What the renter's card was charged: 0 when the hold was released. */
   charged: string;
   due_at?: string | null;
+  /** Damage claim money for the owner, next to the trip payout. */
+  claim_text?: string;
 }
 export interface PayoutTotals {
   upcoming: string;
   on_hold: string;
   paid: string;
 }
-export type PaymentList = Paged<Payment> & { totals?: PayoutTotals };
+export type PaymentList = Paged<Payment> & {
+  totals?: PayoutTotals;
+  /** One line per currency: USD and CAD are never added together. */
+  totals_by_currency?: (PayoutTotals & { currency: string })[];
+};
+export interface MoneySplit {
+  currency: string;
+  charged: string;
+  held: string;
+  refunded: string;
+  kept: string;
+  commission: string;
+  owner_share: string;
+}
+export interface ClaimMoney {
+  claim_id: number;
+  status: string;
+  requested: string;
+  taken: string;
+  currency: string;
+  transfer_status: "" | "pending" | "processing" | "sent" | "failed";
+  transfer_text: string;
+}
+export interface BookingMoney extends MoneySplit {
+  expected: boolean;
+  claim_taken: string;
+  claim: ClaimMoney | null;
+}
 export interface Payment {
   id: number;
   /** On the status endpoint: where the booking stands. */
@@ -619,6 +661,10 @@ export interface Payment {
   host_payout_amount?: string;
   /** What the owner really gets after refunds, and where it stands. Owners only. */
   payout?: PayoutView;
+  /** Plain status: a card hold that is not charged is "Held", never "Paid". */
+  status_text?: string;
+  /** Commission and the owner's share after refunds (owners and admins). */
+  split?: MoneySplit;
   payout_status?: string;
   payout_due_at?: string | null;
   payout_hold?: boolean;
@@ -721,6 +767,8 @@ export interface DriverLicence {
   } | null;
   /** Admin only: plain sentences about what looks wrong (expired, under age, name differs...). */
   warnings?: string[];
+  /** Admin only: other accounts with the same license number, each with a link to its page. */
+  duplicate_accounts?: { id: string; name: string; href: string }[];
   submitted_at?: string;
   status: ReviewStatus;
   rejection_reason: string;
@@ -963,9 +1011,12 @@ export const admin = {
   decide: (path: string, id: number, verb: string, reason?: string) =>
     apiPost(`/api/${path}/${id}/${verb}/`, { reason }),
   /** The server does the search, the pickup dates (`to` is exclusive) and the sort. */
-  bookings: (status?: string, f: { q?: string; from?: string; to?: string; sort?: string } = {}) =>
+  bookings: (
+    status?: string,
+    f: { q?: string; from?: string; to?: string; sort?: string; view?: string } = {},
+  ) =>
     apiGet<Paged<Booking>>(
-      `/api/bookings/${qs({ scope: "all", status, q: f.q?.trim(), from: f.from, to: f.to, sort: f.sort })}`,
+      `/api/bookings/${qs({ scope: "all", status, q: f.q?.trim(), from: f.from, to: f.to, sort: f.sort, view: f.view })}`,
     ),
   disputes: () =>
     apiGet<

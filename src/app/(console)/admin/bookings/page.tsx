@@ -91,10 +91,11 @@ function SuspendedTrips(): JSX.Element | null {
 function Bookings(): JSX.Element {
   const { params, set } = useListParams({
     q: "",
+    view: "current",
     status: "",
     from: "",
     to: "",
-    sort: "-start_at",
+    sort: "",
     page: "1",
   });
   // The server searches and sorts; typing waits a moment so each key is not a request.
@@ -111,14 +112,19 @@ function Bookings(): JSX.Element {
   const list = useLoad(
     () =>
       admin.bookings(params.status || undefined, {
+        view: params.status ? "all" : params.view,
         q: params.q,
         from: params.from,
         to: params.to,
         sort: params.sort,
       }),
-    [params.status, params.q, params.from, params.to, params.sort],
+    [params.status, params.view, params.q, params.from, params.to, params.sort],
   );
   const view: Booking[] = rows(list.data);
+  const { counts } = useConsole();
+  const needAction = counts?.bookings ?? 0;
+  // Current and next are listed nearest first; all of them, newest pickup first unless chosen.
+  const sort = params.sort || (params.view === "all" || params.status ? "-start_at" : "start_at");
 
   const page = Math.max(1, Number(params.page) || 1);
   const pages = Math.max(1, Math.ceil(view.length / PAGE));
@@ -128,11 +134,53 @@ function Bookings(): JSX.Element {
     <div className="space-y-fl-l">
       <PageTitle
         title="Bookings"
-        subtitle="Every booking. Open one to see the money, cancel it or refund it."
+        subtitle="Open a booking to see the money, the messages, the pickup and return records, and to cancel or refund it."
       />
       <SuspendedTrips />
-      <Section title="All bookings">
+      <Section
+        title={
+          params.status
+            ? "Bookings with this status"
+            : params.view === "attention"
+              ? "Needing action"
+              : params.view === "all"
+                ? "All bookings"
+                : "Current and next"
+        }
+      >
+        <p className="text-textMuted measure text-sm" data-testid="bookings-view-note">
+          {params.status
+            ? "Showing the status you chose, from every period."
+            : params.view === "attention"
+              ? "Requests waiting for the owner, card holds waiting to be confirmed, and trips of a suspended person. This is the number beside Bookings in the menu."
+              : params.view === "all"
+                ? "Every booking, newest pickup first."
+                : "Trips in progress, starting soon and waiting for a decision, nearest pickup first."}
+          {params.view !== "attention" && needAction ? (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="link"
+                onClick={() => set({ view: "attention", status: "" })}
+              >
+                {needAction} need action
+              </button>
+            </>
+          ) : null}
+        </p>
         <FilterBar>
+          <Select
+            label="Show"
+            value={params.view}
+            onChange={(e) => set({ view: e.target.value, status: "" })}
+          >
+            <option value="current">Current and next</option>
+            <option value="attention">
+              {counts ? `Needing action (${needAction})` : "Needing action"}
+            </option>
+            <option value="all">All bookings</option>
+          </Select>
           <Input
             label="Search"
             type="search"
@@ -176,7 +224,7 @@ function Bookings(): JSX.Element {
                   rows={shown}
                   rowKey={(b) => b.id}
                   rowHref={(b) => adminBookingHref(b.id)}
-                  sort={params.sort}
+                  sort={sort}
                   onSort={(s) => set({ sort: s })}
                   columns={[
                     {

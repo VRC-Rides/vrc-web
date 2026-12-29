@@ -38,6 +38,7 @@ const COUNTS = {
   cars: 6,
   listings: 7,
   money: 8,
+  alerts: 1,
   is_super_admin: true,
 };
 const OVERVIEW = {
@@ -68,9 +69,16 @@ const OVERVIEW = {
   figures: {
     days: 30,
     bookings: 14,
-    money_taken: "5200.00",
-    commission: "780.00",
-    payouts: "4100.00",
+    currencies: [
+      {
+        currency: "USD",
+        charged: "5300.00",
+        refunded: "100.00",
+        kept: "5200.00",
+        commission: "780.00",
+        payouts_paid: "4100.00",
+      },
+    ],
   },
 };
 const PERSON = {
@@ -113,10 +121,12 @@ const HISTORY = {
       actor: "Ada Admin",
       actor_id: ADMIN.id,
       action: "person.suspend",
+      action_text: "Suspended a person",
       object_type: "user",
       object_id: PERSON.id,
-      before: "active",
-      after: "suspended",
+      object: { label: "Riley Renter", href: `/admin/people/${PERSON.id}` },
+      change: "Status: active, then suspended",
+      details: "",
       reason: "Fake documents",
     },
   ],
@@ -287,6 +297,7 @@ test.describe("console layout", () => {
       consoleTable({ "GET /api/admin/counts/": { body: { ...COUNTS, is_super_admin: false } } }),
     );
     await page.goto("/admin");
+    await expect(page.getByTestId("admin-alerts")).toBeVisible();
     const menuButton = page.getByRole("button", { name: "Open menu" });
     if (await menuButton.isVisible()) await menuButton.click();
     await expect(
@@ -442,7 +453,7 @@ test.describe("history", () => {
     await page.goto("/admin/history");
     const main = page.getByRole("main");
     await expect(main).toContainText("Suspended a person");
-    await expect(main).toContainText("active → suspended");
+    await expect(main).toContainText("Status: active, then suspended");
     await expect(main).toContainText("Fake documents");
     for (const word of [/edit/i, /delete/i, /remove/i, /undo/i])
       await expect(main.getByRole("button", { name: word })).toHaveCount(0);

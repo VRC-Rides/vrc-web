@@ -449,7 +449,9 @@ export function GuestTripView(): JSX.Element {
                     ]}
                   />
                   <DepositNote booking={b} />
-                  <p className="text-textMuted">{POLICY_TEXT[b.cancellation_policy]}</p>
+                  <p className="text-textMuted" data-testid="refund-rule">
+                    {b.late_pickup_text || POLICY_TEXT[b.cancellation_policy]}
+                  </p>
                   <p className="text-textMuted">Times are in {bookingZoneLabel(b)}.</p>
                 </Card>
                 {b.pickup ? (

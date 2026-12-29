@@ -10,20 +10,15 @@ export function ageText(iso: string | null | undefined, now = Date.now()): strin
   return `${days} days`;
 }
 
-/** The plain words for what the history records ("person.suspend" becomes "Suspended a person"). */
-const ACTIONS: Record<string, string> = {
-  "person.suspend": "Suspended a person",
-  "person.restore": "Restored a person",
-  "car.hide": "Hid a car",
-  "car.restore": "Restored a car",
-  "sale_listing.hide": "Hid a sale listing",
-  "sale_listing.restore": "Restored a sale listing",
-  "booking.cancel": "Canceled a booking",
-  "booking.keep_after_suspension": "Kept a trip of a suspended person",
-  "payout.release": "Released a payout",
-  "admin.grant": "Added an admin",
-  "admin.revoke": "Removed an admin",
-};
-export function actionText(action: string): string {
-  return ACTIONS[action] ?? action.replaceAll(".", ": ").replaceAll("_", " ");
+/** "Dec 29, 2026, 3:05 PM PST": a time in the viewer's zone, with the zone named. */
+export function whenText(iso: string | null | undefined): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(new Date(iso));
 }

@@ -226,7 +226,16 @@ function PaymentsSection({ owner }: { owner: boolean }): JSX.Element {
   return (
     <section className="space-y-fl-s">
       <h2 className="t-card">{owner ? "Payments" : "Your payments"}</h2>
-      {owner && list.data && !Array.isArray(list.data) && list.data.totals ? (
+      {owner && list.data && !Array.isArray(list.data) && list.data.totals_by_currency?.length ? (
+        list.data.totals_by_currency.map((t) => (
+          <div key={t.currency} className="space-y-1">
+            {list.data && !Array.isArray(list.data) && list.data.totals_by_currency!.length > 1 ? (
+              <h3 className="text-textMuted text-sm">{t.currency}</h3>
+            ) : null}
+            <Totals totals={t} currency={t.currency} />
+          </div>
+        ))
+      ) : owner && list.data && !Array.isArray(list.data) && list.data.totals ? (
         <Totals totals={list.data.totals} currency={currency} />
       ) : null}
       {owner ? (
@@ -277,6 +286,11 @@ function PaymentsSection({ owner }: { owner: boolean }): JSX.Element {
                             <dd className="min-w-0 break-words" data-testid="payout-cell">
                               <span className="font-semibold">{o.amount}</span>
                               {o.text ? <span className="block">{o.text}</span> : null}
+                              {p.payout?.claim_text ? (
+                                <span className="block" data-testid="claim-money">
+                                  {p.payout.claim_text}
+                                </span>
+                              ) : null}
                             </dd>
                           </>
                         ) : null}
@@ -316,6 +330,11 @@ function PaymentsSection({ owner }: { owner: boolean }): JSX.Element {
                           <td className="py-2 break-words" data-testid="payout-cell">
                             <span className="font-semibold">{o.amount}</span>
                             {o.text ? <span className="block">{o.text}</span> : null}
+                            {p.payout?.claim_text ? (
+                              <span className="block" data-testid="claim-money">
+                                {p.payout.claim_text}
+                              </span>
+                            ) : null}
                           </td>
                         ) : null}
                       </tr>

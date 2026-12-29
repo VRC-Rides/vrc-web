@@ -65,6 +65,11 @@ function isInstant(b: Booking): boolean {
   return b.instant_book || b.approved_by === "instant";
 }
 
+/** A confirmed trip whose pickup check has not opened: Pickup is what comes next, not what is happening now. */
+export function nextNotNow(b: Booking): boolean {
+  return b.status === "confirmed" && !b.trip_steps?.pickup?.open;
+}
+
 export function TripStages({ booking }: { booking: Booking }): JSX.Element {
   const ended = ENDED[booking.status];
   const skip = isInstant(booking) ? 2 : 0;
@@ -73,6 +78,7 @@ export function TripStages({ booking }: { booking: Booking }): JSX.Element {
   const skipAccepted = !skip && !ended && acceptedStillToCome(booking);
   const nowIndex = Math.min(done, stages.length - 1);
   const current = ended ? null : stages[nowIndex];
+  const upcoming = nextNotNow(booking);
   return (
     <div data-testid="trip-stages">
       <ol
@@ -108,7 +114,7 @@ export function TripStages({ booking }: { booking: Booking }): JSX.Element {
           <span className="text-danger font-semibold">{ended}</span>
         ) : current && done < stages.length ? (
           <>
-            <span className="text-textMuted">Now: </span>
+            <span className="text-textMuted">{upcoming ? "Next: " : "Now: "}</span>
             <span className="font-semibold">
               {current === "Accepted" || booking.status === "requested"
                 ? booking.viewer_role === "owner"

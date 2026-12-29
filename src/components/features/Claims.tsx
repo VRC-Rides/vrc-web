@@ -24,6 +24,13 @@ export function claimWord(
   return taken >= Number(c.amount_requested) ? "Approved in full" : "Approved in part";
 }
 
+const OWNER_TRANSFER: Record<string, string> = {
+  pending: "being sent to your Stripe account",
+  processing: "being sent to your Stripe account",
+  sent: "sent to your Stripe account",
+  failed: "not sent yet, our team is retrying",
+};
+
 export function claimResult(
   c: Pick<DamageClaim, "status" | "capture_amount" | "amount_requested" | "currency">,
 ): string {
@@ -123,6 +130,18 @@ export function ClaimView({
             <p className="font-medium">{claimResult(claim)}</p>
             {claim.decision_note ? (
               <p className="break-words">Reason: {claim.decision_note}</p>
+            ) : null}
+            {Number(claim.capture_amount ?? 0) > 0 && role === "renter" ? (
+              <p data-testid="claim-taken-renter">
+                {money(claim.capture_amount, claim.currency)} was taken from your deposit; the rest
+                of the hold is released.
+              </p>
+            ) : null}
+            {Number(claim.capture_amount ?? 0) > 0 && role === "owner" && claim.transfer_status ? (
+              <p data-testid="claim-transfer">
+                {money(claim.capture_amount, claim.currency)} for you, on top of the trip payout:{" "}
+                {OWNER_TRANSFER[claim.transfer_status]}.
+              </p>
             ) : null}
             {claim.decided_at ? (
               <p className="text-textMuted text-sm">

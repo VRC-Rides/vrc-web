@@ -81,7 +81,7 @@ function Listings(): JSX.Element {
                     label: "State",
                     render: (l) => (
                       <span>
-                        <Badge variant={l.hidden ? "danger" : "default"}>
+                        <Badge variant={l.hidden ? "warning" : "default"}>
                           {l.hidden ? "Hidden" : l.status.replaceAll("_", " ")}
                         </Badge>
                         {l.hidden && l.hidden_reason ? (
@@ -108,6 +108,7 @@ function Listings(): JSX.Element {
                         <ReasonAction
                           label="Hide"
                           confirmLabel="Hide this listing"
+                          triggerVariant="ghost"
                           variant="danger"
                           prompt="Reason for hiding (the owner is told; kept in the history)"
                           onSubmit={async (r) => {

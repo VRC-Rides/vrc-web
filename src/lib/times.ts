@@ -86,3 +86,48 @@ export function addDaysIso(iso: string, days: number): string {
   d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+/** Today's date and clock in a time zone (the car's own), "2027-06-03" and "14:07". Falls back to this device. */
+export function nowIn(
+  timeZone?: string | null,
+  at: Date = new Date(),
+): { date: string; time: string } {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timeZone || undefined,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(at);
+  } catch {
+    parts = new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(at);
+  }
+  const get = (t: string): string => parts.find((p) => p.type === t)?.value ?? "00";
+  const hour = get("hour") === "24" ? "00" : get("hour");
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${hour}:${get("minute")}` };
+}
+
+/**
+ * Times that have not passed yet on that day: none for an earlier day, only later ones for today (in the car's
+ * zone), all of them for a later day or when no day is chosen.
+ */
+export function notPast(
+  slots: string[],
+  date: string,
+  now: { date: string; time: string },
+): string[] {
+  if (!date || date > now.date) return slots;
+  if (date < now.date) return [];
+  return slots.filter((t) => t > now.time);
+}

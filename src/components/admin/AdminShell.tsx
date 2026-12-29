@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { Loading } from "@/components/common/States";
+import { BrandBadge } from "@/components/layout/Brand";
 import { buttonClass } from "@/components/ui/Button";
 import { adminApi, type MenuCounts, type SearchResult } from "@/lib/adminApi";
 import { ROUTES } from "@/lib/constants";
@@ -22,7 +23,7 @@ import { useAuth } from "@/providers/AuthProvider";
 
 interface ConsoleState {
   counts: MenuCounts | null;
-  /** How many urgent items the overview lists. */
+  /** How many alerts are not done: the number on the Alerts page list. */
   alerts: number;
   /** Call after an action that changes what waits (an approval, a suspension). */
   reload: () => void;
@@ -40,12 +41,20 @@ interface MenuItem {
   exact?: boolean;
   also?: string[];
   superOnly?: boolean;
+  /** Where the number leads: the list already filtered to what the number counts. */
+  countHref?: string;
 }
 
 const MENU: MenuItem[] = [
   { href: "/admin", label: "Overview", exact: true },
   { href: "/admin/approvals", label: "Approvals", count: "approvals", meaning: "waiting" },
-  { href: "/admin/bookings", label: "Bookings", count: "bookings", meaning: "need a decision" },
+  {
+    href: "/admin/bookings",
+    label: "Bookings",
+    count: "bookings",
+    meaning: "need action",
+    countHref: "/admin/bookings?view=attention",
+  },
   { href: "/admin/claims", label: "Damage claims", count: "claims", meaning: "open" },
   { href: "/admin/reports", label: "Reports", count: "reports", meaning: "open" },
   { href: "/admin/people", label: "People", count: "people", meaning: "suspended" },
@@ -210,7 +219,6 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
   const pathname = usePathname();
   const router = useRouter();
   const [counts, setCounts] = useState<MenuCounts | null>(null);
-  const [alerts, setAlerts] = useState(0);
   const [drawerAt, setDrawerAt] = useState<string | null>(null);
   const drawer = drawerAt === pathname;
   const setDrawer = (open: boolean | ((v: boolean) => boolean)): void =>
@@ -223,10 +231,6 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
     adminApi
       .counts()
       .then((r) => setCounts(r.data))
-      .catch(() => undefined);
-    adminApi
-      .overview(7)
-      .then((r) => setAlerts(r.data.urgent.length))
       .catch(() => undefined);
   }, []);
 
@@ -253,6 +257,7 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
     return () => window.removeEventListener("keydown", onKey);
   }, [drawer]);
 
+  const alerts = counts?.alerts ?? 0;
   const value = useMemo(() => ({ counts, alerts, reload }), [counts, alerts, reload]);
 
   if (loading || !user) {
@@ -280,11 +285,11 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
 
   return (
     <ConsoleContext.Provider value={value}>
-      <div className="bg-bg text-text flex h-dvh flex-col">
+      <div className="bg-bg text-text flex min-h-dvh flex-col">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
           Skip to content
         </a>
-        <header className="border-border px-gutter bg-surface flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b py-2">
+        <header className="border-border px-gutter bg-surface sticky top-0 z-40 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b py-2">
           <button
             type="button"
             className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center md:hidden"
@@ -307,13 +312,18 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
               )}
             </svg>
           </button>
-          <Link href="/admin" className="t-h3 shrink-0 font-semibold">
-            VRC Rides Admin
-          </Link>
           <Link
             href="/admin"
+            className="flex shrink-0 items-center gap-2"
+            aria-label="VRC Rides admin home"
+          >
+            <BrandBadge className="h-10 w-auto" priority />
+            <span className="t-h3 font-semibold max-[22rem]:sr-only">Admin</span>
+          </Link>
+          <Link
+            href="/admin/alerts"
             className="link ml-auto shrink-0 md:order-3 md:ml-0"
-            aria-label={alerts ? `Alerts, ${alerts} urgent` : "Alerts, none urgent"}
+            aria-label={alerts ? `Alerts, ${alerts} not done` : "Alerts, none waiting"}
             data-testid="admin-alerts"
           >
             Alerts{alerts ? ` (${alerts})` : ""}
@@ -323,7 +333,7 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
           </div>
           <AccountLinks className="order-4 ml-auto hidden md:flex" />
         </header>
-        <div className="relative flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1 items-stretch">
           {drawer ? (
             <button
               type="button"
@@ -336,7 +346,7 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
           <aside
             id="admin-menu"
             className={cn(
-              "border-border bg-surface z-50 flex w-[min(85vw,20rem)] shrink-0 flex-col overflow-y-auto border-r transition-transform md:static md:w-60 md:translate-x-0",
+              "border-border bg-surface z-50 flex w-[min(85vw,20rem)] shrink-0 flex-col border-r transition-transform max-md:overflow-y-auto md:static md:w-60 md:translate-x-0",
               "max-md:fixed max-md:inset-y-0 max-md:left-0",
               drawer ? "max-md:translate-x-0" : "max-md:invisible max-md:-translate-x-full",
             )}
@@ -349,7 +359,7 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
                   return (
                     <li key={item.href}>
                       <Link
-                        href={item.href}
+                        href={item.countHref && n ? item.countHref : item.href}
                         aria-current={active ? "page" : undefined}
                         className={cn(
                           "flex min-h-11 items-center justify-between gap-3 border-l-[3px] px-4 transition-colors",
@@ -376,7 +386,7 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
             </nav>
             <AccountLinks className="border-border flex flex-wrap border-t p-4 md:hidden" />
           </aside>
-          <main id="main" className="px-gutter py-fl-m min-w-0 flex-1 overflow-y-auto">
+          <main id="main" className="px-gutter py-fl-m rtable-host min-w-0 flex-1">
             {children}
           </main>
         </div>

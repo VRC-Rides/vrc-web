@@ -282,3 +282,17 @@ export function localDay(iso: string, timeZone?: string): string {
 export function todayLocal(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
+
+/**
+ * A distance written in the one unit of the car's own country (US miles, Canada km), so a car page never mixes
+ * both. A value stored in the other unit is converted.
+ */
+export function carDistance(
+  car: { country?: string | null; distance_unit?: string | null },
+  value: number,
+): string {
+  const unit = car.country === "CA" ? "km" : "mi";
+  const stored = car.distance_unit === "km" ? "km" : "mi";
+  const n = stored === unit ? value : stored === "mi" ? value * 1.609344 : value / 1.609344;
+  return `${Math.round(n).toLocaleString("en-US")} ${unit}`;
+}

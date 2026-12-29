@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Combo, fieldBox, fieldInput, fieldLabel } from "@/components/search/Combo";
 import { DateRangePicker, formatRange } from "@/components/ui/DateRangePicker";
-import { DEFAULT_HOURS, hourSlots, isTime, timeLabel } from "@/lib/times";
+import { DEFAULT_HOURS, hourSlots, isTime, notPast, nowIn, timeLabel } from "@/lib/times";
 import { apiGet } from "@/lib/api";
 import { locate, savePlace } from "@/lib/place";
 import {
@@ -106,6 +106,15 @@ export function SearchPanel({
     isTime(params.start_time) ? params.start_time : "10:00",
   );
   const [endTime, setEndTime] = useState(isTime(params.end_time) ? params.end_time : "10:00");
+  // Today's list drops the times that have passed. Read in the browser only, so the page and its server copy agree.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const pickupSlots = mounted ? notPast(slots, start, nowIn()) : slots;
+  useEffect(() => {
+    if (mounted && start && pickupSlots.length && !pickupSlots.includes(startTime)) {
+      setStartTime(pickupSlots[0]);
+    }
+  }, [mounted, start, startTime, pickupSlots]);
   const [make, setMake] = useState(makeLabel || params.make || "");
   const [q, setQ] = useState(params.q ?? "");
   const [maxPrice, setMaxPrice] = useState(params.price_max ?? "");
@@ -248,10 +257,10 @@ export function SearchPanel({
             >
               {(
                 [
-                  ["search-start-time", "Pickup time", startTime, setStartTime],
-                  ["search-end-time", "Return time", endTime, setEndTime],
+                  ["search-start-time", "Pickup time", startTime, setStartTime, pickupSlots],
+                  ["search-end-time", "Return time", endTime, setEndTime, slots],
                 ] as const
-              ).map(([tid, tlabel, value, setValue]) => (
+              ).map(([tid, tlabel, value, setValue, list]) => (
                 <label key={tid} htmlFor={tid} className={fieldBox}>
                   <span className={fieldLabel}>{tlabel}</span>
                   <select
@@ -260,7 +269,7 @@ export function SearchPanel({
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
                   >
-                    {(slots.includes(value) ? slots : [value, ...slots]).map((t) => (
+                    {(list.includes(value) ? list : [value, ...list]).map((t) => (
                       <option key={t} value={t}>
                         {timeLabel(t)}
                       </option>

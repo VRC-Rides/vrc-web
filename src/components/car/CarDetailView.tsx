@@ -7,7 +7,7 @@ import { KeyFacts, ListingTop } from "@/components/car/ListingTop";
 import { CarCard } from "@/components/features/Cards";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { JumpBar } from "@/components/features/JumpBar";
-import { localDate, money, placeName, POLICY_REFUND } from "@/lib/format";
+import { carDistance, localDate, money, placeName, POLICY_REFUND } from "@/lib/format";
 import { toArea, type MapArea } from "@/lib/map";
 import { photosOf } from "@/lib/photos";
 import { DEFAULT_HOURS, timeLabel } from "@/lib/times";
@@ -59,7 +59,6 @@ export async function CarDetailView({
       }
     : toArea(car.id, car.approx_latitude, car.approx_longitude, title);
   const exactShown = !!car.area?.exact;
-  const unit = car.distance_unit;
   const facts: [string, string | null][] = [
     ["Year", String(car.year)],
     [
@@ -67,7 +66,7 @@ export async function CarDetailView({
       car.transmission ? car.transmission[0].toUpperCase() + car.transmission.slice(1) : null,
     ],
     ["Seats", car.seats ? String(car.seats) : null],
-    ["Mileage", car.mileage ? `${car.mileage.toLocaleString("en-US")} ${unit}` : null],
+    ["Mileage", car.mileage ? carDistance(car, car.mileage) : null],
     [
       "Condition",
       car.condition
@@ -81,7 +80,7 @@ export async function CarDetailView({
     [
       "Distance",
       car.daily_distance_limit
-        ? `${car.daily_distance_limit} ${unit} a day included`
+        ? `${carDistance(car, car.daily_distance_limit)} a day included`
         : "No daily limit",
     ],
     [
@@ -145,7 +144,7 @@ export async function CarDetailView({
             ["Transmission", car.transmission ? cap(car.transmission) : null],
             ["Seats", car.seats || null],
             ["Driving", car.drive_mode === "chauffeur_only" ? "The owner drives" : "Self-drive"],
-            ["Mileage", car.mileage ? `${car.mileage.toLocaleString("en-US")} ${unit}` : null],
+            ["Mileage", car.mileage ? carDistance(car, car.mileage) : null],
             ["Booking", car.instant_book ? "Instant" : "Owner approves"],
             ["Minimum", `${car.min_days} day${car.min_days === 1 ? "" : "s"}`],
           ]}

@@ -10,7 +10,9 @@ import { Reading } from "@/components/features/TripSteps";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { ReasonAction } from "@/components/admin/parts";
 import { useAction, useLoad } from "@/hooks/useLoad";
+import { adminMoney } from "@/lib/adminMoney";
 import { adminBookingHref } from "@/lib/constants";
 import { localDate, money } from "@/lib/format";
 import {
@@ -44,6 +46,11 @@ export function DecisionPanel({
   const decide = useAction();
   const locked = !claim.can_decide;
   const cur = claim.currency;
+  // Never offer an approval that would take nothing: with no deposit held, only rejecting is offered.
+  const allowed = OUTCOMES.filter((o) =>
+    (claim.outcomes ?? ["full", "part", "reject"]).includes(o.value),
+  );
+  const onlyReject = allowed.length === 1 && allowed[0].value === "reject";
 
   function change(fn: () => void): void {
     fn();
@@ -63,10 +70,18 @@ export function DecisionPanel({
           </p>
         </Notice>
       ) : null}
+      {onlyReject ? (
+        <Notice>
+          <p data-testid="decision-no-deposit">
+            No deposit is held for this trip, so nothing can be taken through VRC Rides. The claim
+            can only be rejected, with a reason that points the owner to other options.
+          </p>
+        </Notice>
+      ) : null}
       <fieldset disabled={locked} className="space-y-fl-s">
         <legend className="text-sm font-semibold">Outcome</legend>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {OUTCOMES.map((o) => (
+          {allowed.map((o) => (
             <label key={o.value} className="flex min-h-10 items-center gap-2">
               <input
                 type="radio"
@@ -126,7 +141,7 @@ export function DecisionPanel({
           <dl className="border-border grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-md border p-3">
             <dt>Taken from the deposit, paid by the renter</dt>
             <dd className="text-right font-semibold">{money(preview.renter_pays, cur)}</dd>
-            <dt>Owed to the owner, sent by our team</dt>
+            <dt>Sent to the owner automatically</dt>
             <dd className="text-right font-semibold">{money(preview.owner_receives, cur)}</dd>
             <dt>Deposit released to the renter</dt>
             <dd className="text-right font-semibold">{money(preview.deposit_released, cur)}</dd>
@@ -271,7 +286,47 @@ export function ClaimCase({ id }: { id: number | string }): JSX.Element {
                 </ul>
               </Card>
             ) : null}
-            {claim.status === "open" ? <DecisionPanel claim={claim} onDone={reload} /> : null}
+            {claim.status === "open" ? (
+              <DecisionPanel claim={claim} onDone={reload} />
+            ) : (
+              <Card className="space-y-fl-s" data-testid="claim-after-decision">
+                <h2 className="t-card">After the decision</h2>
+                {Number(claim.capture_amount ?? 0) > 0 ? (
+                  <p>
+                    {money(claim.capture_amount, claim.currency)} taken from the deposit:{" "}
+                    {claim.transfer_text || "being sent to the owner"}.
+                    {claim.transfer_status === "failed" ? (
+                      <>
+                        {" "}
+                        <Link
+                          className="link"
+                          href="/admin/money?kind=claim_transfers&status=failed"
+                        >
+                          Retry it in Money
+                        </Link>
+                        .
+                      </>
+                    ) : null}
+                  </p>
+                ) : (
+                  <>
+                    <p>
+                      Nothing was taken. The owner cannot open another claim for this trip. Reopen
+                      it if something new came up; the reason is kept in the history.
+                    </p>
+                    <ReasonAction
+                      label="Reopen the claim"
+                      confirmLabel="Reopen"
+                      prompt="Why reopen it? (kept in the history)"
+                      onSubmit={async (reason) => {
+                        await adminMoney.reopenClaim(claim.id, reason);
+                        await reload();
+                      }}
+                    />
+                  </>
+                )}
+              </Card>
+            )}
           </div>
         );
       }}

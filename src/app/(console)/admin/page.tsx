@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Async, PageTitle, StatusBadge } from "@/components/common/States";
-import { Section } from "@/components/admin/parts";
+import { DataTable, Section } from "@/components/admin/parts";
 import { Tabs } from "@/components/ui/Tabs";
 import { useLoad } from "@/hooks/useLoad";
-import { adminApi, type TripLine } from "@/lib/adminApi";
+import { adminApi, type CurrencyFigures, type TripLine } from "@/lib/adminApi";
 import { ageText } from "@/lib/adminFormat";
 import { adminBookingHref } from "@/lib/constants";
 import { localDate, money } from "@/lib/format";
@@ -57,58 +57,87 @@ function Figure({
   );
 }
 
+/** One row per currency. USD and CAD are never added together. */
+function CurrencyTable({ items }: { items: CurrencyFigures[] }): JSX.Element {
+  if (!items.length) return <p className="text-textMuted">No payments in this period.</p>;
+  return (
+    <DataTable
+      label="Money by currency"
+      rows={items}
+      rowKey={(c) => c.currency}
+      columns={[
+        { key: "cur", label: "Currency", render: (c) => c.currency },
+        { key: "charged", label: "Charged", render: (c) => money(c.charged, c.currency) },
+        { key: "refunded", label: "Refunded", render: (c) => money(c.refunded, c.currency) },
+        { key: "kept", label: "Kept after refunds", render: (c) => money(c.kept, c.currency) },
+        {
+          key: "commission",
+          label: "Commission on what was kept",
+          render: (c) => money(c.commission, c.currency),
+        },
+        { key: "payouts", label: "Payouts sent", render: (c) => money(c.payouts_paid, c.currency) },
+      ]}
+    />
+  );
+}
+
 export default function AdminHome(): JSX.Element {
   const [days, setDays] = useState("30");
   const { data, loading, error, reload } = useLoad(() => adminApi.overview(Number(days)), [days]);
   return (
-    <div className="space-y-fl-l">
-      <PageTitle title="Overview" subtitle="What needs a decision, and how the last days went." />
+    <div className="space-y-fl-m">
+      <PageTitle
+        title="Overview"
+        subtitle="What needs a decision, what is happening today, and the figures."
+      />
       <Async loading={loading} error={error} data={data} onRetry={reload}>
         {(d) => (
           <>
-            <Section title="Needs you now">
-              {d.urgent.length === 0 ? (
-                <p className="text-textMuted" data-testid="queues-empty">
-                  Nothing is waiting.
-                </p>
-              ) : (
-                <ul className="border-border border-t" data-testid="urgent-list">
-                  {d.urgent.map((u) => (
-                    <li
-                      key={`${u.kind}-${u.id}`}
-                      className="border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b py-3"
-                    >
-                      <div className="min-w-0">
-                        <Link className="link break-words" href={u.link}>
-                          {u.title}
-                        </Link>
-                        <p className="text-textMuted text-sm">
-                          {u.since ? `Waiting ${ageText(u.since)}` : "Waiting"}
-                          {u.deadline
-                            ? `, decide by ${localDate(u.deadline, undefined, true)}`
-                            : ""}
-                        </p>
-                      </div>
-                      {u.booking ? (
-                        <Link className="link text-sm" href={adminBookingHref(u.booking)}>
-                          Booking #{u.booking}
-                        </Link>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Section>
-            <div className="gap-fl-l grid [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
-              <Section title="Starting in the next day">
-                <Trips items={d.starting_today} empty="No pickups in the next day." />
+            <div className="gap-fl-m grid [grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))] items-start">
+              <Section title="Needs you now">
+                {d.urgent.length === 0 ? (
+                  <p className="text-textMuted" data-testid="queues-empty">
+                    Nothing is waiting.
+                  </p>
+                ) : (
+                  <ul className="border-border border-t" data-testid="urgent-list">
+                    {d.urgent.map((u) => (
+                      <li
+                        key={`${u.kind}-${u.id}`}
+                        className="border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b py-3"
+                      >
+                        <div className="min-w-0">
+                          <Link className="link break-words" href={u.link}>
+                            {u.title}
+                          </Link>
+                          <p className="text-textMuted text-sm">
+                            {u.since ? `Waiting ${ageText(u.since)}` : "Waiting"}
+                            {u.deadline
+                              ? `, decide by ${localDate(u.deadline, undefined, true)}`
+                              : ""}
+                          </p>
+                        </div>
+                        {u.booking ? (
+                          <Link className="link text-sm" href={adminBookingHref(u.booking)}>
+                            Booking #{u.booking}
+                          </Link>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Section>
-              <Section title="Returning in the next day">
-                <Trips items={d.returning_today} empty="No returns in the next day." />
-              </Section>
+              <div className="space-y-fl-m">
+                <Section title="Starting in the next day">
+                  <Trips items={d.starting_today} empty="No pickups in the next day." />
+                </Section>
+                <Section title="Returning in the next day">
+                  <Trips items={d.returning_today} empty="No returns in the next day." />
+                </Section>
+              </div>
             </div>
             <Section title="Failures">
-              <div className="grid [grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
+              <div className="grid [grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
                 <Figure
                   label="Failed deposit holds, trips on or about to start"
                   value={String(d.failures.deposits)}
@@ -122,25 +151,13 @@ export default function AdminHome(): JSX.Element {
               </div>
             </Section>
             <Section title="Figures">
-              <Tabs label="Period" value={days} onChange={setDays} options={RANGES} />
-              <div className="grid [grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
-                <Figure
-                  label="Bookings"
-                  value={String(d.figures.bookings)}
-                  href="/admin/bookings"
-                />
-                <Figure
-                  label="Money taken, after refunds"
-                  value={money(d.figures.money_taken)}
-                  href="/admin/money"
-                />
-                <Figure
-                  label="Commission"
-                  value={money(d.figures.commission)}
-                  href="/admin/money"
-                />
-                <Figure label="Payouts sent" value={money(d.figures.payouts)} href="/admin/money" />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Tabs label="Period" value={days} onChange={setDays} options={RANGES} />
+                <Link className="link" href="/admin/bookings?view=all">
+                  Bookings in this period: {d.figures.bookings}
+                </Link>
               </div>
+              <CurrencyTable items={d.figures.currencies} />
             </Section>
           </>
         )}

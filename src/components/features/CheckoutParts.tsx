@@ -96,6 +96,11 @@ export function CheckoutSummary({ info }: { info: CheckoutInfo }): JSX.Element {
           <PriceLines currency={info.quote.currency} lines={quoteLines(info.quote)} />
           <p className="text-textMuted">{DAY_RULE}</p>
           <p className="text-textMuted">{info.hold_text}</p>
+          {info.quote.late_pickup_text ? (
+            <p className="text-textMuted" data-testid="late-pickup">
+              {info.quote.late_pickup_text}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>
