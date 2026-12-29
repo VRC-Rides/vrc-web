@@ -246,6 +246,7 @@ export function BookingWidget({
             setStart(s);
             setEnd(e);
           }}
+          isUnavailable={(iso) => avail?.days?.[iso] === "closed"}
           booked={(iso) =>
             avail
               ? avail.days?.[iso] === "taken"

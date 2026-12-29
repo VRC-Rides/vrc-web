@@ -175,7 +175,8 @@ export interface Availability {
   turnaround_hours: number;
   busy: TimeRange[];
   /** A day not listed is free. */
-  days: Record<string, "taken" | "partial">;
+  /** "closed": today after its pickup hours (not booked, just over). */
+  days: Record<string, "taken" | "partial" | "closed">;
 }
 export interface BusyRange {
   start_date: string;
