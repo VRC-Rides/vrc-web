@@ -115,6 +115,29 @@ test("taken dates: nearest free dates, other cars, one tap applies a window", as
   await expect(page.getByTestId("taken-help")).toHaveCount(0);
 });
 
+test("taken dates: the free dates are on the first screen of a laptop, right under the dates", async ({
+  page,
+}) => {
+  await mockTaken(page, { alternatives: [alt("81 miles from this car")] });
+  for (const [width, height] of [
+    [1280, 720],
+    [1366, 768],
+    [1536, 864],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await openCar(page, INSTANT);
+    const first = page.getByTestId("taken-help").getByTestId("nearest-window").first();
+    await expect(first).toBeVisible();
+    const box = (await first.boundingBox())!;
+    expect(
+      box.y + box.height,
+      `${width}x${height}: nearest free dates below the screen`,
+    ).toBeLessThanOrEqual(height);
+    // Empty time boxes ("No time free") are not shown while the dates are taken.
+    await expect(page.getByText("No time free")).toHaveCount(0);
+  }
+});
+
 test("taken dates: says plainly when no other car is free", async ({ page }) => {
   await mockTaken(page, { alternatives: [] });
   await openCar(page, INSTANT);

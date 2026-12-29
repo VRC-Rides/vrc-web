@@ -253,22 +253,53 @@ export function BookingWidget({
               : busy.some((b) => iso >= b.start_date && iso <= b.end_date)
           }
         />
-        <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(8*var(--u))),1fr))] gap-2">
-          <TimeSelect
-            id="book-start-time"
-            label="Pickup time"
-            value={startTime}
-            options={startSlots}
-            onChange={setStartTime}
-          />
-          <TimeSelect
-            id="book-end-time"
-            label="Return time"
-            value={endTime}
-            options={endSlots}
-            onChange={setEndTime}
-          />
-        </div>
+        {clash ? (
+          <div className="space-y-[calc(0.8*var(--u))] pt-3" data-testid="taken-help">
+            <p role="alert" className="text-danger">
+              The car is not available at some of those dates and times.
+            </p>
+            {freeLoading ? (
+              <p className="text-textMuted">Looking for free dates and other cars&hellip;</p>
+            ) : freeInfo ? (
+              <>
+                <NearestWindows nearest={freeInfo.nearest ?? []} pick={pick} heading="h3" />
+                {!(freeInfo.nearest ?? []).length ? (
+                  <p className="text-textMuted">No free dates of this length were found nearby.</p>
+                ) : null}
+                <OtherCars
+                  others={freeInfo.alternatives ?? []}
+                  alternativeHref={(c: Alternative) =>
+                    carHref(c.id, start, end, startTime, endTime)
+                  }
+                  heading="h3"
+                />
+                {!(freeInfo.alternatives ?? []).length ? (
+                  <p className="text-textMuted" data-testid="no-alternatives">
+                    No other cars are free for these dates and times.
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        {clash && !(startSlots.length && endSlots.length) ? null : (
+          <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(8*var(--u))),1fr))] gap-2">
+            <TimeSelect
+              id="book-start-time"
+              label="Pickup time"
+              value={startTime}
+              options={startSlots}
+              onChange={setStartTime}
+            />
+            <TimeSelect
+              id="book-end-time"
+              label="Return time"
+              value={endTime}
+              options={endSlots}
+              onChange={setEndTime}
+            />
+          </div>
+        )}
         <p className="text-textMuted mt-1 text-sm" data-testid="hours-note">
           Pickup and return between {timeLabel(hours.start)} and {timeLabel(hours.end)},{" "}
           {zoneName(car.timezone)}. Minimum {car.min_days} day{car.min_days === 1 ? "" : "s"}.
@@ -288,33 +319,6 @@ export function BookingWidget({
               </option>
             ))}
           </Select>
-        </div>
-      ) : null}
-      {clash ? (
-        <div className="space-y-[calc(0.8*var(--u))] pt-3" data-testid="taken-help">
-          <p role="alert" className="text-danger">
-            The car is not available at some of those dates and times.
-          </p>
-          {freeLoading ? (
-            <p className="text-textMuted">Looking for free dates and other cars&hellip;</p>
-          ) : freeInfo ? (
-            <>
-              <NearestWindows nearest={freeInfo.nearest ?? []} pick={pick} heading="h3" />
-              {!(freeInfo.nearest ?? []).length ? (
-                <p className="text-textMuted">No free dates of this length were found nearby.</p>
-              ) : null}
-              <OtherCars
-                others={freeInfo.alternatives ?? []}
-                alternativeHref={(c: Alternative) => carHref(c.id, start, end, startTime, endTime)}
-                heading="h3"
-              />
-              {!(freeInfo.alternatives ?? []).length ? (
-                <p className="text-textMuted" data-testid="no-alternatives">
-                  No other cars are free for these dates and times.
-                </p>
-              ) : null}
-            </>
-          ) : null}
         </div>
       ) : null}
       {quote ? (
