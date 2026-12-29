@@ -185,16 +185,20 @@ function RecentMessages({ booking, other }: { booking: Booking; other: string })
 
 function OtherPerson({ booking, other }: { booking: Booking; other: string }): JSX.Element {
   const isOwner = booking.viewer_role === "owner";
+  // One name, once: the owner's full name from the pickup details when there is one, never the "the owner" placeholder.
+  const real = other !== "the owner" && other !== "the renter" ? other : "";
+  const otherName = isOwner ? real : booking.pickup?.owner_name || real;
   return (
     <Card className="space-y-2">
       <h2 className="t-card">{isOwner ? "Renter" : "Owner"}</h2>
-      <p>{other}</p>
+      {otherName ? <p data-testid="other-person">{otherName}</p> : null}
       <h3 className="t-card mt-fl-s">{booking.pickup || !isOwner ? "Pickup" : "Times"}</h3>
       {booking.pickup ? (
         <>
           <PickupDetails
             pickup={booking.pickup}
             showOwner={!isOwner}
+            showOwnerName={false}
             empty={
               isOwner
                 ? "You have not added a pickup address to this car. Add it on the car's page."
@@ -207,7 +211,7 @@ function OtherPerson({ booking, other }: { booking: Booking; other: string }): J
             <p className="text-sm">Renter email: {booking.user_email}</p>
           ) : null}
         </>
-      ) : isOwner ? null : (
+      ) : isOwner || ["cancelled", "declined", "expired"].includes(booking.status) ? null : (
         <p className="text-textMuted text-sm">
           The exact address appears here once the booking is confirmed. Area: {booking.city}.
         </p>
@@ -376,7 +380,9 @@ export default function BookingPage(): JSX.Element {
                     Paid out 24 hours after the trip is completed.
                   </p>
                 ) : null}
-                <p className="text-textMuted text-sm">{POLICY_TEXT[b.cancellation_policy]}</p>
+                <p className="text-textMuted text-sm" data-testid="refund-rule">
+                  {b.late_pickup_text || POLICY_TEXT[b.cancellation_policy]}
+                </p>
               </Card>
               <OtherPerson booking={b} other={other} />
             </div>

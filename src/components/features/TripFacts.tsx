@@ -19,10 +19,13 @@ export function PickupDetails({
   pickup,
   empty,
   showOwner = true,
+  showOwnerName = true,
 }: {
   pickup: Booking["pickup"];
   /** False when the viewer is the owner. */
   showOwner?: boolean;
+  /** False when the name is already shown above (the owner's name appears once). */
+  showOwnerName?: boolean;
   /** What to say when the owner has not given an address yet. */
   empty?: string;
 }): JSX.Element | null {
@@ -50,10 +53,10 @@ export function PickupDetails({
       {notes ? <p data-testid="pickup-notes">{notes}</p> : null}
       {showOwner && (pickup.owner_name || pickup.owner_phone) ? (
         <p data-testid="pickup-owner">
-          Owner: {pickup.owner_name}
+          {showOwnerName ? `Owner: ${pickup.owner_name}` : pickup.owner_phone ? "Phone: " : ""}
           {pickup.owner_phone ? (
             <>
-              {pickup.owner_name ? ", " : ""}
+              {showOwnerName && pickup.owner_name ? ", " : ""}
               <a className="link" href={`tel:${pickup.owner_phone.replace(/[^\d+]/g, "")}`}>
                 {pickup.owner_phone}
               </a>

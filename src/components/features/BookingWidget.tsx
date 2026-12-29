@@ -20,6 +20,8 @@ import {
   DEFAULT_HOURS,
   freeEndSlots,
   freeStartSlots,
+  nowIn,
+  notPast,
   hourSlots,
   isTime,
   stretchFree,
@@ -92,10 +94,14 @@ export function BookingWidget({
     };
   }, [car.id]);
   const taken = avail?.busy ?? [];
-  const startSlots = freeStartSlots(slots, start, taken);
+  // Times that have passed today (in the car's zone) are not offered.
+  const upcoming = notPast(slots, start, nowIn(car.timezone));
+  const startSlots = freeStartSlots(upcoming, start, taken);
   // A time that became taken (new dates) shows the first free one instead.
   const startTime = startSlots.includes(startPick) ? startPick : (startSlots[0] ?? startPick);
-  const endSlots = freeEndSlots(slots, start, startTime, end, taken);
+  const endSlots = freeEndSlots(slots, start, startTime, end, taken).filter(
+    (t) => notPast([t], end, nowIn(car.timezone)).length > 0,
+  );
   const endTime = endSlots.includes(endPick) ? endPick : (endSlots[0] ?? endPick);
   // The price and any error belong to the dates and add-on they were asked for; new dates clear them.
   const [answer, setAnswer] = useState<{ key: string; quote?: Quote; error?: string } | null>(null);
@@ -303,6 +309,11 @@ export function BookingWidget({
             />
           </div>
         )}
+        {start && upcoming.length === 0 ? (
+          <p className="text-warning mt-1 text-sm" data-testid="no-times-left">
+            No pickup times are left on that day. Choose another day.
+          </p>
+        ) : null}
         <p className="text-textMuted mt-1 text-sm" data-testid="hours-note">
           Pickup and return between {timeLabel(hours.start)} and {timeLabel(hours.end)},{" "}
           {zoneName(car.timezone)}. Minimum {car.min_days} day{car.min_days === 1 ? "" : "s"}.
@@ -414,7 +425,8 @@ export function BookingWidget({
         </div>
       )}
       <p className="mt-[0.9em]">
-        {POLICY_REFUND[car.cancellation_policy] ?? POLICY_TEXT[car.cancellation_policy]}
+        {quote?.late_pickup_text ||
+          (POLICY_REFUND[car.cancellation_policy] ?? POLICY_TEXT[car.cancellation_policy])}
       </p>
       <p className="text-textMuted mt-[0.6em]">
         {car.instant_book
