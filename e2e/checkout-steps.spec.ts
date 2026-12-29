@@ -342,7 +342,7 @@ test("the taken dates page offers the nearest free dates and other cars, and kee
                     name: "1972 Chevrolet C10",
                     city: "Nampa",
                     neighborhood: "Old Town",
-                    distance_text: "5 miles from you",
+                    distance_text: "5 miles from this car",
                     daily_rate: "150.00",
                     currency: "USD",
                     total: "540.00",
@@ -359,7 +359,7 @@ test("the taken dates page offers the nearest free dates and other cars, and kee
   await expect(page.getByTestId("nearest-window")).toHaveCount(2);
   const car = page.getByTestId("alternative-car");
   await expect(car).toContainText("1972 Chevrolet C10");
-  await expect(car).toContainText("5 miles from you");
+  await expect(car).toContainText("5 miles from this car");
   await expect(car).toContainText("$150 a day");
   const href = (await car.getAttribute("href"))!;
   const alt = new URL(href, "http://x");

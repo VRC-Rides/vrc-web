@@ -174,22 +174,22 @@ test("miles in Boise, kilometers in Toronto, and never 0 km away", async ({ page
   await expect(page.getByTestId("car-card").first()).toContainText("In Toronto");
 });
 
-test("filter panels: Make with counts, a live Show N cars, and removable tags", async ({
+test("Make is chosen in the search box, shows as a removable tag", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "desktop", "the phone uses one sheet, tested below");
   await page.setViewportSize({ width: 1536, height: 730 });
   await page.goto("/vehicles", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Make", exact: true }).click();
-  const panel = page.getByRole("dialog", { name: "Make" });
-  await panel.getByLabel(/Chevrolet/).check();
-  const show = panel.getByRole("button", { name: /Show \d+ cars?/ });
-  await expect(show).toBeVisible();
-  const n = Number((await show.textContent())!.match(/\d+/)![0]);
-  await show.click();
+  // Make is chosen once, in the search box (not also as a filter button).
+  await expect(page.getByRole("button", { name: "Make", exact: true })).toHaveCount(0);
+  await page.locator("#search-make").fill("Chevrolet");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/make=Chevrolet/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/\d+ cars? to rent/);
+  await expect(page.getByTestId("car-card")).not.toHaveCount(17);
+  const n = await page.getByTestId("car-card").count();
   await expect(page.getByTestId("car-card")).toHaveCount(n);
-  await expect(page.getByRole("button", { name: "Make: Chevrolet" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove Chevrolet" })).toBeVisible();
   await page.getByRole("button", { name: "Remove Chevrolet" }).click();
   await expect(page).not.toHaveURL(/make=/);
 });
