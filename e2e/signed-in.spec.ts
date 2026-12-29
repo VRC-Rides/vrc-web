@@ -122,6 +122,43 @@ test("trip page, renter: stages, next step with its button, price, deposit", asy
   await expect(page.getByText("$500").first()).toBeVisible();
 });
 
+test("trip page, renter: a held card waiting for the owner is said once, and not as accepted", async ({
+  page,
+}) => {
+  await login(page, "renter@example.com");
+  await openTrip(page, {
+    status: "held",
+    instant_book: false,
+    accepted_at: null,
+    owner_approved_at: null,
+    awaiting: ["owner"],
+    can_pay: false,
+    expires_at: new Date(Date.now() + 20 * 3600_000).toISOString(),
+  });
+  await expect(page.getByTestId("held-notice")).toContainText("Card held. Waiting for: owner");
+  await expect(page.getByText(/Card held\. Waiting for/)).toHaveCount(1);
+  await expect(page.getByTestId("trip-stage-now")).toHaveText(
+    "Now: Waiting for the owner to accept",
+  );
+});
+
+test("trip page, owner: a held request says it waits for my answer, not that it is accepted", async ({
+  page,
+}) => {
+  await login(page, "owner@example.com");
+  await openTrip(page, {
+    viewer_role: "owner",
+    status: "held",
+    instant_book: false,
+    accepted_at: null,
+    owner_approved_at: null,
+    awaiting: ["owner"],
+    can_pay: false,
+    expires_at: new Date(Date.now() + 20 * 3600_000).toISOString(),
+  });
+  await expect(page.getByTestId("trip-stage-now")).toHaveText("Now: Waiting for your answer");
+});
+
 test("trip page, renter: declined is shown plainly", async ({ page }) => {
   await login(page, "renter@example.com");
   await openTrip(page, { status: "declined", can_pay: false, accepted_at: null });
