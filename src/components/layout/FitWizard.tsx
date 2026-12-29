@@ -162,15 +162,16 @@ export function FitWizard({
   const formRef = useRef<HTMLFormElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
   const pushed = useRef(0);
   const [measure, setMeasure] = useState<{
     heights: Record<string, number>;
     avail: number;
     gap: number;
     cols: number;
-    /** The least height that shows the tallest question whole, with the top and the button bar. */
-    floor: number;
-  }>({ heights: {}, avail: 0, gap: 0, cols: 1, floor: 0 });
+    /** The top, the tallest question and the button bar do not fit together: the whole step scrolls. */
+    cramped: boolean;
+  }>({ heights: {}, avail: 0, gap: 0, cols: 1, cramped: false });
   const [typing, setTyping] = useState(false);
   const typingRef = useRef(false);
   const readRef = useRef<() => void>(() => undefined);
@@ -218,47 +219,57 @@ export function FitWizard({
         heights[el.dataset.part!] = Math.ceil(el.offsetHeight);
       });
       const cs = getComputedStyle(content);
+      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const bar = barRef.current;
+      const barHeight = bar ? bar.offsetHeight + parseFloat(getComputedStyle(bar).marginTop) : 0;
+      // Decide with the footer links counted, wherever they are now, so the choice stays put once made.
+      const foot = footerRef.current;
+      const fullBar = barHeight + (foot && bar && !bar.contains(foot) ? foot.offsetHeight : 0);
+      const tallest = Math.max(0, ...Object.values(heights));
+      // The room the form is given does not depend on how it lays itself out, so this does not flip back and forth.
+      const room = formRef.current?.parentElement?.clientHeight ?? 0;
+      const head = headRef.current?.offsetHeight ?? 0;
+      // With very large text in a very short window, the top, one question and the button bar may not fit
+      // together. Then the whole step scrolls (the page itself cannot) and the button bar stays pinned at the
+      // bottom, so the question is never cut off and the button is always on screen.
+      const cramped = room > 0 && head + tallest + pad + fullBar > room + 0.5;
       const avail = Math.floor(
-        content.clientHeight -
-          parseFloat(cs.paddingTop) -
-          parseFloat(cs.paddingBottom) -
-          (snug && barRef.current
-            ? barRef.current.offsetHeight + parseFloat(getComputedStyle(barRef.current).marginTop)
-            : 0),
+        cramped
+          ? // At least 1: no room at all would read as "not measured yet" and put every question on one page.
+            Math.max(1, room - head - pad - barHeight)
+          : content.clientHeight - pad - (snug ? barHeight : 0),
       );
       const ics = getComputedStyle(inner);
       const gap = parseFloat(ics.rowGap) || 0;
       // Two fields across when each gets at least 13 units of width (the unit grows with the text).
       const unit = (parseFloat(ics.fontSize) || 16) / 0.92;
       const cols = inner.clientWidth >= 2 * 13 * unit + gap ? 2 : 1;
-      // Even with very large text in a very short window, the tallest question stays whole: the form
-      // keeps at least this height, and the page scrolls instead (the button bar stays on screen).
-      const tallest = Math.max(0, ...Object.values(heights));
-      const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-      const floor = Math.ceil(
-        (headRef.current?.offsetHeight ?? 0) + tallest + pad + (barRef.current?.offsetHeight ?? 0),
-      );
       setMeasure((m) => {
         const same =
-          m.floor === floor &&
+          m.cramped === cramped &&
           m.avail === avail &&
           m.gap === gap &&
           m.cols === cols &&
           Object.keys(heights).length === Object.keys(m.heights).length &&
           Object.entries(heights).every(([k, v]) => m.heights[k] === v);
-        return same ? m : { heights, avail, gap, cols, floor };
+        return same ? m : { heights, avail, gap, cols, cramped };
       });
     };
     readRef.current = read;
     read();
     const ro = new ResizeObserver(read);
-    ro.observe(content);
-    if (barRef.current) ro.observe(barRef.current);
+    const watch = (): void => {
+      ro.observe(content);
+      if (barRef.current) ro.observe(barRef.current);
+      if (headRef.current) ro.observe(headRef.current);
+      const parent = formRef.current?.parentElement;
+      if (parent) ro.observe(parent);
+    };
+    watch();
     inner.querySelectorAll("[data-part]").forEach((el) => ro.observe(el));
     const mo = new MutationObserver(() => {
       ro.disconnect();
-      ro.observe(content);
-      if (barRef.current) ro.observe(barRef.current);
+      watch();
       inner.querySelectorAll("[data-part]").forEach((el) => ro.observe(el));
       read();
     });
@@ -363,12 +374,14 @@ export function FitWizard({
   const segments = sectionCount > 1 ? sectionCount : pages.length;
   const segment = sectionCount > 1 ? (page?.section ?? 0) : index;
 
+  // When the whole step scrolls, the bar keeps only the buttons; the footer links scroll with the question.
+  const inBar = snug && !measure.cramped;
   const bar = (
     <div
       ref={barRef}
       className={cn(
         "bg-bg sticky bottom-0 z-10 shrink-0 py-[var(--space-xs)]",
-        snug ? "" : "border-border px-gutter border-t",
+        inBar ? "" : "border-border px-gutter border-t",
       )}
     >
       {error ? (
@@ -398,7 +411,11 @@ export function FitWizard({
           {last ? finishLabel : nextLabel}
         </Button>
       </div>
-      {footer ? <div className="mt-1">{footer}</div> : null}
+      {footer && !measure.cramped ? (
+        <div ref={footerRef} className="pt-1">
+          {footer}
+        </div>
+      ) : null}
     </div>
   );
 
@@ -407,8 +424,10 @@ export function FitWizard({
       ref={formRef}
       onSubmit={(e) => void onSubmit(e)}
       noValidate
-      className="flex max-h-[calc(64*var(--u))] min-h-0 flex-1 flex-col"
-      style={{ minHeight: measure.floor || undefined }}
+      className={cn(
+        "flex max-h-[calc(64*var(--u))] min-h-0 flex-1 flex-col",
+        measure.cramped && "overflow-y-auto",
+      )}
       data-testid={testId}
       data-step={page?.id}
       data-room={`${measure.avail}/${measure.gap}/${measure.cols}`}
@@ -437,8 +456,12 @@ export function FitWizard({
       </div>
       <div
         ref={contentRef}
-        className="px-gutter min-h-0 flex-1 overflow-y-auto py-[var(--space-xs)]"
+        className={cn(
+          "px-gutter py-[var(--space-xs)]",
+          measure.cramped ? "flex-none" : "min-h-0 flex-1 overflow-y-auto",
+        )}
         data-testid="wizard-content"
+        data-cramped={measure.cramped || undefined}
       >
         <div
           ref={innerRef}
@@ -479,9 +502,14 @@ export function FitWizard({
             }),
           )}
         </div>
-        {snug ? bar : null}
+        {inBar ? bar : null}
+        {footer && measure.cramped ? (
+          <div ref={footerRef} className="pt-1">
+            {footer}
+          </div>
+        ) : null}
       </div>
-      {snug ? null : bar}
+      {inBar ? null : bar}
     </form>
   );
 }
