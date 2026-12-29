@@ -20,7 +20,7 @@ export interface StripeConfirmPaymentParams {
 }
 
 export interface StripeElements {
-  create(type: "payment", options?: Record<string, unknown>): StripeElement;
+  create(type: "payment" | "card", options?: Record<string, unknown>): StripeElement;
 }
 
 export interface StripeElement {
@@ -29,7 +29,12 @@ export interface StripeElement {
 }
 
 export interface Stripe {
-  elements(options: StripeElementsOptions): StripeElements;
+  elements(options?: StripeElementsOptions): StripeElements;
+  /** A card typed into a card element becomes a payment method id; no card data reaches our server. */
+  createPaymentMethod(params: {
+    type: "card";
+    card: StripeElement;
+  }): Promise<{ paymentMethod?: { id: string }; error?: { message?: string } }>;
   confirmPayment(
     params: StripeConfirmPaymentParams,
   ): Promise<{ error?: { message?: string; type?: string } }>;

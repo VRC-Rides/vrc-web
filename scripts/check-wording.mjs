@@ -1,6 +1,6 @@
 // Visible text uses American spelling and one word per thing: license, Transmission, canceled.
-// "Mileage" is the car's figure and "odometer" the dial, so a reading taken off the dial is an
-// odometer reading, never a mileage reading. API fields, URLs and stored values keep their names (licence_required, "cancelled"),
+// Visible text says "mileage", never "odometer" (API fields and stored values keep theirs).
+// API fields, URLs and stored values keep their names (licence_required, "cancelled"),
 // so only whole words that read as text are checked.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -13,7 +13,7 @@ const word = (w) => new RegExp(`(?<![.\\w"'\`])${w}(?![\\w"'\`:)])`, "g");
 const RULES = [
   [word("[Ll]icences?"), "license"],
   [word("[Gg]earbox(?:es)?"), "Transmission"],
-  [/[Mm]ileage reading/g, "Odometer reading (the dial); Mileage is the car's figure"],
+  [word("[Oo]dometers?"), "mileage"],
   [word("[Cc]ancell(?:ed|ing)"), "canceled / canceling"],
   [word("[Cc]olours?"), "color"],
   [word("[Ff]avourites?"), "favorite"],

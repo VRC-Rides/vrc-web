@@ -16,7 +16,9 @@ const VERB: Record<string, string> = {
   trip_ending: "Open trip",
   check_in_needed: "Record check",
   check_out_needed: "Record check",
-  claim_to_answer: "See claim",
+  difference_to_accept: "Review readings",
+  deposit_card_needed: "Add a card",
+  claim_to_answer: "Answer the claim",
   review_to_write: "Write review",
   unread_messages: "Read",
   license_needed: "Add license",
@@ -33,6 +35,8 @@ const DUE_WORD: Record<string, string> = {
   check_in_needed: "Pickup",
   trip_ending: "Return by",
   check_out_needed: "Return was due",
+  deposit_card_needed: "Pickup",
+  claim_to_answer: "Answer by",
 };
 
 /** What needs me now, from the API. Loads once; hides itself while loading or on error. */

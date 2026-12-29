@@ -8,6 +8,7 @@ import { Notice, StatusBadge } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
 import { useAction } from "@/hooks/useLoad";
 import { localDate, money } from "@/lib/format";
 import { market, type Offer } from "@/lib/vrc";
@@ -24,6 +25,8 @@ export function OfferItem({
   const { busy, error, run } = useAction();
   const [counter, setCounter] = useState("");
   const [showCounter, setShowCounter] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const mine = offer.viewer_party === "seller";
   const fromLabel =
     offer.made_by === "buyer"
       ? offer.viewer_party === "buyer"
@@ -50,6 +53,11 @@ export function OfferItem({
           <p className="t-card price">
             {fromLabel}: {money(offer.amount, offer.currency)}
           </p>
+          {offer.asking_price ? (
+            <p className="text-textMuted text-sm" data-testid="asking-price">
+              Asking price: {money(offer.asking_price, offer.currency)}
+            </p>
+          ) : null}
           <p className="text-textMuted text-sm">
             {localDate(offer.created_at)}
             {offer.status === "pending"
@@ -60,6 +68,14 @@ export function OfferItem({
         <StatusBadge status={offer.status} />
       </div>
       {offer.message ? <p className="italic">&ldquo;{offer.message}&rdquo;</p> : null}
+      {offer.closed_reason ? (
+        <Notice tone="warning">
+          <p data-testid="closed-reason">
+            {offer.viewer_party === "seller" ? "Reason you gave" : "Reason from the seller"}:{" "}
+            {offer.closed_reason}
+          </p>
+        </Notice>
+      ) : null}
       {offer.contacts ? (
         <Notice tone="success">
           <p className="font-medium">Offer accepted. Contact each other to complete the sale:</p>
@@ -79,7 +95,7 @@ export function OfferItem({
       ) : null}
       {offer.can_respond ? (
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" loading={busy} onClick={() => act("accept")}>
+          <Button size="sm" loading={busy} onClick={() => setConfirming(true)}>
             Accept
           </Button>
           <Button
@@ -126,6 +142,32 @@ export function OfferItem({
           </Button>
         </div>
       ) : null}
+      <Modal open={confirming} title="Accept this offer?" onClose={() => setConfirming(false)}>
+        <div className="space-y-fl-s" data-testid="confirm-offer">
+          <p>
+            {mine
+              ? `You accept ${money(offer.amount, offer.currency)} from ${offer.buyer_name}. The listing goes under offer, the other offers are closed, and you and the buyer see each other's contact details.`
+              : `You accept ${money(offer.amount, offer.currency)}. The seller and you see each other's contact details to complete the sale.`}
+          </p>
+          <p className="text-textMuted text-sm">
+            VRC Rides does not handle payment or title transfer.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              loading={busy}
+              onClick={async () => {
+                await act("accept");
+                setConfirming(false);
+              }}
+            >
+              Yes, accept
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              Go back
+            </Button>
+          </div>
+        </div>
+      </Modal>
       <FormError message={error} />
     </Card>
   );

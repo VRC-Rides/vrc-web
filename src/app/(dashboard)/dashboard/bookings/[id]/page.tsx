@@ -2,20 +2,18 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
+import { EndedNotice, OwnerRequest } from "@/components/features/RequestAnswer";
 import { DepositNote, noDepositHeld, PickupDetails } from "@/components/features/TripFacts";
 import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
-import {
-  CancelPanel,
-  ChecksPanel,
-  checkInOpensAt,
-  DamageClaimPanel,
-  ReviewPanel,
-} from "@/components/features/TripPanels";
-import { FormError, TextArea } from "@/components/common/Fields";
+import { CancelPanel, ReviewPanel } from "@/components/features/TripPanels";
+import { ChecksPanel } from "@/components/features/TripSteps";
+import { ClaimPanel } from "@/components/features/Claims";
+import { DepositActions } from "@/components/features/DepositCard";
+import { FormError } from "@/components/common/Fields";
 import { Async, Notice, StatusBadge } from "@/components/common/States";
 import { TripStages } from "@/components/features/TripStages";
 import { Button, buttonClass } from "@/components/ui/Button";
@@ -32,65 +30,6 @@ import {
 } from "@/lib/format";
 import { bookings, cars, inbox, type Booking } from "@/lib/vrc";
 
-function OwnerRequest({ booking, onDone }: { booking: Booking; onDone: () => void }): JSX.Element {
-  const [reason, setReason] = useState("");
-  const { busy, error, run } = useAction();
-  return (
-    <Card className="space-y-fl-s">
-      <h2 className="t-card">New request</h2>
-      {booking.renter_message ? (
-        <p className="text-sm italic">&ldquo;{booking.renter_message}&rdquo;</p>
-      ) : null}
-      <p className="text-sm">
-        {booking.status === "held" ? (
-          <>
-            The renter&apos;s card is held, not charged. Accepting approves your side; the card is
-            charged once the driver&apos;s license and insurance are also approved. Decide by{" "}
-            {localDate(booking.expires_at, booking.timezone, true)}. If you do not answer, the hold
-            is released.
-          </>
-        ) : (
-          <>
-            Accepting gives the renter 60 minutes to pay. Dates are held until then. The request
-            expires {localDate(booking.expires_at, booking.timezone, true)}.
-          </>
-        )}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          loading={busy}
-          onClick={() =>
-            run(async () => {
-              await bookings.accept(booking.id);
-              onDone();
-            })
-          }
-        >
-          Accept
-        </Button>
-        <Button
-          variant="secondary"
-          loading={busy}
-          onClick={() =>
-            run(async () => {
-              await bookings.decline(booking.id, reason);
-              onDone();
-            })
-          }
-        >
-          Decline
-        </Button>
-      </div>
-      <TextArea
-        label="Note to the renter if you decline (optional)"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-      />
-      <FormError message={error} />
-    </Card>
-  );
-}
-
 function firstName(full: string | undefined | null): string {
   return (full ?? "").trim().split(/\s+/)[0] ?? "";
 }
@@ -100,15 +39,19 @@ function nextStep(
   b: Booking,
   role: Booking["viewer_role"],
   other: string,
+  reviewed = false,
 ): { text: ReactNode; button?: { label: string; href: string } } | null {
   const when = (iso: string | null | undefined): string => localDate(iso, b.timezone, true);
-  const checkOpens = checkInOpensAt(b);
-  const checkOpen = Date.now() >= checkOpens;
+  // The deadline as the server words it, with the time zone named.
+  const by = b.expires_text || when(b.expires_at);
+  const pickup = b.trip_steps?.pickup;
+  const checkOpen = !!pickup?.open;
+  const opensText = pickup?.opens_text ?? "24 hours before pickup";
   if (role === "renter") {
     switch (b.status) {
       case "requested":
         return {
-          text: `Waiting for ${other} to accept, by ${when(b.expires_at)}. You have not been charged.`,
+          text: `Waiting for ${other} to accept, by ${by}. You have not been charged.`,
         };
       case "held":
         // The held notice above says what the card waits for and when; not repeated here.
@@ -116,7 +59,7 @@ function nextStep(
       case "awaiting_payment":
       case "created":
         return {
-          text: `Give your card by ${when(b.expires_at)} to keep your dates. ${b.hold_text ?? ""}`.trim(),
+          text: `Give your card by ${by} to keep your dates. ${b.hold_text ?? ""}`.trim(),
           button: b.can_pay
             ? { label: "Go to checkout", href: `${ROUTES.BOOKING_PAYMENT}?bookingId=${b.id}` }
             : undefined,
@@ -125,7 +68,7 @@ function nextStep(
         return {
           text: checkOpen
             ? `Pick up on ${when(b.start_at)}. Record the pickup check with the owner.`
-            : `Pickup is on ${when(b.start_at)}. The pickup check opens ${when(new Date(checkOpens).toISOString())}.`,
+            : `Pickup is on ${when(b.start_at)}. The pickup check opens at ${opensText}.`,
           button: checkOpen ? { label: "Record pickup check", href: "#checks" } : undefined,
         };
       case "in_progress":
@@ -134,6 +77,7 @@ function nextStep(
           button: { label: "Record return check", href: "#checks" },
         };
       case "completed":
+        if (reviewed) return { text: "Trip finished. Thank you for your review." };
         return {
           text: "Trip finished. A short review helps the next renter and the owner.",
           button: { label: "Write a review", href: "#review" },
@@ -149,16 +93,16 @@ function nextStep(
       case "held":
         if (b.can_accept) return null; // the accept and decline box says it
         return {
-          text: `${other}'s card is held. Waiting for approval${b.awaiting?.length ? `: ${awaitingList(b.awaiting)}` : ""}, by ${when(b.expires_at)}.`,
+          text: `${other}'s card is held. Waiting for approval${b.awaiting?.length ? `: ${awaitingList(b.awaiting)}` : ""}, by ${by}.`,
         };
       case "awaiting_payment":
       case "created":
-        return { text: `Waiting for ${other} to give a card, by ${when(b.expires_at)}.` };
+        return { text: `Waiting for ${other} to give a card, by ${by}.` };
       case "confirmed":
         return {
           text: checkOpen
             ? `Hand over the car on ${when(b.start_at)}. Record the pickup check with the renter.`
-            : `${other} picks up on ${when(b.start_at)}. The pickup check opens 24 hours before.`,
+            : `${other} picks up on ${when(b.start_at)}. The pickup check opens at ${opensText}.`,
           button: checkOpen ? { label: "Record pickup check", href: "#checks" } : undefined,
         };
       case "in_progress":
@@ -167,6 +111,10 @@ function nextStep(
           button: { label: "Record return check", href: "#checks" },
         };
       case "completed":
+        if (reviewed)
+          return {
+            text: "Trip finished. You are paid 24 hours after the return. Report damage within 48 hours.",
+          };
         return {
           text: "Trip finished. You are paid 24 hours after the return. Report damage within 48 hours, and review the renter.",
           button: { label: "Review the renter", href: "#review" },
@@ -273,6 +221,11 @@ function OtherPerson({ booking, other }: { booking: Booking; other: string }): J
 export default function BookingPage(): JSX.Element {
   const { id } = useParams<{ id: string }>();
   const { data: b, loading, error, reload } = useLoad(() => bookings.get(id), [id]);
+  const { data: written } = useLoad(
+    () =>
+      b?.status === "completed" ? bookings.reviews(Number(id)) : Promise.reject(new Error("wait")),
+    [id, b?.status],
+  );
   const { data: req, reload: reloadReq } = useLoad(() => bookings.requirements(id), [id]);
   const { data: car } = useLoad(
     () => (b ? cars.get(b.vehicle) : Promise.reject(new Error("wait"))),
@@ -291,8 +244,15 @@ export default function BookingPage(): JSX.Element {
           ["requested", "awaiting_payment", "held", "confirmed"].includes(b.status) ||
           (role === "admin" && b.status === "in_progress");
         const tripStarted = ["confirmed", "in_progress", "completed"].includes(b.status);
-        const step = nextStep(b, role, other);
+        const mine = role === "owner" ? "owner_to_renter" : "renter_to_owner";
+        const step = nextStep(
+          b,
+          role,
+          other,
+          (written ?? []).some((r) => r.direction === mine),
+        );
         const days = `${b.days} day${b.days === 1 ? "" : "s"}`;
+        const ended = b.money_state === "ended";
         return (
           <div className="space-y-fl-m">
             <div>
@@ -332,18 +292,13 @@ export default function BookingPage(): JSX.Element {
                 </div>
               </Notice>
             ) : null}
-            {b.status === "cancelled" ? (
+            {b.outcome_text || b.status === "declined" ? <EndedNotice booking={b} /> : null}
+            {!b.outcome_text && b.status === "cancelled" ? (
               <Notice tone="warning">
                 {canceledText(b)} {b.cancellation_reason}
               </Notice>
             ) : null}
-            {b.status === "declined" ? (
-              <Notice>
-                This booking was refused. The hold on your card is released and you were not
-                charged. Pick other dates or another car.
-              </Notice>
-            ) : null}
-            {b.status === "expired" ? (
+            {!b.outcome_text && b.status === "expired" ? (
               <Notice>
                 This booking ran out of time before it was approved. You were not charged.
               </Notice>
@@ -351,7 +306,7 @@ export default function BookingPage(): JSX.Element {
 
             <div className="gap-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(22*var(--u))),1fr))]">
               <Card className="space-y-fl-s">
-                <h2 className="t-card">{isOwner ? "Earnings" : "Price"}</h2>
+                <h2 className="t-card">{ended ? "Booking" : isOwner ? "Earnings" : "Price"}</h2>
                 <PriceLines
                   currency={b.currency}
                   lines={[
@@ -365,12 +320,14 @@ export default function BookingPage(): JSX.Element {
                     ...(Number(b.tax_amount)
                       ? [{ label: `Tax (${b.tax_percent}%)`, amount: b.tax_amount }]
                       : []),
-                    {
-                      label: role === "renter" ? "You pay" : "Renter pays",
-                      amount: b.total_amount,
-                      strong: !isOwner,
-                    },
-                    ...(Number(b.deposit_amount) && !noDepositHeld(b)
+                    ended
+                      ? { label: "Booking total", amount: b.total_amount, muted: true }
+                      : {
+                          label: role === "renter" ? "You pay" : "Renter pays",
+                          amount: b.total_amount,
+                          strong: !isOwner,
+                        },
+                    ...(Number(b.deposit_amount) && !noDepositHeld(b) && !ended
                       ? [
                           {
                             label: "Deposit, held not charged",
@@ -379,7 +336,7 @@ export default function BookingPage(): JSX.Element {
                           },
                         ]
                       : []),
-                    ...(isOwner || role === "admin"
+                    ...((isOwner || role === "admin") && !ended
                       ? [
                           {
                             label: "VRC Rides commission",
@@ -403,7 +360,8 @@ export default function BookingPage(): JSX.Element {
                     card about 24 hours before pickup and released after a clean return.
                   </p>
                 ) : null}
-                {isOwner ? (
+                <DepositActions booking={b} onDone={reload} />
+                {isOwner && !ended ? (
                   <p className="text-textMuted text-sm">
                     Paid out 24 hours after the trip is completed.
                   </p>
@@ -436,14 +394,12 @@ export default function BookingPage(): JSX.Element {
                 )}
               </Card>
             ) : null}
-            {tripStarted && role !== "admin" ? (
+            {tripStarted ? (
               <div id="checks" className="scroll-mt-24">
                 <ChecksPanel booking={b} onDone={reload} />
               </div>
             ) : null}
-            {isOwner && ["in_progress", "completed"].includes(b.status) ? (
-              <DamageClaimPanel booking={b} />
-            ) : null}
+            <ClaimPanel booking={b} onDone={reload} />
             {b.status === "completed" ? (
               <div id="review" className="scroll-mt-24">
                 <ReviewPanel booking={b} />

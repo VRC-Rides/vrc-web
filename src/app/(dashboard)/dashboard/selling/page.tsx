@@ -3,6 +3,8 @@
 import Link from "next/link";
 
 import { CarPhoto, photoUrl } from "@/components/features/Cards";
+import { TradeBlockNotice } from "@/components/features/TradeBlockNotice";
+import { useTradeBlock } from "@/lib/tradeBlock";
 import { TodoList, useTodo } from "@/components/features/TodoList";
 import { Async, Empty, Notice, PageTitle, StatusBadge } from "@/components/common/States";
 import { buttonClass } from "@/components/ui/Button";
@@ -13,6 +15,7 @@ import { carName, money } from "@/lib/format";
 import { market } from "@/lib/vrc";
 
 export default function SellingPage(): JSX.Element {
+  const block = useTradeBlock();
   const { data, loading, error, reload } = useLoad(() => market.mine());
   const { items: todoItems } = useTodo();
   return (
@@ -21,11 +24,14 @@ export default function SellingPage(): JSX.Element {
         title="Selling"
         subtitle="Your cars for sale, and offers waiting for your answer."
         actions={
-          <Link href={ROUTES.SELLING_NEW} className={buttonClass("primary", "md")}>
-            Sell a car
-          </Link>
+          block ? undefined : (
+            <Link href={ROUTES.SELLING_NEW} className={buttonClass("primary", "md")}>
+              Sell a car
+            </Link>
+          )
         }
       />
+      {block ? <TradeBlockNotice block={block} /> : null}
       <TodoList
         items={todoItems}
         kinds={["offer_to_answer", "listing_incomplete", "unread_messages"]}
@@ -78,7 +84,7 @@ export default function SellingPage(): JSX.Element {
           ) : (
             <Empty
               message="You have no cars for sale yet. Listing is free and takes a few minutes."
-              action={{ label: "Sell a car", href: ROUTES.SELLING_NEW }}
+              action={block ? undefined : { label: "Sell a car", href: ROUTES.SELLING_NEW }}
             />
           )
         }

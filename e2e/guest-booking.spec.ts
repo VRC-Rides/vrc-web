@@ -18,7 +18,7 @@ async function walk(page: Page, last: string, steps: Record<string, () => Promis
     "Last name": "Guest",
     Email: "sam@example.com",
     "Mobile phone": "2085550100",
-    "License number": "D1234567",
+    "Driver's license number": "D1234567",
     "Issuing state or province": "ID",
     "Expiry date": "2031-05-01",
     "Date of birth": "1990-02-03",
@@ -114,7 +114,7 @@ test("guest checkout asks only for what this booking needs", async ({ page }) =>
   await expect(page.getByLabel("First name")).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByLabel("Mobile phone")).toBeVisible();
-  await expect(page.getByLabel("License number")).toHaveCount(0);
+  await expect(page.getByLabel("Driver's license number")).toHaveCount(0);
   await expect(page.getByLabel("Insurer")).toHaveCount(0);
   await page.goto(`${CHECKOUT}&guest=1&step=message`);
   await expect(page.getByLabel("Message to the owner (optional)")).toBeVisible();
@@ -172,9 +172,9 @@ test("self-drive with insurance needed shows the license and the insurance, plus
   await page.goto(`${CHECKOUT}&guest=1&step=details`);
   await walk(page, "Continue to card", {
     license: async () => {
-      await expect(page.getByLabel("License number")).toBeVisible();
+      await expect(page.getByLabel("Driver's license number")).toBeVisible();
       await page.getByRole("button", { name: "Use sample documents" }).click();
-      await expect(page.getByLabel("License number")).toBeDisabled();
+      await expect(page.getByLabel("Driver's license number")).toBeDisabled();
     },
     insurance: async () => {
       await expect(page.getByLabel("Insurer")).toBeVisible();
@@ -360,7 +360,7 @@ test("trip page: keep trips and lost link handle every answer, and never mention
 
   await page.goto("/trip");
   await page.getByLabel("Email").fill("someone@example.com");
-  await page.getByRole("button", { name: "Send my links" }).click();
+  await page.getByRole("button", { name: "Resend my trip link" }).click();
   await expect(
     page.getByText("If that email has guest trips, we sent their links to it."),
   ).toBeVisible();

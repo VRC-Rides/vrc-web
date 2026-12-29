@@ -350,7 +350,7 @@ export function CarPricing({ car, set }: SectionProps): JSX.Element {
           max={99}
           value={car.min_renter_age ?? 25}
           onChange={(e) => set({ min_renter_age: Number(e.target.value) })}
-          helperText="Renters need an approved license valid through the return date."
+          helperText="Renters need an approved driver's license valid through the return date."
         />
       ) : null}
       <Input

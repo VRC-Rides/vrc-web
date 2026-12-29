@@ -20,7 +20,7 @@ export function TripMessages({
   onStarted: () => void;
 }): JSX.Element {
   const [text, setText] = useState("");
-  const { data, reload } = useLoad(
+  const { data, reload, setData } = useLoad(
     async () =>
       conversationId
         ? inbox.messages(conversationId)
@@ -32,12 +32,31 @@ export function TripMessages({
   async function submit(): Promise<void> {
     const body = text.trim();
     if (!body) return;
-    const ok = await send.run(async () => {
-      if (conversationId) await inbox.send(conversationId, body);
-      else await inbox.start({ booking: booking.id, body });
-    });
-    if (!ok) return;
+    // Show it at once; the server's copy replaces it when the answer comes.
+    const before = data ?? [];
+    if (conversationId)
+      setData([
+        ...before,
+        {
+          id: -Date.now(),
+          body,
+          created_at: new Date().toISOString(),
+          is_mine: true,
+          sender_name: "You",
+        },
+      ]);
     setText("");
+    const ok = await send.run(async () => {
+      if (conversationId) {
+        const res = await inbox.send(conversationId, body);
+        setData([...before, res.data]);
+      } else await inbox.start({ booking: booking.id, body });
+    });
+    if (!ok) {
+      if (conversationId) setData(before);
+      setText(body);
+      return;
+    }
     if (conversationId) await reload();
     else onStarted();
   }

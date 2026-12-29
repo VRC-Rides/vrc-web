@@ -8,10 +8,12 @@ import { Empty, ListSkeleton, PageTitle } from "@/components/common/States";
 import { useLoad } from "@/hooks/useLoad";
 import { ROUTES } from "@/lib/constants";
 import { bookings, cars, market, rows, todo } from "@/lib/vrc";
+import { useTradeBlock } from "@/lib/tradeBlock";
 import { useAuth } from "@/providers/AuthProvider";
 
 export default function DashboardHome(): JSX.Element {
   const { user } = useAuth();
+  const block = useTradeBlock();
   const { data, loading } = useLoad(async () => {
     const [list, trips, myCars, myListings] = await Promise.all([
       todo.mine().catch(() => ({ data: { items: [] } })),
@@ -23,7 +25,7 @@ export default function DashboardHome(): JSX.Element {
       data: {
         items: list.data.items,
         trips: rows(trips.data).filter(
-          (b) => !["cancelled", "expired", "declined"].includes(b.status),
+          (b) => !["cancelled", "expired", "declined", "completed"].includes(b.status),
         ),
         hasCars: myCars.data.length > 0,
         hasListings: myListings.data.length > 0,
@@ -72,7 +74,7 @@ export default function DashboardHome(): JSX.Element {
           ) : null}
         </section>
       ) : null}
-      {nothingYet || quiet ? (
+      {(nothingYet || quiet) && !block ? (
         <p className="text-textMuted">
           Own a classic?{" "}
           <Link className="link" href={ROUTES.MY_CARS_NEW}>

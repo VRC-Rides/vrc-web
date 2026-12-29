@@ -1,5 +1,6 @@
 import type { ApiError, ApiResponse, HttpMethod } from "@/types/api";
 import { API_BASE_URL, ROUTES, STAGING_HEADERS, isProtectedPath } from "@/lib/constants";
+import { isSuspendedRefusal, setSuspendedText } from "@/lib/suspension";
 
 /** Paths where a 401 must not trigger refresh (avoid loops / wrong semantics). */
 const AUTH_PATHS_NO_REFRESH = new Set([
@@ -14,6 +15,11 @@ export const AUTH_EXPIRED_EVENT = "vrc:auth-expired";
 
 /** Event dispatched when the API says the account must verify its email (403 email_not_verified). */
 export const EMAIL_NOT_VERIFIED_EVENT = "vrc:email-not-verified";
+
+function notifySuspended(status: number, payload: unknown): void {
+  const detail = (payload as { detail?: string } | null)?.detail;
+  if (isSuspendedRefusal(status, detail)) setSuspendedText(detail as string);
+}
 
 function notifyIfEmailNotVerified(status: number, payload: unknown): void {
   const code = (payload as { code?: string } | null)?.code;
@@ -43,7 +49,23 @@ function dispatchSessionExpired(): void {
  * Renew the session. "expired" only when the API says the session is over (401/403); a busy or
  * unreachable API (rate limit, server error, no connection) is "busy" and never signs anyone out.
  */
-async function tryRefreshAccessToken(): Promise<"ok" | "expired" | "busy"> {
+let refreshInFlight: Promise<"ok" | "expired" | "busy"> | null = null;
+
+/**
+ * One renewal at a time per tab: calls that hit 401 together wait for the same answer instead of
+ * each asking the API. (Other tabs may renew at the same moment; the API keeps every issued
+ * refresh token valid until it ends the session, so that never signs anyone out.)
+ */
+function tryRefreshAccessToken(): Promise<"ok" | "expired" | "busy"> {
+  if (!refreshInFlight) {
+    refreshInFlight = refreshOnce().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+async function refreshOnce(): Promise<"ok" | "expired" | "busy"> {
   try {
     const r = await fetch(`${API_BASE_URL}/api/auth/refresh/`, {
       method: "POST",
@@ -90,6 +112,7 @@ const TRIP_PATHS = [
   "/api/conversations/",
   "/api/licenses/",
   "/api/booking-insurance/",
+  "/api/trip-photos/",
 ];
 
 /** "Authorization: Trip <token>" for a guest path while a guest page has set a token; else nothing. */
@@ -197,6 +220,7 @@ async function request<T>(
 
   if (!response.ok) {
     notifyIfEmailNotVerified(response.status, payload);
+    notifySuspended(response.status, payload);
     const normalizedError: ApiError = {
       message:
         (payload as { detail?: string; message?: string } | null)?.detail ??
@@ -231,11 +255,19 @@ export function apiPost<T, B = unknown>(
  * GET a file with the session cookie and return it as a Blob (e.g. "download my data").
  * Throws the same normalized error as other calls.
  */
-export async function apiGetBlob(path: string): Promise<{ blob: Blob; filename: string | null }> {
+export async function apiGetBlob(
+  path: string,
+  isRetryAfterRefresh = false,
+): Promise<{ blob: Blob; filename: string | null }> {
   const response = await send(`${API_BASE_URL}${path}`, {
     credentials: "include",
     headers: { ...STAGING_HEADERS, ...tripHeaders(path) },
   });
+  if (response.status === 401 && !tripToken && !isRetryAfterRefresh) {
+    const renewed = await tryRefreshAccessToken();
+    if (renewed === "ok") return apiGetBlob(path, true);
+    if (renewed === "busy") throw BUSY_ERROR;
+  }
   if (!response.ok) {
     let payload: { detail?: string } | null = null;
     try {
@@ -298,6 +330,7 @@ export async function apiPostFormData<T>(
 
   if (!response.ok) {
     notifyIfEmailNotVerified(response.status, payload);
+    notifySuspended(response.status, payload);
     const normalizedError: ApiError = {
       message: (payload as { detail?: string } | null)?.detail ?? "Request failed.",
       status: response.status,

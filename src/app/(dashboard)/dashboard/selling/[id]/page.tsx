@@ -8,11 +8,12 @@ import { ListingForm, listingPayload, type ListingDraft } from "@/components/fea
 import { OfferItem } from "@/components/features/OfferItem";
 import { ListingPreview } from "@/components/features/ListingPreview";
 import { PhotoManager } from "@/components/features/PhotoManager";
-import { FileInput, FormError, Select } from "@/components/common/Fields";
+import { FileInput, FormError, Select, TextArea } from "@/components/common/Fields";
 import { Async, Empty, Notice, PageTitle, StatusBadge } from "@/components/common/States";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { carName, localDate, money, placeName } from "@/lib/format";
 import { market, privateFileUrl, type OwnerSaleListing } from "@/lib/vrc";
@@ -82,9 +83,11 @@ export default function ManageListingPage(): JSX.Element {
   const action = useAction();
   const save = useAction();
 
-  const run = (name: "publish" | "withdraw" | "reopen" | "mark_sold") =>
+  const [reopening, setReopening] = useState(false);
+  const [why, setWhy] = useState("");
+  const run = (name: "publish" | "withdraw" | "reopen" | "mark_sold", reason?: string) =>
     action.run(async () => {
-      const res = await market.action(Number(id), name);
+      const res = await market.action(Number(id), name, reason);
       setData(res.data);
       await offers.reload();
     });
@@ -156,7 +159,11 @@ export default function ManageListingPage(): JSX.Element {
                 </Button>
               ) : null}
               {l.status === "under_offer" ? (
-                <Button variant="secondary" loading={action.busy} onClick={() => run("reopen")}>
+                <Button
+                  variant="secondary"
+                  loading={action.busy}
+                  onClick={() => setReopening(true)}
+                >
                   Deal fell through: reopen
                 </Button>
               ) : null}
@@ -168,6 +175,38 @@ export default function ManageListingPage(): JSX.Element {
             </div>
             <FormError message={action.error} />
           </Card>
+          <Modal open={reopening} title="Reopen this listing?" onClose={() => setReopening(false)}>
+            <div className="space-y-fl-s" data-testid="reopen-form">
+              <p>
+                The accepted offer is closed and the buyer is told why. The listing goes back on
+                sale.
+              </p>
+              <TextArea
+                label="Why is the deal not going ahead? (the buyer sees this)"
+                value={why}
+                maxLength={2000}
+                onChange={(e) => setWhy(e.target.value)}
+              />
+              <FormError message={action.error} />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  loading={action.busy}
+                  disabled={!why.trim()}
+                  onClick={async () => {
+                    if (await run("reopen", why.trim())) {
+                      setReopening(false);
+                      setWhy("");
+                    }
+                  }}
+                >
+                  Reopen the listing
+                </Button>
+                <Button variant="secondary" onClick={() => setReopening(false)}>
+                  Go back
+                </Button>
+              </div>
+            </div>
+          </Modal>
           <section className="space-y-fl-s">
             <h2 className="t-card">Offers</h2>
             {offers.data?.length ? (

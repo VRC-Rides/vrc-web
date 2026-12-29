@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { FormError } from "@/components/common/Fields";
+import { FormError, Select } from "@/components/common/Fields";
 import { Async, Notice, PageTitle, StatusBadge } from "@/components/common/States";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -16,15 +16,9 @@ import {
   type OnboardingStatus,
   type Payment,
   type PayoutSettings,
+  type PayoutTotals,
+  type PayoutState,
 } from "@/lib/vrc";
-
-const PAYOUT_LABEL: Record<string, string> = {
-  not_due: "Not due",
-  pending: "Scheduled",
-  processing: "Sending",
-  paid: "Paid",
-  failed: "Failed (retrying)",
-};
 
 /** "1977 Chevrolet Corvette, Mar 3 to Mar 5, 2026" (the booking number when the car is not known). */
 function trip(p: Payment): string {
@@ -40,15 +34,28 @@ function refunded(p: Payment): string {
   return Number(p.refunded_amount) ? money(p.refunded_amount, p.currency) : NONE;
 }
 
-function payout(p: Payment): string {
-  if (p.host_payout_amount === undefined) return NONE;
-  const state = p.payout_hold
-    ? "On hold"
-    : (PAYOUT_LABEL[p.payout_status ?? ""] ?? p.payout_status);
-  const due =
-    p.payout_due_at && p.payout_status === "pending" ? ` (${localDate(p.payout_due_at)})` : "";
-  return `${money(p.host_payout_amount, p.currency)}, ${state}${due}`;
+/** What the owner gets for this payment, from the server: "No payout" where nothing is due. */
+function payoutCell(p: Payment): { amount: string; text: string } {
+  const v = p.payout;
+  if (!v) return { amount: NONE, text: "" };
+  if (v.state === "none")
+    return { amount: "No payout", text: v.text.replace(/^No payout\.\s*/, "") };
+  const due = v.state === "upcoming" && v.due_at ? `, ${localDate(v.due_at)}` : "";
+  return { amount: money(v.amount, p.currency), text: `${v.text}${due}` };
 }
+
+/** The charge the renter's card took: zero for a released hold. */
+function charged(p: Payment): string {
+  return money(p.payout ? p.payout.charged : p.amount, p.currency);
+}
+
+const STATE_FILTERS: { value: PayoutState | ""; label: string }[] = [
+  { value: "", label: "All payments" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "on_hold", label: "On hold" },
+  { value: "paid", label: "Paid" },
+  { value: "none", label: "No payout" },
+];
 
 const UNAVAILABLE = "Payout setup is temporarily unavailable";
 const KNOWN: OnboardingStatus[] = [
@@ -180,9 +187,160 @@ function PayoutCard({
   );
 }
 
+function Totals({ totals, currency }: { totals: PayoutTotals; currency: string }): JSX.Element {
+  const items: [string, string][] = [
+    ["Upcoming", totals.upcoming],
+    ["On hold", totals.on_hold],
+    ["Paid", totals.paid],
+  ];
+  return (
+    <dl
+      className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(9*var(--u))),1fr))]"
+      data-testid="payout-totals"
+    >
+      {items.map(([label, amount]) => (
+        <Card key={label} className="space-y-1">
+          <dt className="text-textMuted text-sm">{label}</dt>
+          <dd
+            className="t-card price"
+            data-testid={`total-${label.toLowerCase().replace(" ", "-")}`}
+          >
+            {money(amount, currency)}
+          </dd>
+        </Card>
+      ))}
+    </dl>
+  );
+}
+
+function PaymentsSection({ owner }: { owner: boolean }): JSX.Element {
+  const [state, setState] = useState<PayoutState | "">("");
+  const list = useLoad(
+    () =>
+      owner
+        ? payments.list(undefined, { payout: state || undefined, totals: true })
+        : payments.list(),
+    [owner, state],
+  );
+  const currency = rows(list.data)[0]?.currency ?? "USD";
+  return (
+    <section className="space-y-fl-s">
+      <h2 className="t-card">{owner ? "Payments" : "Your payments"}</h2>
+      {owner && list.data && !Array.isArray(list.data) && list.data.totals ? (
+        <Totals totals={list.data.totals} currency={currency} />
+      ) : null}
+      {owner ? (
+        <div className="w-full sm:w-72">
+          <Select
+            label="Show"
+            value={state}
+            onChange={(e) => setState(e.target.value as PayoutState | "")}
+          >
+            {STATE_FILTERS.map((f) => (
+              <option key={f.value} value={f.value}>
+                {f.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      ) : null}
+      <Async loading={list.loading} error={list.error} data={list.data} onRetry={list.reload}>
+        {(d) =>
+          rows(d).length ? (
+            <div className="@container">
+              {/* Narrow space: one small block per payment with label and value pairs. */}
+              <ul className="divide-border border-border divide-y border-y @min-[48rem]:hidden">
+                {rows(d).map((p) => {
+                  const o = payoutCell(p);
+                  return (
+                    <li key={p.id} className="py-fl-s" data-testid="payment-row">
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                        <dt className="text-textMuted">Booking</dt>
+                        <dd className="min-w-0 break-words">
+                          <Link className="link" href={bookingHref(p.booking)}>
+                            {trip(p)}
+                          </Link>
+                        </dd>
+                        <dt className="text-textMuted">Date</dt>
+                        <dd>{localDate(p.created_at)}</dd>
+                        <dt className="text-textMuted">Charged</dt>
+                        <dd data-testid="charged">{charged(p)}</dd>
+                        <dt className="text-textMuted">Refunded</dt>
+                        <dd>{refunded(p)}</dd>
+                        <dt className="text-textMuted">Renter payment</dt>
+                        <dd>
+                          <StatusBadge status={p.status} />
+                        </dd>
+                        {owner ? (
+                          <>
+                            <dt className="text-textMuted">Payout</dt>
+                            <dd className="min-w-0 break-words" data-testid="payout-cell">
+                              <span className="font-semibold">{o.amount}</span>
+                              {o.text ? <span className="block">{o.text}</span> : null}
+                            </dd>
+                          </>
+                        ) : null}
+                      </dl>
+                    </li>
+                  );
+                })}
+              </ul>
+              <table className="hidden w-full table-fixed text-sm @min-[48rem]:table">
+                <thead className="text-textMuted text-left">
+                  <tr>
+                    <th className="py-2">Booking</th>
+                    <th>Date</th>
+                    <th>Charged</th>
+                    <th>Refunded</th>
+                    <th>Renter payment</th>
+                    {owner ? <th>Payout</th> : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows(d).map((p) => {
+                    const o = payoutCell(p);
+                    return (
+                      <tr key={p.id} className="border-border border-t align-top">
+                        <td className="py-2 pr-2 break-words">
+                          <Link className="link" href={bookingHref(p.booking)}>
+                            {trip(p)}
+                          </Link>
+                        </td>
+                        <td>{localDate(p.created_at)}</td>
+                        <td data-testid="charged">{charged(p)}</td>
+                        <td>{refunded(p)}</td>
+                        <td>
+                          <StatusBadge status={p.status} />
+                        </td>
+                        {owner ? (
+                          <td className="py-2 break-words" data-testid="payout-cell">
+                            <span className="font-semibold">{o.amount}</span>
+                            {o.text ? <span className="block">{o.text}</span> : null}
+                          </td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-textMuted text-sm">
+              {state
+                ? "No payments in this state."
+                : owner
+                  ? "No payments yet. They show here after a renter books and pays."
+                  : "No payments yet. They show here after you book and pay."}
+            </p>
+          )
+        }
+      </Async>
+    </section>
+  );
+}
+
 export default function PayoutsPage(): JSX.Element {
   const settings = useLoad(() => payments.payoutSettings());
-  const list = useLoad(() => payments.list());
   // Read once on the client; the cards only render after the data has loaded.
   const [autoAction] = useState<"return" | "refresh" | null>(() => {
     if (typeof window === "undefined") return null;
@@ -221,84 +379,7 @@ export default function PayoutsPage(): JSX.Element {
           }
         </Async>
       )}
-      <section className="space-y-fl-s">
-        <h2 className="t-card">{renterOnly ? "Your payments" : "Payments"}</h2>
-        <Async loading={list.loading} error={list.error} data={list.data} onRetry={list.reload}>
-          {(d) =>
-            rows(d).length ? (
-              <div className="@container">
-                {/* Narrow space: one small block per payment with label and value pairs. */}
-                <ul className="divide-border border-border divide-y border-y @min-[40rem]:hidden">
-                  {rows(d).map((p) => (
-                    <li key={p.id} className="py-fl-s">
-                      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                        <dt className="text-textMuted">Booking</dt>
-                        <dd>
-                          <Link className="link" href={bookingHref(p.booking)}>
-                            {trip(p)}
-                          </Link>
-                        </dd>
-                        <dt className="text-textMuted">Date</dt>
-                        <dd>{localDate(p.created_at)}</dd>
-                        <dt className="text-textMuted">Charged</dt>
-                        <dd>{money(p.amount, p.currency)}</dd>
-                        <dt className="text-textMuted">Refunded</dt>
-                        <dd>{refunded(p)}</dd>
-                        <dt className="text-textMuted">Status</dt>
-                        <dd>
-                          <StatusBadge status={p.status} />
-                        </dd>
-                        {renterOnly ? null : (
-                          <>
-                            <dt className="text-textMuted">Payout</dt>
-                            <dd>{payout(p)}</dd>
-                          </>
-                        )}
-                      </dl>
-                    </li>
-                  ))}
-                </ul>
-                <table className="hidden w-full text-sm @min-[40rem]:table">
-                  <thead className="text-textMuted text-left">
-                    <tr>
-                      <th className="py-2">Booking</th>
-                      <th>Date</th>
-                      <th>Charged</th>
-                      <th>Refunded</th>
-                      <th>Status</th>
-                      {renterOnly ? null : <th>Payout</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows(d).map((p) => (
-                      <tr key={p.id} className="border-border border-t">
-                        <td className="py-2">
-                          <Link className="link" href={bookingHref(p.booking)}>
-                            {trip(p)}
-                          </Link>
-                        </td>
-                        <td>{localDate(p.created_at)}</td>
-                        <td>{money(p.amount, p.currency)}</td>
-                        <td>{refunded(p)}</td>
-                        <td>
-                          <StatusBadge status={p.status} />
-                        </td>
-                        {renterOnly ? null : <td>{payout(p)}</td>}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="text-textMuted text-sm">
-                {renterOnly
-                  ? "No payments yet. They show here after you book and pay."
-                  : "No payments yet. They show here after a renter books and pays."}
-              </p>
-            )
-          }
-        </Async>
-      </section>
+      {settings.loading || settings.error ? null : <PaymentsSection owner={ownsCars} />}
     </div>
   );
 }

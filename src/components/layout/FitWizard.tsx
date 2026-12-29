@@ -123,6 +123,8 @@ export function FitWizard({
   sectionHeading = true,
   skipChecks = false,
   testId = "wizard",
+  footer,
+  snug = false,
 }: {
   sections: WizardSection[];
   /** Pinned above the questions on every step (e.g. the car, dates and total). */
@@ -147,6 +149,10 @@ export function FitWizard({
   /** Show the section's title as the heading under the progress line. */
   sectionHeading?: boolean;
   testId?: string;
+  /** Under the button (for example the links to sign up or reset a password). */
+  footer?: ReactNode;
+  /** The button follows the last question instead of sitting at the bottom of the space. */
+  snug?: boolean;
 }): JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
@@ -213,7 +219,12 @@ export function FitWizard({
       });
       const cs = getComputedStyle(content);
       const avail = Math.floor(
-        content.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom),
+        content.clientHeight -
+          parseFloat(cs.paddingTop) -
+          parseFloat(cs.paddingBottom) -
+          (snug && barRef.current
+            ? barRef.current.offsetHeight + parseFloat(getComputedStyle(barRef.current).marginTop)
+            : 0),
       );
       const ics = getComputedStyle(inner);
       const gap = parseFloat(ics.rowGap) || 0;
@@ -242,10 +253,12 @@ export function FitWizard({
     read();
     const ro = new ResizeObserver(read);
     ro.observe(content);
+    if (barRef.current) ro.observe(barRef.current);
     inner.querySelectorAll("[data-part]").forEach((el) => ro.observe(el));
     const mo = new MutationObserver(() => {
       ro.disconnect();
       ro.observe(content);
+      if (barRef.current) ro.observe(barRef.current);
       inner.querySelectorAll("[data-part]").forEach((el) => ro.observe(el));
       read();
     });
@@ -255,6 +268,8 @@ export function FitWizard({
       ro.disconnect();
       mo.disconnect();
     };
+    // `snug` is fixed for the life of the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // While a field has the keyboard, the page keeps its shape (the questions may scroll instead).
@@ -348,6 +363,45 @@ export function FitWizard({
   const segments = sectionCount > 1 ? sectionCount : pages.length;
   const segment = sectionCount > 1 ? (page?.section ?? 0) : index;
 
+  const bar = (
+    <div
+      ref={barRef}
+      className={cn(
+        "bg-bg sticky bottom-0 z-10 shrink-0 py-[var(--space-xs)]",
+        snug ? "" : "border-border px-gutter border-t",
+      )}
+    >
+      {error ? (
+        <p
+          role="alert"
+          className="text-danger border-border bg-bg px-gutter absolute inset-x-0 bottom-full border-t py-1 font-medium"
+        >
+          {error}
+        </p>
+      ) : null}
+      <div className="flex items-center gap-3">
+        {backOnFirst || index > 0 ? (
+          <Button type="button" variant="secondary" onClick={back}>
+            {backLabel}
+          </Button>
+        ) : null}
+        <Button
+          type="submit"
+          className={cn(
+            "min-w-0 flex-1 leading-tight whitespace-normal",
+            // Alone, the button lines up with the fields above it; beside Back it keeps to the right.
+            backOnFirst || index > 0 ? "ml-auto max-w-[calc(24*var(--u))]" : "w-full",
+          )}
+          loading={busy}
+          disabled={last && finishDisabled}
+        >
+          {last ? finishLabel : nextLabel}
+        </Button>
+      </div>
+      {footer ? <div className="mt-1">{footer}</div> : null}
+    </div>
+  );
+
   return (
     <form
       ref={formRef}
@@ -425,39 +479,9 @@ export function FitWizard({
             }),
           )}
         </div>
+        {snug ? bar : null}
       </div>
-      <div
-        ref={barRef}
-        className="border-border bg-bg px-gutter sticky bottom-0 z-10 shrink-0 border-t py-[var(--space-xs)]"
-      >
-        {error ? (
-          <p
-            role="alert"
-            className="text-danger border-border bg-bg px-gutter absolute inset-x-0 bottom-full border-t py-1 font-medium"
-          >
-            {error}
-          </p>
-        ) : null}
-        <div className="flex items-center gap-3">
-          {backOnFirst || index > 0 ? (
-            <Button type="button" variant="secondary" onClick={back}>
-              {backLabel}
-            </Button>
-          ) : null}
-          <Button
-            type="submit"
-            className={cn(
-              "min-w-0 flex-1 leading-tight whitespace-normal",
-              // Alone, the button lines up with the fields above it; beside Back it keeps to the right.
-              backOnFirst || index > 0 ? "ml-auto max-w-[calc(24*var(--u))]" : "w-full",
-            )}
-            loading={busy}
-            disabled={last && finishDisabled}
-          >
-            {last ? finishLabel : nextLabel}
-          </Button>
-        </div>
-      </div>
+      {snug ? null : bar}
     </form>
   );
 }

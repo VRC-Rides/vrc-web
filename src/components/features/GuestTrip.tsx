@@ -8,12 +8,14 @@ import { FormError } from "@/components/common/Fields";
 import { Async, ErrorBox, Loading, Notice, StatusBadge } from "@/components/common/States";
 import { FitScreen } from "@/components/layout/FitScreen";
 import { FullPage, PaymentStep } from "@/components/features/PaymentStep";
+import { LostTripLink } from "@/components/features/LostTripLink";
 import { LicenseFields } from "@/components/features/DocumentFields";
 import { HeldNotice } from "@/components/features/HeldNotice";
 import { InsuranceProofForm } from "@/components/features/InsuranceProofForm";
 import { PriceLines } from "@/components/features/PriceLines";
 import { TripMessages } from "@/components/features/TripMessages";
-import { CancelPanel, ChecksPanel } from "@/components/features/TripPanels";
+import { CancelPanel } from "@/components/features/TripPanels";
+import { ChecksPanel } from "@/components/features/TripSteps";
 import { TripStages } from "@/components/features/TripStages";
 import {
   confirmedText,
@@ -363,11 +365,7 @@ export function GuestTripView(): JSX.Element {
       <FullPage>
         <div className="space-y-fl-s">
           <ErrorBox message={error} onRetry={() => void load()} />
-          <p>
-            <Link className="link" href="/trip">
-              Lost your trip link?
-            </Link>
-          </p>
+          <LostTripLink embedded />
         </div>
       </FullPage>
     );

@@ -8,6 +8,7 @@ import { FitWizard } from "@/components/layout/FitWizard";
 import { Input } from "@/components/ui/Input";
 import { OFFLINE_MESSAGE } from "@/lib/api";
 import { ROUTES } from "@/lib/constants";
+import { safeNextPath } from "@/lib/safe-next";
 import { useAuth } from "@/providers/AuthProvider";
 import type { UserRole } from "@/types/user";
 
@@ -45,15 +46,14 @@ export function LoginForm({
   }, [needCode, pathname, router]);
 
   const nextPath = useMemo(() => searchParams.get("next"), [searchParams]);
-  const safeNextPath =
-    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : null;
+  const safeNext = safeNextPath(nextPath);
 
   async function onFinish(): Promise<void> {
     setError("");
 
     try {
       const user = await login(email, password, needCode ? otp.trim() : undefined);
-      const redirectPath = safeNextPath ?? getRouteForRole(user.role);
+      const redirectPath = safeNext ?? getRouteForRole(user.role);
       // A full page load: the router may hold a login redirect it prefetched while logged out.
       window.location.replace(redirectPath);
     } catch (err) {
@@ -90,6 +90,29 @@ export function LoginForm({
       onFinish={onFinish}
       busy={loading}
       error={error}
+      snug
+      footer={
+        <div
+          className="flex flex-wrap items-center justify-between gap-x-4"
+          data-testid="login-links"
+        >
+          {onSwitchToSignup ? (
+            <button type="button" onClick={onSwitchToSignup} className="link min-h-10">
+              Don&apos;t have an account? Sign up
+            </button>
+          ) : (
+            <Link href={ROUTES.SIGNUP} className="link">
+              Don&apos;t have an account? Sign up
+            </Link>
+          )}
+          <Link
+            href={ROUTES.FORGOT_PASSWORD}
+            className="text-textMuted hover:text-text min-h-10 underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+      }
       sections={[
         {
           id: "login",
@@ -128,28 +151,6 @@ export function LoginForm({
                   onChange={(event) => setPassword(event.target.value)}
                   required
                 />
-              ),
-            },
-            {
-              key: "links",
-              node: (
-                <div className="flex flex-wrap items-center justify-between gap-x-4">
-                  {onSwitchToSignup ? (
-                    <button type="button" onClick={onSwitchToSignup} className="link min-h-10">
-                      Don&apos;t have an account? Sign up
-                    </button>
-                  ) : (
-                    <Link href={ROUTES.SIGNUP} className="link">
-                      Don&apos;t have an account? Sign up
-                    </Link>
-                  )}
-                  <Link
-                    href={ROUTES.FORGOT_PASSWORD}
-                    className="text-textMuted hover:text-text min-h-10 underline"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
               ),
             },
           ],

@@ -29,8 +29,8 @@ export default function TermsPage(): JSX.Element {
             responsible for activity on your account.
           </li>
           <li>
-            Information you give us must be accurate, including identity, license and ownership
-            documents.
+            Information you give us must be accurate, including identity, driver&apos;s license and
+            ownership documents.
           </li>
         </ul>
       </section>
@@ -52,8 +52,8 @@ export default function TermsPage(): JSX.Element {
             24 hours to accept, and never after pickup.
           </li>
           <li>
-            If you drive the car yourself, you need an approved driving license valid through the
-            return date and must meet the car&apos;s minimum age on the pickup day.
+            If you drive the car yourself, you need an approved driver&apos;s license valid through
+            the return date and must meet the car&apos;s minimum age on the pickup day.
           </li>
           <li>
             Each booking must have insurance on record: either the owner&apos;s policy, once an

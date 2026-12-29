@@ -1,62 +1,45 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { VerifyEmailBanner } from "@/components/features/EmailVerification";
+import { TradeBlockNotice } from "@/components/features/TradeBlockNotice";
 import { buttonClass } from "@/components/ui/Button";
 import { Loading } from "@/components/common/States";
 import { Navbar } from "@/components/layout/Navbar";
 import { ROUTES } from "@/lib/constants";
+import { memberMenu, type MenuLink } from "@/lib/memberMenu";
+import { useTradeBlock } from "@/lib/tradeBlock";
 import { cn } from "@/lib/utils";
-import { admin } from "@/lib/vrc";
+import { bookings, market } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
-
-type NavItem = { href: string; label: string; exact?: boolean; badge?: number };
-
-const MEMBER_NAV: NavItem[] = [
-  { href: ROUTES.DASHBOARD, label: "Overview", exact: true },
-  { href: ROUTES.RENTING, label: "Trips" },
-  { href: ROUTES.MY_CARS, label: "My cars" },
-  { href: ROUTES.SELLING, label: "Selling" },
-  { href: ROUTES.BUYING, label: "Buying" },
-  { href: ROUTES.MESSAGES, label: "Messages" },
-  { href: ROUTES.PAYOUTS, label: "Payouts" },
-  { href: ROUTES.IDENTITY, label: "Identity" },
-  { href: ROUTES.SETTINGS, label: "Account settings" },
-];
-
-const ADMIN_NAV: NavItem[] = [
-  { href: ROUTES.ADMIN, label: "Admin overview", exact: true },
-  { href: "/admin/approvals", label: "Approvals" },
-  { href: "/admin/bookings", label: "Bookings & refunds" },
-  { href: "/admin/refunds", label: "Failed refunds" },
-  { href: "/admin/disputes", label: "Disputes" },
-  { href: "/admin/claims", label: "Damage claims" },
-  { href: "/admin/reports", label: "Reports" },
-];
 
 function NavGroup({
   title,
   items,
   pathname,
+  asOwner,
 }: {
   title: string;
-  items: NavItem[];
+  items: MenuLink[];
   pathname: string;
+  asOwner: boolean;
 }): JSX.Element {
   return (
     <div className="mb-fl-m">
       <p className="mb-2 text-sm font-semibold">{title}</p>
       <ul>
         {items.map((item) => {
-          const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+          const samePage = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active =
+            samePage && (item.href !== ROUTES.RENTING || Boolean(item.asOwner) === asOwner);
           return (
-            <li key={item.href}>
+            <li key={item.label}>
               <Link
-                href={item.href}
+                href={item.asOwner ? `${item.href}?as=owner` : item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center border-l-[3px] pl-3 transition-colors",
@@ -66,15 +49,6 @@ function NavGroup({
                 )}
               >
                 {item.label}
-                {item.badge ? (
-                  <span
-                    data-testid="nav-badge"
-                    className="text-danger ml-2 text-sm font-semibold"
-                    aria-label={`${item.badge} unresolved`}
-                  >
-                    {item.badge}
-                  </span>
-                ) : null}
               </Link>
             </li>
           );
@@ -84,32 +58,85 @@ function NavGroup({
   );
 }
 
+/** The member menu: only what this person does (renting, hosting, selling). */
+function MemberNav({ open, close }: { open: boolean; close: () => void }): JSX.Element {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const asOwner = useSearchParams().get("as") === "owner";
+  const [roles, setRoles] = useState({ hasTrips: false, hasListings: false });
+  const isAdmin = Boolean(user?.is_admin);
+
+  useEffect(() => {
+    if (!user || isAdmin) return;
+    let live = true;
+    Promise.all([
+      bookings.list({ as: "renter" }).catch(() => null),
+      market.mine().catch(() => null),
+    ]).then(([trips, listings]) => {
+      if (!live) return;
+      const tripRows = trips ? (Array.isArray(trips.data) ? trips.data : trips.data.results) : [];
+      setRoles({ hasTrips: tripRows.length > 0, hasListings: (listings?.data.length ?? 0) > 0 });
+    });
+    return () => {
+      live = false;
+    };
+  }, [user, isAdmin]);
+
+  const menu = memberMenu({
+    isAdmin,
+    isOwner: Boolean(user?.is_owner),
+    hasTrips: roles.hasTrips,
+    hasListings: roles.hasListings,
+  });
+  return (
+    <nav
+      id="dashboard-nav"
+      onClick={close}
+      aria-label="Dashboard"
+      className={cn("pt-4 md:block md:pt-0", open ? "block" : "hidden")}
+    >
+      {menu.groups.map((g) => (
+        <NavGroup
+          key={g.title}
+          title={g.title}
+          items={g.items}
+          pathname={pathname}
+          asOwner={asOwner}
+        />
+      ))}
+      {menu.cta ? (
+        <Link href={menu.cta.href} className={buttonClass("secondary", "sm", "mb-fl-m")}>
+          {menu.cta.label}
+        </Link>
+      ) : null}
+    </nav>
+  );
+}
+
 export function DashboardLayout({ children }: { children: ReactNode }): JSX.Element {
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
-  const [unresolvedRefunds, setUnresolvedRefunds] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
-  const isAdmin = Boolean(user?.is_admin);
-
-  useEffect(() => {
-    if (!isAdmin) return;
-    admin
-      .unresolvedRefundCount()
-      .then((res) => setUnresolvedRefunds(Number(res.data.count) || 0))
-      .catch(() => setUnresolvedRefunds(0));
-  }, [isAdmin, pathname]);
+  const block = useTradeBlock();
 
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      router.replace(`${ROUTES.LOGIN}?next=${encodeURIComponent(pathname)}`);
-    } else if (pathname.startsWith("/admin") && !user.is_admin) {
-      router.replace(ROUTES.DASHBOARD);
+      // Keep the query too (an email link like /dashboard/bookings/5?x=1 comes back to it).
+      const next = pathname + window.location.search;
+      router.replace(`${ROUTES.LOGIN}?next=${encodeURIComponent(next)}`);
+      return;
+    }
+    if (user.is_admin) {
+      // Admins work in the console, not in the member area.
+      const trip = /^\/dashboard\/bookings\/(\d+)$/.exec(pathname);
+      if (pathname === ROUTES.DASHBOARD) router.replace(ROUTES.ADMIN);
+      else if (trip) router.replace(`/admin/bookings/${trip[1]}`);
     }
   }, [loading, user, pathname, router]);
 
-  if (loading || !user) {
+  if (loading || !user || (user.is_admin && pathname === ROUTES.DASHBOARD)) {
     return (
       <div className="bg-bg text-text flex min-h-screen items-center justify-center">
         <Loading />
@@ -140,28 +167,19 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
               </button>
             </div>
           </div>
-          <nav
-            id="dashboard-nav"
-            onClick={() => setNavOpen(false)}
-            aria-label="Dashboard"
-            className={cn("pt-4 md:block md:pt-0", navOpen ? "block" : "hidden")}
-          >
-            <NavGroup title="My account" items={MEMBER_NAV} pathname={pathname} />
-            {user.is_admin ? (
-              <NavGroup
-                title="Admin"
-                items={ADMIN_NAV.map((i) =>
-                  i.href === "/admin/refunds" ? { ...i, badge: unresolvedRefunds } : i,
-                )}
-                pathname={pathname}
-              />
-            ) : null}
-          </nav>
+          <Suspense fallback={null}>
+            <MemberNav open={navOpen} close={() => setNavOpen(false)} />
+          </Suspense>
         </aside>
         <main
           id="main"
           className="px-gutter py-fl-l md:pt-fl-xl w-full min-w-0 flex-1 md:pl-[max(1.5rem,3vw)]"
         >
+          {block?.kind === "suspended" ? (
+            <div className="mb-fl-m">
+              <TradeBlockNotice block={block} />
+            </div>
+          ) : null}
           {children}
         </main>
       </div>

@@ -137,9 +137,7 @@ test("trip page, renter: a held card waiting for the owner is said once, and not
   });
   await expect(page.getByTestId("held-notice")).toContainText("Card held. Waiting for: owner");
   await expect(page.getByText(/Card held\. Waiting for/)).toHaveCount(1);
-  await expect(page.getByTestId("trip-stage-now")).toHaveText(
-    "Now: Waiting for the owner to accept",
-  );
+  await expect(page.getByTestId("trip-stage-now")).toHaveText("Now: Waiting for owner");
 });
 
 test("trip page, owner: a held request says it waits for my answer, not that it is accepted", async ({
@@ -333,8 +331,7 @@ test("admin pages show their queues at the top, and only the ones with something
   await open(page, "/admin/reports");
   await expect(page.getByText("Waiting:")).toHaveCount(0);
   await open(page, "/admin");
-  await expect(page.getByTestId("admin-queues")).toContainText("1 open report");
-  await expect(page.getByTestId("admin-queues")).not.toContainText(/\b0 /);
+  await expect(page.getByTestId("menu-count-reports")).toHaveText("1");
 });
 
 test("trip page, renter: price and deposit speak to the reader", async ({ page }) => {

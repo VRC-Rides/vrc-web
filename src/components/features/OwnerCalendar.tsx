@@ -11,7 +11,7 @@ import { DateRangePicker } from "@/components/ui/DateRangePicker";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { bookingHref } from "@/lib/constants";
-import { addDays, isoDay } from "@/lib/format";
+import { addDays, isoDay, todayLocal } from "@/lib/format";
 import { cars, type OwnerCalendar as OwnerCalendarData, type OwnerCalendarEntry } from "@/lib/vrc";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +46,8 @@ function rangeText(e: OwnerCalendarEntry): string {
 
 /** Bookings and blocked days of all my cars in one month view, with block and unblock. */
 export function OwnerCalendar(): JSX.Element {
-  const today = isoDay(new Date());
+  // Today where the owner is: never the UTC date, which is tomorrow or yesterday for part of the day.
+  const today = todayLocal();
   const [cursor, setCursor] = useState(() => ({
     y: Number(today.slice(0, 4)),
     m: Number(today.slice(5, 7)) - 1,

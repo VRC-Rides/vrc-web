@@ -7,9 +7,10 @@ const DETAILS = "vrc.checkout.details";
 const CREATED = "vrc.checkout.created";
 
 export type Details = Partial<
-  Record<"first_name" | "last_name" | "email" | "phone" | "message" | "accept", string>
+  Record<"first_name" | "last_name" | "email" | "phone" | "accept", string>
 >;
-export const DETAIL_FIELDS = ["first_name", "last_name", "email", "phone", "message"] as const;
+// The message is not here: it belongs to one car (see savedMessage), never carried to another.
+export const DETAIL_FIELDS = ["first_name", "last_name", "email", "phone"] as const;
 
 function read<T>(key: string): T | null {
   try {
@@ -30,6 +31,24 @@ function write(key: string, value: unknown): void {
 export const savedDetails = (): Details => read<Details>(DETAILS) ?? {};
 export function saveDetails(part: Details): void {
   write(DETAILS, { ...savedDetails(), ...part });
+}
+
+const MESSAGE = "vrc.checkout.message";
+
+/** The note to the owner typed for this car; another car starts with an empty note. */
+export function savedMessage(vehicleId: number): string {
+  const m = read<{ vehicle: number; text: string }>(MESSAGE);
+  return m && m.vehicle === vehicleId ? m.text : "";
+}
+export function saveMessage(vehicleId: number, text: string): void {
+  write(MESSAGE, { vehicle: vehicleId, text });
+}
+export function forgetMessage(): void {
+  try {
+    window.sessionStorage.removeItem(MESSAGE);
+  } catch {
+    /* nothing to do */
+  }
 }
 
 export interface CreatedBooking {

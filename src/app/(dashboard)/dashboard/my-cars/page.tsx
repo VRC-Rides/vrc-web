@@ -5,6 +5,8 @@ import Link from "next/link";
 import { BookingList } from "@/components/features/BookingList";
 import { CarPhoto, photoUrl } from "@/components/features/Cards";
 import { OwnerCalendar } from "@/components/features/OwnerCalendar";
+import { TradeBlockNotice } from "@/components/features/TradeBlockNotice";
+import { useTradeBlock } from "@/lib/tradeBlock";
 import { TodoList, useTodo } from "@/components/features/TodoList";
 import { Async, Empty, PageTitle, StatusBadge } from "@/components/common/States";
 import { buttonClass } from "@/components/ui/Button";
@@ -80,6 +82,7 @@ function CarRow({ c }: { c: OwnerVehicle }): JSX.Element {
 }
 
 export default function MyCarsPage(): JSX.Element {
+  const block = useTradeBlock();
   const list = useLoad(() => cars.mine());
   const upcoming = useLoad(() => bookings.list({ as: "owner", when: "upcoming" }));
   const { items } = useTodo();
@@ -89,11 +92,14 @@ export default function MyCarsPage(): JSX.Element {
         title="My cars"
         subtitle="Cars you rent out, what needs doing, and when they are booked."
         actions={
-          <Link href={ROUTES.MY_CARS_NEW} className={buttonClass("primary", "md")}>
-            List a car
-          </Link>
+          block ? undefined : (
+            <Link href={ROUTES.MY_CARS_NEW} className={buttonClass("primary", "md")}>
+              List a car
+            </Link>
+          )
         }
       />
+      {block ? <TradeBlockNotice block={block} /> : null}
       <TodoList items={items} kinds={KINDS} />
       <Async loading={list.loading} error={list.error} data={list.data} onRetry={list.reload}>
         {(items) =>
@@ -106,7 +112,7 @@ export default function MyCarsPage(): JSX.Element {
           ) : (
             <Empty
               message="You have not listed a car yet. It takes about five minutes, and you can save and finish later."
-              action={{ label: "List my car", href: ROUTES.MY_CARS_NEW }}
+              action={block ? undefined : { label: "List my car", href: ROUTES.MY_CARS_NEW }}
             />
           )
         }

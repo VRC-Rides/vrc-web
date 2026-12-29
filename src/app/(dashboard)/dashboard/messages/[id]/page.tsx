@@ -12,7 +12,7 @@ import { controlClass } from "@/components/ui/control";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { bookingHref } from "@/lib/constants";
 import { localDate } from "@/lib/format";
-import { inbox } from "@/lib/vrc";
+import { inbox, type Message } from "@/lib/vrc";
 import { cn } from "@/lib/utils";
 
 export default function ConversationPage(): JSX.Element {
@@ -38,10 +38,28 @@ export default function ConversationPage(): JSX.Element {
 
   async function onSend(e: FormEvent): Promise<void> {
     e.preventDefault();
-    if (!body.trim()) return;
-    if (await send.run(() => inbox.send(id, body))) {
-      setBody("");
-      await msgs.reload();
+    const text = body.trim();
+    if (!text) return;
+    // Show it at once; the server's copy replaces it when the answer comes.
+    const temp: Message = {
+      id: -Date.now(),
+      body: text,
+      created_at: new Date().toISOString(),
+      is_mine: true,
+      sender_name: "You",
+    };
+    const before = msgs.data ?? [];
+    msgs.setData([...before, temp]);
+    setBody("");
+    const ok = await send.run(async () => {
+      const res = await inbox.send(id, text);
+      msgs.setData([...before, res.data]);
+    });
+    if (!ok) {
+      msgs.setData(before);
+      setBody(text);
+    } else {
+      void msgs.reload();
     }
   }
 
