@@ -22,6 +22,7 @@ async function guestTrip(page: Page): Promise<{ outcome: () => string; payments:
         booking: booking({
           status: status === "authorized" ? "held" : "awaiting_payment",
           awaiting: ["license"],
+          deposit_amount: "500.00",
           expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
           hold_text:
             "We hold $690.00 now and charge it once your driver's license is checked. No owner approval is needed.",
@@ -122,10 +123,6 @@ test("a declined card stays on the payment step with the dates; a refresh comes 
   await expect(page.getByTestId("payment-step")).toBeVisible();
   await expect(page.getByTestId("payment-total")).toContainText("$690 total");
 
-  await page
-    .getByRole("button", { name: "Try another card" })
-    .click()
-    .catch(() => undefined);
   await page.getByTestId("test-payment-box").getByRole("button", { name: "Pay (test)" }).click();
   expect(api.outcome()).toBe("success");
   await expect(page.getByTestId("guest-trip")).toBeVisible();
