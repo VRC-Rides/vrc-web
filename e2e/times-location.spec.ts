@@ -101,38 +101,38 @@ test("car page: only the area as a circle, with the line about the exact address
   expect(html).not.toContain("address_line");
 });
 
-test("place: use a typed place, it is remembered as typed, distances are asked for with from_near", async ({
+test("place: a typed ZIP in Where is remembered as typed, distances are asked for with from_near", async ({
   page,
 }) => {
-  const urls: string[] = [];
-  page.on("request", (r) => {
-    if (r.url().includes("/api/vehicles/")) urls.push(r.url());
-  });
   await page.goto("/vehicles", { waitUntil: "networkidle" });
-  await page.getByPlaceholder("Address, ZIP or postal code").fill("83702");
-  await page.getByRole("button", { name: "Show distances" }).click();
+  await page.getByLabel("Where").first().fill("83702");
+  await page.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/from_near=83702/);
   await expect(page).toHaveURL(/sort=nearest/);
-  await expect(page.getByTestId("place-current")).toContainText("Distances from 83702");
   expect(await page.evaluate(() => localStorage.getItem("vrc.place"))).toBe('{"near":"83702"}');
   // Remembered: a fresh visit to the list uses it.
   await page.goto("/vehicles", { waitUntil: "networkidle" });
   await expect(page).toHaveURL(/from_near=83702/);
-  await page.getByRole("button", { name: "Clear" }).click();
-  await expect(page).not.toHaveURL(/from_near/);
-  expect(await page.evaluate(() => localStorage.getItem("vrc.place"))).toBeNull();
-  void urls;
 });
 
-test("place: my location is kept rounded to two decimals", async ({ page, context }) => {
+test("place: my location is a choice inside Where, kept rounded to two decimals", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 43.61234567, longitude: -116.20198765 });
   await page.goto("/vehicles", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Use my location" }).click();
+  await page.getByLabel("Where").first().click();
+  await page.getByTestId("combo-leading").click();
   await expect(page).toHaveURL(/lat=43.61/);
   await expect(page).toHaveURL(/lng=-116.20/);
+  await expect(page).toHaveURL(/sort=nearest/);
   expect(await page.evaluate(() => localStorage.getItem("vrc.place"))).toBe(
     '{"lat":43.61,"lng":-116.2}',
+  );
+  await expect(page.getByLabel("Where").first()).toHaveValue("My location");
+  await expect(page.getByTestId("card-distance").first()).toContainText(
+    /\d+ miles? from you|mi away/,
   );
 });
 

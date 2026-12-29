@@ -61,7 +61,6 @@ const priceQuick = (f: RangeFacet[]): Quick[] =>
 type FilterId = "make" | "year" | "price" | "transmission" | "era" | "more";
 
 const BUTTONS: [FilterId, string][] = [
-  ["make", "Make"],
   ["year", "Year"],
   ["price", "Price"],
   ["transmission", "Transmission"],

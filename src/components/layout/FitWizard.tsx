@@ -446,7 +446,11 @@ export function FitWizard({
           ) : null}
           <Button
             type="submit"
-            className="ml-auto max-w-[calc(24*var(--u))] min-w-0 flex-1 leading-tight whitespace-normal"
+            className={cn(
+              "min-w-0 flex-1 leading-tight whitespace-normal",
+              // Alone, the button lines up with the fields above it; beside Back it keeps to the right.
+              backOnFirst || index > 0 ? "ml-auto max-w-[calc(24*var(--u))]" : "w-full",
+            )}
             loading={busy}
             disabled={last && finishDisabled}
           >
