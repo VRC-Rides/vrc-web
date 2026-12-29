@@ -80,7 +80,7 @@ function Cars(): JSX.Element {
                     label: "State",
                     render: (c) => (
                       <span>
-                        <Badge variant={c.state === "hidden" ? "danger" : "default"}>
+                        <Badge variant={c.state === "hidden" ? "warning" : "default"}>
                           {c.state === "hidden"
                             ? "Hidden"
                             : c.state === "listed"
@@ -117,6 +117,7 @@ function Cars(): JSX.Element {
                         <ReasonAction
                           label="Hide"
                           confirmLabel="Hide this car"
+                          triggerVariant="ghost"
                           variant="danger"
                           prompt="Reason for hiding (the owner is told; kept in the history)"
                           onSubmit={async (r) => {

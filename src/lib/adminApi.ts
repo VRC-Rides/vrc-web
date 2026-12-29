@@ -26,6 +26,8 @@ export interface MenuCounts {
   cars: number;
   listings: number;
   money: number;
+  /** Alerts not marked done. */
+  alerts: number;
   is_super_admin?: boolean;
 }
 
@@ -55,10 +57,17 @@ export interface Overview {
   figures: {
     days: number;
     bookings: number;
-    money_taken: string;
-    commission: string;
-    payouts: string;
+    /** One entry per currency; currencies are never added together. */
+    currencies: CurrencyFigures[];
   };
+}
+export interface CurrencyFigures {
+  currency: string;
+  charged: string;
+  refunded: string;
+  kept: string;
+  commission: string;
+  payouts_paid: string;
 }
 
 export interface SearchResult {
@@ -89,9 +98,50 @@ export interface HistoryRow {
   action: string;
   object_type: string;
   object_id: string;
-  before: string;
-  after: string;
+  /** Plain words, made by the server: "Hid a car". */
+  action_text: string;
+  /** The record this is about, by name, with a page to open when there is one. */
+  object: { label: string; href: string | null };
+  /** "Status: listed, then hidden". */
+  change: string;
+  details: string;
   reason: string;
+}
+export interface AlertRow {
+  id: number;
+  what: string;
+  body: string;
+  when: string;
+  link: { label: string; href: string } | null;
+  read: boolean;
+  done: boolean;
+}
+export interface BookingCase {
+  conversation: { id: number; sender: string; role: string; body: string; when: string }[];
+  records: {
+    id: number;
+    kind: "check_in" | "check_out";
+    party: string;
+    by: string;
+    odometer: number;
+    fuel_level: number;
+    notes: string;
+    confirms_other: boolean;
+    correction_note: string;
+    when: string;
+    photos: { id: number; kind: string }[];
+  }[];
+  claims: {
+    id: number;
+    status: string;
+    amount_requested: string;
+    capture_amount: string;
+    description: string;
+    decision_note: string;
+    when: string;
+    photos: { id: number; by: string }[];
+  }[];
+  timeline: { when: string; who: string; text: string; reason: string; source: string }[];
 }
 export interface CarRow {
   id: number;
@@ -166,6 +216,11 @@ export const adminApi = {
       { reason },
     ),
   history: (p: Params) => apiGet<AdminPage<HistoryRow>>(`/api/admin/history/${qs(p)}`),
+  alerts: (p: Params) =>
+    apiGet<AdminPage<AlertRow> & { open_count: number }>(`/api/admin/alerts/${qs(p)}`),
+  alertAction: (id: number, verb: "read" | "done" | "reopen") =>
+    apiPost<AlertRow & { open_count: number }>(`/api/admin/alerts/${id}/${verb}/`, {}),
+  bookingCase: (id: number | string) => apiGet<BookingCase>(`/api/admin/bookings/${id}/case/`),
   team: () => apiGet<PersonRow[]>("/api/admin/team/"),
   addAdmin: (email: string, reason: string) =>
     apiPost<PersonRow>("/api/admin/team/", { email, reason }),

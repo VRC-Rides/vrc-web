@@ -25,12 +25,14 @@ const TAB_PARAM: Record<string, Tab> = {
   kyc: "Owners",
 };
 
-/** Waiting items, most urgent first: a held card with the nearest deadline, then the longest wait. */
+/** Waiting items, most urgent first: the nearest card deadline, then the nearest pickup, then the longest wait. */
 function urgentFirst(list: Review[]): Review[] {
-  const time = (r: Review): number =>
-    r.deadline ? new Date(r.deadline).getTime() : Number.MAX_SAFE_INTEGER;
+  const at = (iso?: string | null): number =>
+    iso ? new Date(iso).getTime() : Number.MAX_SAFE_INTEGER;
   const since = (r: Review): number => (r.since ? new Date(r.since).getTime() : 0);
-  return [...list].sort((a, b) => time(a) - time(b) || since(a) - since(b));
+  return [...list].sort(
+    (a, b) => at(a.deadline) - at(b.deadline) || at(a.pickup) - at(b.pickup) || since(a) - since(b),
+  );
 }
 
 async function load(tab: Tab, decided: boolean): Promise<Review[]> {
@@ -44,6 +46,8 @@ async function load(tab: Tab, decided: boolean): Promise<Review[]> {
       deadline: l.hold_deadline,
       since: l.submitted_at,
       booking: l.booking?.id ?? null,
+      pickup: l.booking?.start_at ?? null,
+      duplicates: l.duplicate_accounts ?? [],
       warnings: l.warnings ?? [],
       facts: [
         ["Driver's license number", l.license_number_masked],
@@ -205,10 +209,7 @@ function Queue({ tab, onChanged }: { tab: Tab; onChanged: () => void }): JSX.Ele
       {data && list.length === 0 ? <Empty message="Nothing waiting." /> : null}
       {current ? (
         <div className="gap-fl-m grid min-[64rem]:[grid-template-columns:minmax(12rem,17rem)_minmax(0,1fr)]">
-          <ul
-            aria-label="Queue"
-            className="border-border max-h-[40dvh] overflow-y-auto border-t min-[64rem]:max-h-none"
-          >
+          <ul aria-label="Queue" className="border-border border-t">
             {list.map((r) => (
               <li key={r.key} className="border-border border-b">
                 <button
@@ -221,6 +222,11 @@ function Queue({ tab, onChanged }: { tab: Tab; onChanged: () => void }): JSX.Ele
                   )}
                 >
                   <span className="block break-words">{r.title}</span>
+                  <span className="text-textMuted block text-sm break-words">
+                    {r.booking
+                      ? `Booking #${r.booking}${r.pickup ? `, pickup ${localDate(r.pickup)}` : ""}`
+                      : "No active booking"}
+                  </span>
                   <span className="text-textMuted block text-sm break-words">
                     {r.deadline
                       ? `Decide by ${localDate(r.deadline, undefined, true)}`

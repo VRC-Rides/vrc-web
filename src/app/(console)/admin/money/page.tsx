@@ -105,12 +105,14 @@ export default function MoneyPage(): JSX.Element {
               <span className="text-textMuted block text-sm">Failed deposit holds</span>
               <span className="t-h3 block">{d.overview.failures.deposits}</span>
             </Link>
-            <div className="border-border block border p-4">
-              <span className="text-textMuted block text-sm">
-                Taken, last {d.overview.figures.days} days
-              </span>
-              <span className="t-h3 block">{money(d.overview.figures.money_taken)}</span>
-            </div>
+            {d.overview.figures.currencies.map((c) => (
+              <div key={c.currency} className="border-border block border p-4">
+                <span className="text-textMuted block text-sm">
+                  Kept after refunds, last {d.overview.figures.days} days ({c.currency})
+                </span>
+                <span className="t-h3 block">{money(c.kept, c.currency)}</span>
+              </div>
+            ))}
           </div>
         )}
       </Async>
