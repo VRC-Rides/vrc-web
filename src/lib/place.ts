@@ -53,6 +53,28 @@ export function placeParams(p: Place | null): Record<string, string> {
   return p.near ? { from_near: p.near } : {};
 }
 
+/**
+ * A distance line from the API, only when it is true for this visitor: "from you" needs a place the visitor
+ * gave; "from this car" (one car compared with another) never does.
+ */
+export function showDistance(text: string | null | undefined, place: Place | null): string | null {
+  if (!text) return null;
+  if (!place && /\bfrom you\b/i.test(text)) return null;
+  return text;
+}
+
+/** Straight-line kilometres between two points. */
+export function kmBetween(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  const r = (d: number): number => (d * Math.PI) / 180;
+  const h =
+    Math.sin(r(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
 /** The remembered place, kept in step across the page. `null` until it has been read. */
 export function usePlace(): {
   place: Place | null;

@@ -7,7 +7,8 @@ import { PhotoCarousel, PhotoViewer } from "@/components/features/CarPhotos";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { BOOKING_STATUS, carName, money, placeName, seatsLabel } from "@/lib/format";
 import { photosOf } from "@/lib/photos";
-import { distanceText, type Unit } from "@/lib/search";
+import { kmBetween, showDistance, usePlace } from "@/lib/place";
+import { distanceText, fromKm, type Unit } from "@/lib/search";
 import type { SaleListing, Vehicle, VehicleImage } from "@/lib/vrc";
 
 type AnyImage = VehicleImage | { url: string };
@@ -131,6 +132,23 @@ function Card({
   );
 }
 
+/** "12 miles from you", worked out here from the place this browser remembers (never sent anywhere). */
+function visitorDistance(
+  car: Vehicle,
+  place: { lat?: number; lng?: number } | null,
+): string | null {
+  const lat = Number(car.approx_latitude);
+  const lng = Number(car.approx_longitude);
+  if (!place || typeof place.lat !== "number" || typeof place.lng !== "number") return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || car.approx_latitude == null) return null;
+  const unit: Unit = car.distance_unit ?? "mi";
+  const n = Math.max(
+    1,
+    Math.round(fromKm(kmBetween({ lat: place.lat, lng: place.lng }, { lat, lng }), unit)),
+  );
+  return `${n.toLocaleString("en-US")} ${unit === "mi" ? (n === 1 ? "mile" : "miles") : "km"} from you`;
+}
+
 export function CarCard({
   car,
   eager = false,
@@ -140,6 +158,7 @@ export function CarCard({
   from,
 }: { car: Vehicle; eager?: boolean; href?: string } & PlaceContext): JSX.Element {
   const title = `${car.year} ${car.make} ${car.model}`;
+  const remembered = usePlace().place;
   return (
     <Card
       kind="vehicle"
@@ -154,7 +173,11 @@ export function CarCard({
           ? [car.neighborhood, car.city].filter(Boolean).join(", ")
           : placeName(car.city, car.state))
       }
-      distance={place ? null : car.distance_text}
+      distance={
+        place
+          ? null
+          : (visitorDistance(car, remembered) ?? showDistance(car.distance_text, remembered))
+      }
       facts={[cap(car.transmission), seatsLabel(car.seats)]}
       href={href ?? withFrom(`/vehicles/${car.id}`, from, true)}
       eager={eager}

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Select } from "@/components/common/Fields";
+import { NearestWindows, OtherCars } from "@/components/features/CheckoutParts";
 import { PriceLines } from "@/components/features/PriceLines";
 import { TimeSelect } from "@/components/features/TimePick";
 import { Button } from "@/components/ui/Button";
@@ -25,9 +26,13 @@ import {
 } from "@/lib/times";
 import {
   cars,
+  checkout,
   errorMessage,
+  type Alternative,
   type Availability,
   type BusyRange,
+  type CheckoutInfo,
+  type NearestWindow,
   type Quote,
   type Vehicle,
 } from "@/lib/vrc";
@@ -55,6 +60,7 @@ export function BookingWidget({
   initialEndTime?: string;
 }): JSX.Element {
   const router = useRouter();
+  const here = useSearchParams();
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const valid = /^\d{4}-\d{2}-\d{2}$/;
@@ -98,6 +104,30 @@ export function BookingWidget({
         : overlaps(start, end, busy)
       : false;
   const key = `${car.id}|${start}|${end}|${startTime}|${endTime}|${addon}`;
+  // Taken dates: the nearest free dates for this car and other cars free for the same dates and times.
+  const clashKey = clash ? `${car.id}|${start}|${end}|${startTime}|${endTime}` : "";
+  const [free, setFree] = useState<{ key: string; info: CheckoutInfo | null } | null>(null);
+  useEffect(() => {
+    if (!clashKey) return;
+    let stale = false;
+    checkout
+      .get({
+        vehicle: car.id,
+        start_date: start,
+        end_date: end,
+        start_time: startTime,
+        end_time: endTime,
+      })
+      .then((r) => !stale && setFree({ key: clashKey, info: r.data }))
+      .catch(() => !stale && setFree({ key: clashKey, info: null }));
+    return () => {
+      stale = true;
+    };
+    // The key stands for every value read here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clashKey]);
+  const freeInfo = free?.key === clashKey ? free.info : null;
+  const freeLoading = !!clashKey && free?.key !== clashKey;
   const quote = answer?.key === key ? (answer.quote ?? null) : null;
   const error = answer?.key === key ? (answer.error ?? null) : null;
 
@@ -165,6 +195,23 @@ export function BookingWidget({
     if (addon) sp.set("package", addon);
     window.scrollTo({ top: 0, behavior: "instant" });
     router.push(`/checkout?${sp.toString()}`, { scroll: false });
+  }
+
+  /** The car page address for these dates and times, keeping where the visitor came from. */
+  function carHref(id: number, s: string, e: string, st: string, et: string): string {
+    const sp = new URLSearchParams({ start_date: s, end_date: e, start_time: st, end_time: et });
+    const from = here.get("from");
+    if (from && id === car.id) sp.set("from", from);
+    return `/vehicles/${id}?${sp.toString()}`;
+  }
+  function pick(w: NearestWindow): void {
+    setStart(w.start_date);
+    setEnd(w.end_date);
+    setStartTime(w.start_time);
+    setEndTime(w.end_time);
+    router.replace(carHref(car.id, w.start_date, w.end_date, w.start_time, w.end_time), {
+      scroll: false,
+    });
   }
 
   const deposit = Number(car.security_deposit)
@@ -243,9 +290,31 @@ export function BookingWidget({
         </div>
       ) : null}
       {clash ? (
-        <p role="alert" className="text-danger mt-3">
-          The car is not available at some of those dates and times.
-        </p>
+        <div className="space-y-[calc(0.8*var(--u))] pt-3" data-testid="taken-help">
+          <p role="alert" className="text-danger">
+            The car is not available at some of those dates and times.
+          </p>
+          {freeLoading ? (
+            <p className="text-textMuted">Looking for free dates and other cars&hellip;</p>
+          ) : freeInfo ? (
+            <>
+              <NearestWindows nearest={freeInfo.nearest ?? []} pick={pick} heading="h3" />
+              {!(freeInfo.nearest ?? []).length ? (
+                <p className="text-textMuted">No free dates of this length were found nearby.</p>
+              ) : null}
+              <OtherCars
+                others={freeInfo.alternatives ?? []}
+                alternativeHref={(c: Alternative) => carHref(c.id, start, end, startTime, endTime)}
+                heading="h3"
+              />
+              {!(freeInfo.alternatives ?? []).length ? (
+                <p className="text-textMuted" data-testid="no-alternatives">
+                  No other cars are free for these dates and times.
+                </p>
+              ) : null}
+            </>
+          ) : null}
+        </div>
       ) : null}
       {quote ? (
         <div className="py-[calc(1.1*var(--u))]">
@@ -277,7 +346,6 @@ export function BookingWidget({
               ...(Number(quote.tax)
                 ? [{ label: `Tax (${quote.tax_percent}%)`, amount: quote.tax }]
                 : []),
-              { label: "Total", amount: quote.total, strong: true },
               ...(Number(quote.deposit)
                 ? [{ label: "Deposit, held not charged", amount: quote.deposit, muted: true }]
                 : []),
@@ -294,25 +362,42 @@ export function BookingWidget({
           {error}
         </p>
       ) : null}
-      {start && end ? (
-        <Button className="w-full" size="lg" disabled={!quote || clash} onClick={book}>
-          {car.instant_book ? "Book this car" : "Request to book"}
-        </Button>
-      ) : (
-        <Button
-          className="w-full"
-          size="lg"
-          onClick={() => document.getElementById("book-dates")?.click()}
-        >
-          Choose dates
-        </Button>
-      )}
+      {/* On a computer the total and the button stay in view while the box is on screen. */}
+      <div
+        className="min-[56rem]:border-border bg-white min-[56rem]:sticky min-[56rem]:bottom-0 min-[56rem]:z-10 min-[56rem]:-mx-[max(1.2rem,1.6vw)] min-[56rem]:border-t min-[56rem]:px-[max(1.2rem,1.6vw)] min-[56rem]:pt-3 min-[56rem]:pb-3"
+        data-testid="book-bar"
+      >
+        <div className="flex items-center gap-[calc(0.9*var(--u))]">
+          {quote ? (
+            <p className="price shrink-0 leading-tight" data-testid="widget-total">
+              <span className="text-textMuted block">Total</span>
+              <span className="text-[length:var(--step-1)] font-bold">
+                {money(quote.total, quote.currency)}
+              </span>
+            </p>
+          ) : null}
+          {start && end ? (
+            <Button className="min-w-0 flex-1" size="lg" disabled={!quote || clash} onClick={book}>
+              {car.instant_book ? "Book this car" : "Request to book"}
+            </Button>
+          ) : (
+            <Button
+              className="min-w-0 flex-1"
+              size="lg"
+              onClick={() => document.getElementById("book-dates")?.click()}
+            >
+              Choose dates
+            </Button>
+          )}
+        </div>
+      </div>
       <p className="mt-[0.9em]">
         {POLICY_REFUND[car.cancellation_policy] ?? POLICY_TEXT[car.cancellation_policy]}
       </p>
       <p className="text-textMuted mt-[0.6em]">
-        We hold the total on your card when you book. You are charged only when your booking is
-        approved.{car.instant_book ? "" : " The owner has 24 hours to answer."}
+        {car.instant_book
+          ? "Instant booking: no owner approval. Your card is charged when you book, or once your driver\u2019s license is checked."
+          : "We hold the total on your card when you book. You are charged only when the owner approves. The owner has 24 hours to answer."}
       </p>
       {car.for_sale_listing_id ? (
         <Link href={`/buy/${car.for_sale_listing_id}`} className="link mt-[0.9em] inline-block">

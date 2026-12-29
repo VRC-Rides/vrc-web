@@ -33,6 +33,7 @@ export function Combo({
   emptyText = "Nothing matches. Search anyway and we'll look for it.",
   className,
   suggest,
+  leading,
 }: {
   id: string;
   label: string;
@@ -45,6 +46,8 @@ export function Combo({
   className?: string;
   /** Asked (after a short pause) for more choices as you type; its answer replaces the list. */
   suggest?: (typed: string) => Promise<ComboOption[]>;
+  /** A first choice in the list that does something instead of filling the field, such as "Use my location". */
+  leading?: { label: string; busy?: boolean; onSelect: () => void };
 }): JSX.Element {
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -148,6 +151,21 @@ export function Combo({
           aria-label={label}
           className="border-border absolute top-[calc(100%+0.35em)] left-0 z-40 max-h-[min(22em,55svh)] w-full min-w-[15em] overflow-y-auto rounded-md border bg-white py-[0.3em] shadow-lg"
         >
+          {leading ? (
+            <li
+              role="option"
+              aria-selected={false}
+              data-testid="combo-leading"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setOpen(false);
+                leading.onSelect();
+              }}
+              className="border-border text-primary hover:bg-muted cursor-pointer border-b px-[0.85em] py-[0.45em] font-semibold"
+            >
+              {leading.busy ? "Finding your location\u2026" : leading.label}
+            </li>
+          ) : null}
           {failed && asking ? (
             <li className="text-textMuted px-[0.85em] py-[0.45em] text-sm">
               Could not look up towns. You can still search.

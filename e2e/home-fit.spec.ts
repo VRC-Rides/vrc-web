@@ -4,8 +4,8 @@ import { expectNoSidewaysScroll, HEIGHTS, settle, sweep } from "./sweep";
 
 /**
  * The home page and the pages that list cars, at every window size: nothing scrolls sideways, and the
- * first screen of the home page shows whole cars only, as many as fit, never one cut off at the bottom
- * (when not even one fits, the first car starts below the fold).
+ * first screen of the home page shows whole cars only, as many as fit, never one cut off at the bottom.
+ * When not even one row fits, one row still follows the heading and continues below the window.
  */
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "desktop", "the window is resized in the tests");
@@ -46,8 +46,12 @@ test("home: only whole cars on the first screen, as many as fit", async ({ page 
       expect(r.shown, "some cars are shown").toBeGreaterThan(0);
       expect(r.sw, "sideways scroll").toBeLessThanOrEqual(r.iw);
       expect(r.shown % r.cols === 0 || r.shown < r.cols, "whole rows").toBe(true);
-      // Never a car cut by the bottom edge; when no row fits, the first one starts below the fold.
-      expect(r.cut, `cut car (${JSON.stringify(r)})`).toBe(0);
+      // Never a car cut by the bottom edge, except the single first row when not even one row fits.
+      if (r.shown > r.cols) expect(r.cut, `cut car (${JSON.stringify(r)})`).toBe(0);
+      else
+        expect(r.cut === 0 || r.firstTop < r.vh, `cars hidden below (${JSON.stringify(r)})`).toBe(
+          true,
+        );
     },
     { widths: WIDTHS, heights: HEIGHTS.filter((_, i) => i % 2 === 0) },
   );
