@@ -53,6 +53,16 @@ export function placeParams(p: Place | null): Record<string, string> {
   return p.near ? { from_near: p.near } : {};
 }
 
+/**
+ * A distance line from the API, only when it is true for this visitor: "from you" needs a place the visitor
+ * gave; "from this car" (one car compared with another) never does.
+ */
+export function showDistance(text: string | null | undefined, place: Place | null): string | null {
+  if (!text) return null;
+  if (!place && /\bfrom you\b/i.test(text)) return null;
+  return text;
+}
+
 /** The remembered place, kept in step across the page. `null` until it has been read. */
 export function usePlace(): {
   place: Place | null;

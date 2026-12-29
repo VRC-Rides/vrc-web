@@ -7,6 +7,7 @@ import { PhotoCarousel, PhotoViewer } from "@/components/features/CarPhotos";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
 import { BOOKING_STATUS, carName, money, placeName, seatsLabel } from "@/lib/format";
 import { photosOf } from "@/lib/photos";
+import { showDistance, usePlace } from "@/lib/place";
 import { distanceText, type Unit } from "@/lib/search";
 import type { SaleListing, Vehicle, VehicleImage } from "@/lib/vrc";
 
@@ -140,6 +141,7 @@ export function CarCard({
   from,
 }: { car: Vehicle; eager?: boolean; href?: string } & PlaceContext): JSX.Element {
   const title = `${car.year} ${car.make} ${car.model}`;
+  const remembered = usePlace().place;
   return (
     <Card
       kind="vehicle"
@@ -154,7 +156,7 @@ export function CarCard({
           ? [car.neighborhood, car.city].filter(Boolean).join(", ")
           : placeName(car.city, car.state))
       }
-      distance={place ? null : car.distance_text}
+      distance={place ? null : showDistance(car.distance_text, remembered)}
       facts={[cap(car.transmission), seatsLabel(car.seats)]}
       href={href ?? withFrom(`/vehicles/${car.id}`, from, true)}
       eager={eager}

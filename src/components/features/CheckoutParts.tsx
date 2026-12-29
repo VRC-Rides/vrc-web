@@ -7,6 +7,7 @@ import { CarPhoto, photoUrl } from "@/components/features/Cards";
 import { PriceLines } from "@/components/features/PriceLines";
 import { buttonClass } from "@/components/ui/Button";
 import { dayRangeText, money } from "@/lib/format";
+import { showDistance, usePlace } from "@/lib/place";
 import { DAY_RULE, timeLabel } from "@/lib/times";
 import type { Alternative, CheckoutInfo, NearestWindow, Quote } from "@/lib/vrc";
 
@@ -124,82 +125,110 @@ export function Unavailable({
           </Link>
         </p>
       </div>
-      {nearest.length ? (
-        <section className="space-y-2" aria-labelledby="nearest-h">
-          <h2 id="nearest-h" className="t-card">
-            Nearest free dates for this car
-          </h2>
-          <ul className="flex flex-wrap gap-3">
-            {nearest.map((w) => (
-              <li key={`${w.when}-${w.start_date}-${w.start_time}`}>
-                <button
-                  type="button"
-                  className={buttonClass(
-                    "secondary",
-                    "md",
-                    "h-auto flex-col items-start gap-1 py-3",
-                  )}
-                  onClick={() => pick(w)}
-                  data-testid="nearest-window"
-                >
-                  <span>
-                    {w.when === "before" ? "Earlier" : "Later"}:{" "}
-                    {dayRangeText(w.start_date, w.end_date)}
-                  </span>
-                  <span className="text-textMuted font-normal">
-                    {timeLabel(w.start_time)} to {timeLabel(w.end_time)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      {others.length ? (
-        <section className="space-y-2" aria-labelledby="others-h">
-          <h2 id="others-h" className="t-card">
-            Other cars free for these dates and times
-          </h2>
-          <ul className="space-y-3">
-            {others.map((car) => (
-              <li key={car.id}>
-                <Link
-                  href={alternativeHref(car)}
-                  data-testid="alternative-car"
-                  className="border-border hover:border-text/40 flex items-center gap-3 border p-2"
-                >
-                  <CarPhoto
-                    src={photoUrl(car.images)}
-                    alt=""
-                    sizes="aspect-[3/2] w-[calc(7*var(--u))] shrink-0"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-serif font-medium">{car.name}</span>
-                    <span className="text-textMuted block">
-                      {car.neighborhood ? `${car.neighborhood}, ` : ""}
-                      {car.city}
-                      {car.distance_text ? `, ${car.distance_text}` : ""}
-                    </span>
-                  </span>
-                  <span className="price shrink-0 text-right">
-                    <span className="block font-semibold">
-                      {money(car.daily_rate, car.currency)} a day
-                    </span>
-                    {car.total ? (
-                      <span className="text-textMuted block">
-                        {money(car.total, car.currency)} total
-                      </span>
-                    ) : null}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <NearestWindows nearest={nearest} pick={pick} />
+      <OtherCars others={others} alternativeHref={alternativeHref} />
       {!nearest.length && !others.length ? (
         <p className="text-textMuted">No other free dates or cars were found for this time.</p>
       ) : null}
     </div>
+  );
+}
+
+/** Free windows of the same length for this car, nearest before and after. One tap picks one. */
+export function NearestWindows({
+  nearest,
+  pick,
+  heading: H = "h2",
+}: {
+  nearest: NearestWindow[];
+  pick: (w: NearestWindow) => void;
+  heading?: "h2" | "h3";
+}): JSX.Element | null {
+  if (!nearest.length) return null;
+  return (
+    <section className="space-y-2" aria-labelledby="nearest-h">
+      <H id="nearest-h" className="t-card">
+        Nearest free dates for this car
+      </H>
+      <ul className="flex flex-wrap gap-3">
+        {nearest.map((w) => (
+          <li key={`${w.when}-${w.start_date}-${w.start_time}`}>
+            <button
+              type="button"
+              className={buttonClass("secondary", "md", "h-auto flex-col items-start gap-1 py-3")}
+              onClick={() => pick(w)}
+              data-testid="nearest-window"
+            >
+              <span>
+                {w.when === "before" ? "Earlier" : "Later"}:{" "}
+                {dayRangeText(w.start_date, w.end_date)}
+              </span>
+              <span className="text-textMuted font-normal">
+                {timeLabel(w.start_time)} to {timeLabel(w.end_time)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Other cars free for exactly these dates and times, nearest first. */
+export function OtherCars({
+  others,
+  alternativeHref,
+  heading: H = "h2",
+}: {
+  others: Alternative[];
+  alternativeHref: (car: Alternative) => string;
+  heading?: "h2" | "h3";
+}): JSX.Element | null {
+  const { place } = usePlace();
+  if (!others.length) return null;
+  return (
+    <section className="space-y-2" aria-labelledby="others-h">
+      <H id="others-h" className="t-card">
+        Other cars free for these dates and times
+      </H>
+      <ul className="space-y-3">
+        {others.map((car) => {
+          const far = showDistance(car.distance_text, place);
+          return (
+            <li key={car.id}>
+              <Link
+                href={alternativeHref(car)}
+                data-testid="alternative-car"
+                className="border-border hover:border-text/40 flex items-center gap-3 border p-2"
+              >
+                <CarPhoto
+                  src={photoUrl(car.images)}
+                  alt=""
+                  sizes="aspect-[3/2] w-[calc(7*var(--u))] shrink-0"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-serif font-medium">{car.name}</span>
+                  <span className="text-textMuted block">
+                    {car.neighborhood ? `${car.neighborhood}, ` : ""}
+                    {car.city}
+                    {far ? `, ${far}` : ""}
+                  </span>
+                </span>
+                <span className="price shrink-0 text-right">
+                  <span className="block font-semibold">
+                    {money(car.daily_rate, car.currency)} a day
+                  </span>
+                  {car.total ? (
+                    <span className="text-textMuted block">
+                      {money(car.total, car.currency)} total
+                    </span>
+                  ) : null}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

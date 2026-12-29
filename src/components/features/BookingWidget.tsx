@@ -311,8 +311,9 @@ export function BookingWidget({
         {POLICY_REFUND[car.cancellation_policy] ?? POLICY_TEXT[car.cancellation_policy]}
       </p>
       <p className="text-textMuted mt-[0.6em]">
-        We hold the total on your card when you book. You are charged only when your booking is
-        approved.{car.instant_book ? "" : " The owner has 24 hours to answer."}
+        {car.instant_book
+          ? "Instant booking: no owner approval. Your card is charged when you book, or once your driver\u2019s license is checked."
+          : "We hold the total on your card when you book. You are charged only when the owner approves. The owner has 24 hours to answer."}
       </p>
       {car.for_sale_listing_id ? (
         <Link href={`/buy/${car.for_sale_listing_id}`} className="link mt-[0.9em] inline-block">
