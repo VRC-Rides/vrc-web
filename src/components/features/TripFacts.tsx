@@ -70,6 +70,12 @@ export function noDepositHeld(booking: Booking): boolean {
   return ["cancelled", "declined", "expired"].includes(booking.status);
 }
 
+/** True while the deposit is still to be held or is held: not once it was charged, released or never taken. */
+export function depositStillHeld(booking: Booking): boolean {
+  if (noDepositHeld(booking)) return false;
+  return !booking.deposit_state || ["will_hold", "held"].includes(booking.deposit_state);
+}
+
 /** One sentence about the deposit, from the server. Nothing when the server sent none. */
 export function DepositNote({ booking }: { booking: Booking }): JSX.Element | null {
   if (noDepositHeld(booking)) return <p className="text-textMuted">No deposit is held.</p>;
