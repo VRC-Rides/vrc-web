@@ -32,10 +32,13 @@ export function PaymentStep({
   booking: b,
   returnUrl,
   onHeld,
+  note,
 }: {
   booking: Booking;
   returnUrl: string;
   onHeld: (booking: Booking) => void;
+  /** One short line under the summary (the private trip link on QA). */
+  note?: ReactNode;
 }): JSX.Element {
   const photo = photoUrl(b.vehicle_image ? [{ url: b.vehicle_image }] : []);
   const days = `${b.days} day${b.days === 1 ? "" : "s"}`;
@@ -76,6 +79,7 @@ export function PaymentStep({
               ) : null}
             </div>
           </div>
+          {note}
           <CardStep booking={b} returnUrl={returnUrl} onHeld={onHeld} compact />
         </div>
       </div>

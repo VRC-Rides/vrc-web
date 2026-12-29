@@ -41,10 +41,26 @@ import {
 } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
 
-function PrivateLink({ token }: { token: string }): JSX.Element | null {
+function PrivateLink({
+  token,
+  compact = false,
+}: {
+  token: string;
+  /** One line, for the short payment step. */
+  compact?: boolean;
+}): JSX.Element | null {
   const link = savedTripLink();
   if (!link) return null;
   const full = `${window.location.origin}${link.startsWith("/") ? link : `/trip/${token}`}`;
+  if (compact)
+    return (
+      <p className="text-textMuted break-all" data-testid="qa-trip-link">
+        {QA_TRIP_LINK_NOTE}{" "}
+        <Link className="link" href={link.startsWith("/") ? link : `/trip/${token}`}>
+          {full}
+        </Link>
+      </p>
+    );
   return (
     <Notice>
       <div className="space-y-1" data-testid="qa-trip-link">
@@ -333,6 +349,7 @@ export function GuestTripView(): JSX.Element {
         booking={trip.booking}
         returnUrl={`${window.location.origin}/trip/${token}?paid=1`}
         onHeld={() => void load()}
+        note={<PrivateLink token={token} compact />}
       />
     );
   if (error && !trip)

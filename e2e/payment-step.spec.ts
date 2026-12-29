@@ -74,7 +74,7 @@ test("the payment step shows car, dates, total, deposit, time left and Pay on on
   await page.goto("/trip/tok123");
   const step = page.getByTestId("payment-step");
   await expect(step).toBeVisible();
-  await expect(page.getByTestId("payment-total")).toContainText("$690.00 total");
+  await expect(page.getByTestId("payment-total")).toContainText("$690 total");
   await expect(page.getByTestId("payment-when")).toBeVisible();
   await expect(page.getByTestId("payment-deposit")).toContainText("Deposit");
   await expect(page.getByTestId("time-left")).toContainText("left to pay");
@@ -120,7 +120,7 @@ test("a declined card stays on the payment step with the dates; a refresh comes 
 
   await page.reload();
   await expect(page.getByTestId("payment-step")).toBeVisible();
-  await expect(page.getByTestId("payment-total")).toContainText("$690.00");
+  await expect(page.getByTestId("payment-total")).toContainText("$690 total");
 
   await page
     .getByRole("button", { name: "Try another card" })
