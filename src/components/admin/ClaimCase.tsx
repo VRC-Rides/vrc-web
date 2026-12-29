@@ -238,10 +238,12 @@ export function ClaimCase({ id }: { id: number | string }): JSX.Element {
                       {c.deposit.last_error ? (
                         <p className="text-danger text-sm break-words">{c.deposit.last_error}</p>
                       ) : null}
-                      <p className="text-textMuted text-sm">
-                        Up to {money(claim.deposit_takeable, claim.currency)} can be taken for this
-                        claim.
-                      </p>
+                      {claim.status === "open" ? (
+                        <p className="text-textMuted text-sm">
+                          Up to {money(claim.deposit_takeable, claim.currency)} can be taken for
+                          this claim.
+                        </p>
+                      ) : null}
                     </>
                   ) : (
                     <p>No deposit was held for this booking.</p>

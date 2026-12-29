@@ -354,6 +354,24 @@ test("admin: preview first, then the reason is required, then the decision is se
   await expect(page.getByTestId("claim-decision")).toContainText("Approved in part. $90");
 });
 
+test("admin: a decided claim no longer says how much can be taken", async ({ page }) => {
+  // Live QA, Dec 2026: a part-approved claim said "Up to $0 can be taken for this claim".
+  await login(page, "admin@example.com");
+  await mock(page, /\/api\/damage-claims\/9\/$/, () => ({
+    body: claim({
+      status: "partly_approved",
+      status_text: "Approved in part",
+      capture_amount: "90.00",
+      decision_note: "Part of it was new.",
+      decided_at: new Date().toISOString(),
+      deposit_takeable: "0.00",
+    }),
+  }));
+  await open(page, "/admin/claims/9");
+  await expect(page.getByTestId("claim-decision")).toContainText("Approved in part. $90");
+  await expect(page.getByText(/can be taken for this claim/)).toHaveCount(0);
+});
+
 test("admin: no decision before the renter answers or the time passes", async ({ page }) => {
   await login(page, "admin@example.com");
   await mock(page, /\/api\/damage-claims\/9\/$/, () => ({
