@@ -249,7 +249,7 @@ test("card step: the test box appears only in test mode, and a decline lets you 
   // Declined card: a plain message and a way to try another.
   await box.getByRole("button", { name: "Decline (test)" }).click();
   await expect(page.getByTestId("card-step").getByRole("alert")).toContainText(
-    "Your card was declined. Try another card.",
+    "Your card was declined, so nothing was charged.",
   );
   expect(outcome).toBe("decline");
   status = "pending";
@@ -257,8 +257,9 @@ test("card step: the test box appears only in test mode, and a decline lets you 
   await page.getByTestId("test-payment-box").getByRole("button", { name: "Pay (test)" }).click();
   expect(outcome).toBe("success");
   await expect(page.getByTestId("held-notice")).toContainText(
-    "Card held, waiting for approval: owner, license",
+    "Card held. Waiting for: owner, license",
   );
+  await expect(page.getByTestId("held-notice")).toContainText("only when the owner approves");
 });
 
 test("without test mode there is no test box (Stripe's own form is used)", async ({ page }) => {

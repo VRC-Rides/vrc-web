@@ -7,6 +7,7 @@ import { Combo, fieldBox, fieldInput, fieldLabel } from "@/components/search/Com
 import { DateRangePicker, formatRange } from "@/components/ui/DateRangePicker";
 import { DEFAULT_HOURS, hourSlots, isTime, timeLabel } from "@/lib/times";
 import { apiGet } from "@/lib/api";
+import { locate, savePlace } from "@/lib/place";
 import {
   cityLabel,
   hrefWith,
@@ -93,7 +94,11 @@ export function SearchPanel({
 }): JSX.Element {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [where, setWhere] = useState(params.where ?? "");
+  const [where, setWhere] = useState(params.where ?? params.from_near ?? "");
+  // "Use my location" is one choice inside the Where field: the field then says so, and the results get distances.
+  const [here, setHere] = useState(Boolean(params.lat && params.lng && !params.where));
+  const [locating, setLocating] = useState(false);
+  const [locateNote, setLocateNote] = useState<string | null>(null);
   const [start, setStart] = useState(params.start_date ?? "");
   const [end, setEnd] = useState(params.end_date ?? "");
   const slots = hourSlots(DEFAULT_HOURS);
@@ -120,24 +125,77 @@ export function SearchPanel({
 
   function onSubmit(e: FormEvent): void {
     e.preventDefault();
+    go();
+  }
+
+  /** Search with what is in the box. `at` is a position just found for "Use my location". */
+  function go(at?: { lat: number; lng: number }): void {
     const kept: Params = {};
     if (mode === initialMode) for (const k of KEPT) kept[k] = params[k];
+    // One place only: a typed place replaces a position, and a position replaces a typed place.
+    // A ZIP or postal code is not a town the search knows: it gives distances and the nearest first.
+    const typed = where.trim();
+    const zip = /^(\d{5}(-\d{4})?|[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d)$/.test(typed);
+    const useHere = Boolean(at) || (here && !typed);
+    const place: Params = at
+      ? { lat: at.lat.toFixed(2), lng: at.lng.toFixed(2), from_near: "", sort: "nearest" }
+      : useHere
+        ? { lat: kept.lat, lng: kept.lng, from_near: "" }
+        : zip
+          ? { lat: "", lng: "", from_near: typed, sort: "nearest" }
+          : { lat: "", lng: "", from_near: "" };
+    if (zip && !useHere) savePlace({ near: typed });
+    const whereValue = useHere || zip ? "" : typed;
     const next: Params =
       mode === "rent"
         ? {
             ...kept,
-            where: where.trim(),
+            ...place,
+            where: whereValue,
             start_date: start && end ? start : "",
             end_date: start && end ? end : "",
             start_time: start && end ? startTime : "",
             end_time: start && end ? endTime : "",
             make: make.trim(),
           }
-        : { ...kept, q: q.trim(), where: where.trim(), price_max: maxPrice.replace(/[^\d]/g, "") };
+        : {
+            ...kept,
+            ...place,
+            q: q.trim(),
+            where: whereValue,
+            price_max: maxPrice.replace(/[^\d]/g, ""),
+          };
     router.push(hrefWith(mode === "rent" ? "/vehicles" : "/buy", {}, next));
     onDone?.();
   }
 
+  async function findMe(): Promise<void> {
+    setLocating(true);
+    setLocateNote(null);
+    try {
+      const p = await locate();
+      savePlace(p);
+      setHere(true);
+      setWhere("");
+      go({ lat: p.lat as number, lng: p.lng as number });
+    } catch (err) {
+      setLocateNote(
+        (err as Error).message === "denied"
+          ? "Your location is blocked in this browser. Type a city or ZIP code instead."
+          : "We could not find your location. Type a city or ZIP code instead.",
+      );
+    } finally {
+      setLocating(false);
+    }
+  }
+  const whereBox = {
+    value: here && !where ? "My location" : where,
+    onChange: (v: string) => {
+      setHere(false);
+      setWhere(here && v.startsWith("My location") ? v.slice(11) : v);
+    },
+    leading: { label: "Use my location", busy: locating, onSelect: () => void findMe() },
+  };
   return (
     <div className={className}>
       <Tabs mode={mode} onChange={setMode} />
@@ -159,11 +217,10 @@ export function SearchPanel({
               <Combo
                 id="search-where"
                 label="Where"
-                value={where}
-                onChange={setWhere}
+                {...whereBox}
                 options={cityOptions}
                 suggest={suggestPlaces}
-                placeholder="City, such as Boise or Toronto"
+                placeholder="City or ZIP code"
               />
             </div>
             <div className={rentCell(15)}>
@@ -236,8 +293,7 @@ export function SearchPanel({
             <Combo
               id="search-where"
               label="Where"
-              value={where}
-              onChange={setWhere}
+              {...whereBox}
               options={cityOptions}
               suggest={suggestPlaces}
               placeholder="Anywhere"
@@ -255,11 +311,16 @@ export function SearchPanel({
             </label>
           </>
         )}
+        {locateNote ? (
+          <p role="status" className="text-danger basis-full text-sm">
+            {locateNote}
+          </p>
+        ) : null}
         <button
           type="submit"
           className={cn(
             mode === "rent" && rentCell(5),
-            "bg-primary hover:bg-primaryHover focus-visible:ring-primary search-field rounded-md px-[2em] font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
+            "bg-primary hover:bg-primaryHover focus-visible:ring-primary search-field flex items-center justify-center rounded-md px-[2em] text-center font-semibold text-white transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
           )}
         >
           Search

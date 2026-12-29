@@ -336,7 +336,11 @@ test("the Booked key shows only when a shown day is booked", async ({ page, requ
     kind: string;
   }[];
   // The page treats every calendar entry as taken, ends included, and only days from today on count.
-  const today = new Date().toISOString().slice(0, 10);
+  // "Today" on the browser's own clock, as the calendar counts it (in the evening UTC is already tomorrow).
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
   const isBooked = (iso: string) =>
     iso >= today && cal.some((c) => iso >= c.start_date && iso <= c.end_date);
   await page.goto(`/vehicles/${car.id}`, { waitUntil: "networkidle" });

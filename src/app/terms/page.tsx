@@ -42,9 +42,7 @@ export default function TermsPage(): JSX.Element {
             cars, CAD for Canadian cars).
           </li>
           <li>
-            When you book, we hold the total on your card. You are charged only when your booking is
-            approved (owner, driver&apos;s license and insurance). If it is refused or not answered
-            in time, the hold is released.
+            Instant-book cars need no owner approval: your card is charged when you book, or once your driver&apos;s license is checked. For a request car, we hold the total on your card and charge it only when the owner approves; if it is refused or not answered in time, the hold is released.
           </li>
           <li>
             Instant-book cars are pre-approved by the owner. For request-to-book cars the owner has

@@ -25,7 +25,8 @@ export function useCountdown(iso: string | null | undefined): string | null {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-const DECLINED = "Your card was declined. Try another card.";
+const DECLINED =
+  "Your card was declined, so nothing was charged. Your dates are kept while the time lasts: try another card.";
 
 /**
  * The card step: the total is held on the card, not charged. Shows the hold in plain words right
@@ -37,8 +38,11 @@ export function CardStep({
   booking,
   returnUrl,
   onHeld,
+  compact = false,
 }: {
   booking: Booking;
+  /** On the one-screen payment step: no box around it, the time left as one line. */
+  compact?: boolean;
   /** Where Stripe sends the browser back after 3-D Secure. */
   returnUrl: string;
   /** The card is held: the booking is now `held` (or later). */
@@ -142,15 +146,20 @@ export function CardStep({
   const testMode = payment?.provider_data?.test_mode === true;
   const secret = payment?.provider_data?.client_secret;
 
+  const Box = compact ? "div" : Card;
   return (
-    <Card className="space-y-fl-s" data-testid="card-step">
+    <Box className="space-y-fl-s" data-testid="card-step">
       {stepLabel ? (
         <p className="text-textMuted" data-testid="card-step-label">
           {stepLabel}
         </p>
       ) : null}
-      <h2 className="t-card">Card</h2>
-      {countdown ? (
+      {compact ? null : <h2 className="t-card">Card</h2>}
+      {countdown && compact ? (
+        <p className="text-warning font-medium" data-testid="time-left">
+          {countdown} left to pay. After that the dates are released.
+        </p>
+      ) : countdown ? (
         <Notice tone="warning">Give your card within {countdown} to keep these dates.</Notice>
       ) : null}
       {declined ? (
@@ -196,6 +205,6 @@ export function CardStep({
         </Button>
       ) : null}
       {error && !declined ? <ErrorBox message={error} /> : null}
-    </Card>
+    </Box>
   );
 }

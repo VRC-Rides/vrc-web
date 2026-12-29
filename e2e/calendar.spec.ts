@@ -159,8 +159,15 @@ test("Return field chooses the end date and Escape closes", async ({ page }) => 
 test("past days are disabled and not struck through", async ({ page }) => {
   await page.setViewportSize({ width: 1536, height: 730 });
   const dialog = await openCalendar(page, "/", "#search-dates-start");
-  const yesterday = isoDay(-1);
-  const today = isoDay(0);
+  // The calendar counts days on the browser's own clock, not in UTC (in the evening UTC is already tomorrow).
+  const localDay = (offset: number): Promise<string> =>
+    page.evaluate((n) => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }, offset);
+  const yesterday = await localDay(-1);
+  const today = await localDay(0);
   // Yesterday is in view when today is not the first of the month.
   const past = dialog.locator(`[data-date="${yesterday}"]`);
   if (await past.count()) {
