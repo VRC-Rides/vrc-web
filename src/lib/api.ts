@@ -43,7 +43,23 @@ function dispatchSessionExpired(): void {
  * Renew the session. "expired" only when the API says the session is over (401/403); a busy or
  * unreachable API (rate limit, server error, no connection) is "busy" and never signs anyone out.
  */
-async function tryRefreshAccessToken(): Promise<"ok" | "expired" | "busy"> {
+let refreshInFlight: Promise<"ok" | "expired" | "busy"> | null = null;
+
+/**
+ * One renewal at a time per tab: calls that hit 401 together wait for the same answer instead of
+ * each asking the API. (Other tabs may renew at the same moment; the API keeps every issued
+ * refresh token valid until it ends the session, so that never signs anyone out.)
+ */
+function tryRefreshAccessToken(): Promise<"ok" | "expired" | "busy"> {
+  if (!refreshInFlight) {
+    refreshInFlight = refreshOnce().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+async function refreshOnce(): Promise<"ok" | "expired" | "busy"> {
   try {
     const r = await fetch(`${API_BASE_URL}/api/auth/refresh/`, {
       method: "POST",
@@ -231,11 +247,19 @@ export function apiPost<T, B = unknown>(
  * GET a file with the session cookie and return it as a Blob (e.g. "download my data").
  * Throws the same normalized error as other calls.
  */
-export async function apiGetBlob(path: string): Promise<{ blob: Blob; filename: string | null }> {
+export async function apiGetBlob(
+  path: string,
+  isRetryAfterRefresh = false,
+): Promise<{ blob: Blob; filename: string | null }> {
   const response = await send(`${API_BASE_URL}${path}`, {
     credentials: "include",
     headers: { ...STAGING_HEADERS, ...tripHeaders(path) },
   });
+  if (response.status === 401 && !tripToken && !isRetryAfterRefresh) {
+    const renewed = await tryRefreshAccessToken();
+    if (renewed === "ok") return apiGetBlob(path, true);
+    if (renewed === "busy") throw BUSY_ERROR;
+  }
   if (!response.ok) {
     let payload: { detail?: string } | null = null;
     try {

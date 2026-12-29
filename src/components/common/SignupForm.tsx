@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { FitWizard } from "@/components/layout/FitWizard";
 import { Input } from "@/components/ui/Input";
 import { ROUTES } from "@/lib/constants";
+import { safeNextPath } from "@/lib/safe-next";
 import { errorMessage } from "@/lib/vrc";
 import { useAuth } from "@/providers/AuthProvider";
 import { QA_NO_EMAIL_SIGNUP, TestSiteNote } from "@/components/common/TestSiteNote";
@@ -31,8 +32,7 @@ export function SignupForm({
   const [error, setError] = useState("");
 
   const nextPath = useMemo(() => searchParams.get("next"), [searchParams]);
-  const safeNext =
-    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : null;
+  const safeNext = safeNextPath(nextPath);
 
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));

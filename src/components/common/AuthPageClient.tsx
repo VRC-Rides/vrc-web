@@ -1,12 +1,15 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { LoginForm } from "@/components/common/LoginForm";
 import { SignupForm } from "@/components/common/SignupForm";
 import { FitScreen } from "@/components/layout/FitScreen";
 import { Tabs } from "@/components/ui/Tabs";
+import { ROUTES } from "@/lib/constants";
+import { safeNextPath } from "@/lib/safe-next";
+import { useAuth } from "@/providers/AuthProvider";
 
 export function AuthPageClient(): JSX.Element {
   const router = useRouter();
@@ -24,6 +27,19 @@ export function AuthPageClient(): JSX.Element {
 
   // Switching tabs keeps where the person was going (?next=) and starts the form at its first step.
   const nextParam = searchParams.get("next");
+
+  // Someone already signed in (a bookmark, an old tab, a link from an email) goes straight to the
+  // page they wanted, or their home page. Decided once, on the first answer about the session.
+  const { user, loading } = useAuth();
+  const decided = useRef(false);
+  useEffect(() => {
+    if (decided.current || loading) return;
+    decided.current = true;
+    if (!user) return;
+    window.location.replace(
+      safeNextPath(nextParam) ?? (user.role === "admin" ? ROUTES.ADMIN : ROUTES.DASHBOARD),
+    );
+  }, [loading, user, nextParam]);
   const tabUrl = useCallback(
     (signup: boolean) => {
       const p = new URLSearchParams();

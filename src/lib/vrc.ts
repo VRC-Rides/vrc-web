@@ -885,10 +885,13 @@ export const account = {
     apiPatch<NotificationSettings>("/api/account/notification-settings/", body),
 };
 
-/** Private files come from authenticated endpoints; open them in a new tab (cookies are sent). */
+/**
+ * A link to a private file (it needs the session cookie). It goes through our own signed-in page
+ * /dashboard/file, which renews an ended access cookie first and then hands over to the API, so a
+ * link opened after a few quiet minutes, or from an email, shows the file and not an error.
+ */
 export function privateFileUrl(path: string): string {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
-  return `${base}${path}`;
+  return `/dashboard/file?path=${encodeURIComponent(path)}`;
 }
 
 /** Open a private file (it needs the session cookie or the trip link, so it cannot be a plain link). */

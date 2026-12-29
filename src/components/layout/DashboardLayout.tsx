@@ -103,7 +103,9 @@ export function DashboardLayout({ children }: { children: ReactNode }): JSX.Elem
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      router.replace(`${ROUTES.LOGIN}?next=${encodeURIComponent(pathname)}`);
+      // Keep the query too (an email link like /admin/approvals?tab=licenses comes back to it).
+      const next = pathname + window.location.search;
+      router.replace(`${ROUTES.LOGIN}?next=${encodeURIComponent(next)}`);
     } else if (pathname.startsWith("/admin") && !user.is_admin) {
       router.replace(ROUTES.DASHBOARD);
     }

@@ -42,6 +42,8 @@ export const MAIN_LINKS = [
 export const bookingHref = (id: number | string): string => `/dashboard/bookings/${id}`;
 
 export const AUTH_COOKIE_NAME = "access";
+/** The week-long cookie the API renews the short access cookie with. */
+export const REFRESH_COOKIE_NAME = "refresh";
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
 
 /** Stripe publishable key for Stripe.js (safe to expose). The API also returns it with each payment. */

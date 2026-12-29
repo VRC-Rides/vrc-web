@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { localDate } from "@/lib/format";
+import { safeNextPath } from "@/lib/safe-next";
 import { identity, type DriverLicence, type OwnerVerification } from "@/lib/vrc";
 
 function useOptional<T>(loader: () => Promise<{ data: T }>) {
@@ -206,7 +207,7 @@ function IdentityContent(): JSX.Element {
   const license = useOptional<DriverLicence | null>(() => identity.myLicence());
   const owner = useOptional<OwnerVerification | null>(() => identity.myVerification());
   const lines = license.loading || owner.loading ? [] : whatNext(license.data, owner.data);
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  const safeNext = safeNextPath(next);
   return (
     <div className="space-y-fl-m max-w-3xl">
       <PageTitle
