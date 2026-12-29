@@ -101,3 +101,61 @@ for (const path of ["/vehicles", "/buy"]) {
     );
   });
 }
+
+/**
+ * The banner text keeps even, comfortable space around it at every window size: clear of the menu above
+ * the headline and of the Rent / Buy tabs below the line under it, and nothing overlaps. The minimum is
+ * set in the page's own text size (rem), not in pixels.
+ */
+test("home: banner text keeps its space from the menu and the Rent / Buy tabs", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await sweep(
+    page,
+    async () => {
+      await settle(page);
+      const r = await page.evaluate(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        const box = (s: string): DOMRect | null =>
+          document.querySelector(s)?.getBoundingClientRect() ?? null;
+        const header = box('header[role="banner"]');
+        const h1 = box(".home-hero h1");
+        const line = box(".home-hero-copy p");
+        const tab = box(
+          '#search-panel [role="tab"], [role="tablist"][aria-label="Rent or buy"] [role="tab"]',
+        );
+        if (!header || !h1 || !line || !tab) return { missing: true as const };
+        return {
+          missing: false as const,
+          rem,
+          aboveHeadline: (h1.top - header.bottom) / rem,
+          belowLine: (tab.top - line.bottom) / rem,
+          between: (line.top - h1.bottom) / rem,
+          sw: document.documentElement.scrollWidth,
+          iw: window.innerWidth,
+        };
+      });
+      expect(r.missing, "banner parts found").toBe(false);
+      if (r.missing) return;
+      const MIN = 0.5; // rem
+      expect(
+        r.aboveHeadline,
+        `headline too close to the menu (${JSON.stringify(r)})`,
+      ).toBeGreaterThanOrEqual(MIN);
+      expect(
+        r.belowLine,
+        `line too close to the tabs (${JSON.stringify(r)})`,
+      ).toBeGreaterThanOrEqual(MIN);
+      expect(r.between, `headline and line overlap (${JSON.stringify(r)})`).toBeGreaterThanOrEqual(
+        0,
+      );
+      expect(r.sw, "sideways scroll").toBeLessThanOrEqual(r.iw);
+    },
+    {
+      widths: [360, 480, 640, 800, 900, 1024, 1180, 1280, 1366, 1440, 1600, 1920, 2560],
+      heights: [560, 600, 650, 700, 720, 800, 900, 1080, 1440],
+    },
+  );
+});
