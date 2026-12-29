@@ -24,7 +24,10 @@ export default function HelpPage(): JSX.Element {
             answers within 24 hours.
           </li>
           <li>
-            Instant-book cars need no owner approval: your card is charged when you book, or once your driver&apos;s license is checked. For a request car, we hold the total on your card and charge it only when the owner approves; if it is refused or not answered in time, the hold is released.
+            Instant-book cars need no owner approval: your card is charged when you book, or once
+            your driver&apos;s license is checked. For a request car, we hold the total on your card
+            and charge it only when the owner approves; if it is refused or not answered in time,
+            the hold is released.
           </li>
           <li>
             Booked as a guest? Your trip page link came by email.{" "}

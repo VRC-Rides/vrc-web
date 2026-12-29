@@ -47,7 +47,9 @@ test("an owner-approval car does not show Accepted as done before the card is gi
   await expect(stages.nth(2)).toContainText("now"); // Payment
 });
 
-test("an instant-book car shows Accepted as done before the card", async ({ page }) => {
+test("an instant-book trip has no Requested or Accepted steps: no owner had to accept", async ({
+  page,
+}) => {
   await mockApi(page, {
     "GET /api/guest/trip/": {
       body: trip(booking({ status: "awaiting_payment", instant_book: true })),
@@ -56,8 +58,38 @@ test("an instant-book car shows Accepted as done before the card", async ({ page
   });
   await page.goto("/trip/tok123");
   const stages = page.getByTestId("trip-stages").getByRole("listitem");
-  await expect(stages.nth(1)).toContainText("done");
-  await expect(stages.nth(2)).toContainText("now");
+  await expect(stages).toHaveCount(5);
+  await expect(page.getByTestId("trip-stages")).not.toContainText("Requested");
+  await expect(page.getByTestId("trip-stages")).not.toContainText("Accepted");
+  await expect(stages.nth(0)).toContainText("Payment");
+  await expect(stages.nth(0)).toContainText("now");
+});
+
+test("a canceled trip says who canceled and the refund in plain words", async ({ page }) => {
+  await mockApi(page, {
+    "GET /api/guest/trip/": {
+      body: trip(
+        booking({
+          status: "cancelled",
+          instant_book: true,
+          cancelled_by: "renter",
+          viewer_role: "renter",
+          confirmed_at: new Date().toISOString(),
+          refund_amount: "450.00",
+        }),
+      ),
+    },
+    "GET /api/bookings/12/requirements/": { body: req },
+  });
+  await page.goto("/trip/tok123");
+  await expect(
+    page.getByText(
+      "You canceled this trip. Refund: $450 to your original payment method. It may take a few business days to appear on your statement.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(/Canceled by/)).toHaveCount(0);
+  // Payment was done before the cancel; the instant trip still has no Requested step.
+  await expect(page.getByTestId("trip-stages")).not.toContainText("Requested");
 });
 
 test("after canceling, the price card no longer lists a deposit as held", async ({ page }) => {
