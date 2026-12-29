@@ -505,7 +505,11 @@ textarea {
 .rtable-sort {
   display: none;
 }
-@media (max-width: 45rem) {
+/* The admin page area is the container, so the sidebar's width counts (the window alone is not enough). */
+.rtable-host {
+  container-type: inline-size;
+}
+@container (max-width: 46rem) {
   .rtable-sort {
     display: block;
   }

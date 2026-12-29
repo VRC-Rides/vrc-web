@@ -767,6 +767,8 @@ export interface DriverLicence {
   } | null;
   /** Admin only: plain sentences about what looks wrong (expired, under age, name differs...). */
   warnings?: string[];
+  /** Admin only: other accounts with the same license number, each with a link to its page. */
+  duplicate_accounts?: { id: string; name: string; href: string }[];
   submitted_at?: string;
   status: ReviewStatus;
   rejection_reason: string;
@@ -1009,9 +1011,12 @@ export const admin = {
   decide: (path: string, id: number, verb: string, reason?: string) =>
     apiPost(`/api/${path}/${id}/${verb}/`, { reason }),
   /** The server does the search, the pickup dates (`to` is exclusive) and the sort. */
-  bookings: (status?: string, f: { q?: string; from?: string; to?: string; sort?: string } = {}) =>
+  bookings: (
+    status?: string,
+    f: { q?: string; from?: string; to?: string; sort?: string; view?: string } = {},
+  ) =>
     apiGet<Paged<Booking>>(
-      `/api/bookings/${qs({ scope: "all", status, q: f.q?.trim(), from: f.from, to: f.to, sort: f.sort })}`,
+      `/api/bookings/${qs({ scope: "all", status, q: f.q?.trim(), from: f.from, to: f.to, sort: f.sort, view: f.view })}`,
     ),
   disputes: () =>
     apiGet<

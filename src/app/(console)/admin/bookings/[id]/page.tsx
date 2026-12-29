@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { useConsole } from "@/components/admin/AdminShell";
+import { BookingCase } from "@/components/admin/BookingCase";
 import { Facts, Field, ReasonAction, Section } from "@/components/admin/parts";
 import { FormError } from "@/components/common/Fields";
 import { Async, Notice, PageTitle, StatusBadge } from "@/components/common/States";
@@ -241,6 +242,8 @@ function Detail({
           />
         </Section>
       ) : null}
+
+      <BookingCase id={booking.id} currency={booking.currency} />
     </div>
   );
 }

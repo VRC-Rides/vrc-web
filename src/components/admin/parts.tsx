@@ -195,6 +195,7 @@ export function ReasonAction({
   label,
   confirmLabel,
   variant = "secondary",
+  triggerVariant,
   prompt = "Reason (kept in the history)",
   onSubmit,
   disabled,
@@ -203,6 +204,8 @@ export function ReasonAction({
   label: string;
   confirmLabel?: string;
   variant?: "primary" | "secondary" | "danger" | "ghost";
+  /** How the button that opens the form looks; the confirm button keeps `variant`. */
+  triggerVariant?: "primary" | "secondary" | "danger" | "ghost";
   prompt?: string;
   onSubmit: (reason: string) => Promise<unknown>;
   disabled?: boolean;
@@ -213,7 +216,12 @@ export function ReasonAction({
   const { busy, error, run, setError } = useAction();
   if (!open)
     return (
-      <Button size={size} variant={variant} disabled={disabled} onClick={() => setOpen(true)}>
+      <Button
+        size={size}
+        variant={triggerVariant ?? variant}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
         {label}
       </Button>
     );

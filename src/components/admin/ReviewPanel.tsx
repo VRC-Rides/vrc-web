@@ -21,6 +21,10 @@ export interface Review {
   sub: string;
   deadline?: string | null;
   booking?: number | null;
+  /** The pickup day of the booking this is needed for. */
+  pickup?: string | null;
+  /** Other accounts with the same license number. */
+  duplicates?: { id: string; name: string; href: string }[];
   since?: string | null;
   warnings: string[];
   facts: [string, string][];
@@ -68,8 +72,28 @@ export function ReviewPanel({
                 booking #{review.booking}
               </Link>
             </>
-          ) : null}
+          ) : (
+            ", No active booking"
+          )}
         </p>
+        {review.duplicates?.length ? (
+          <p className="text-warning mt-1" data-testid="duplicate-license">
+            The same license number is on another account:{" "}
+            {review.duplicates.map((d, i) => (
+              <span key={d.id}>
+                {i ? ", " : ""}
+                <Link className="link" href={d.href}>
+                  {d.name}
+                </Link>
+              </span>
+            ))}
+          </p>
+        ) : null}
+        {review.pickup ? (
+          <p className="text-sm" data-testid="pickup-date">
+            Pickup {localDate(review.pickup, undefined, true)}
+          </p>
+        ) : null}
         {review.deadline ? (
           <p className="text-warning mt-1 font-semibold" data-testid="hold-deadline">
             Card held, decide by {localDate(review.deadline, undefined, true)} (your time)

@@ -17,23 +17,13 @@ import { cn } from "@/lib/utils";
 
 const ATTENTION = ["failed", "on_hold"];
 
-interface CurrencyFigures {
-  currency: string;
-  charged: string;
-  refunded: string;
-  kept: string;
-  commission: string;
-  payouts_paid: string;
-}
-
 /** The last 30 days, one line per currency (USD and CAD are never added together). */
 function Figures(): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => adminApi.overview(30));
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
       {(d) => {
-        const rows = ((d.figures as unknown as { currencies?: CurrencyFigures[] }).currencies ??
-          []) as CurrencyFigures[];
+        const rows = d.figures.currencies ?? [];
         if (rows.length === 0)
           return <p className="text-textMuted">No money taken in the last 30 days.</p>;
         return (

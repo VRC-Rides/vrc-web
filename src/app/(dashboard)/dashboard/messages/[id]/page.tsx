@@ -66,7 +66,7 @@ export default function ConversationPage(): JSX.Element {
   return (
     <Async loading={conv.loading} error={conv.error} data={conv.data} onRetry={conv.reload}>
       {(c) => (
-        <div className="gap-fl-s flex h-[calc(100dvh-var(--header-h)-calc(7*var(--u)))] min-h-[calc(32*var(--u))] flex-col">
+        <div className="gap-fl-s flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h1 className="t-h3">{c.other_party?.first_name ?? "Member"}</h1>
@@ -127,7 +127,7 @@ export default function ConversationPage(): JSX.Element {
               : "VRC Rides takes no payment on sales. Check the title and VIN, meet somewhere safe, and use a secure payment method."}
           </Notice>
           <div
-            className="border-border bg-muted/50 p-fl-s space-y-fl-xs flex-1 overflow-y-auto rounded-md border"
+            className="border-border bg-muted/50 p-fl-s space-y-fl-xs min-h-[calc(12*var(--u))] rounded-md border"
             aria-live="polite"
           >
             {msgs.data?.map((m) => (
@@ -149,7 +149,10 @@ export default function ConversationPage(): JSX.Element {
           {c.blocked ? (
             <Notice tone="warning">Messaging is blocked in this conversation.</Notice>
           ) : (
-            <form onSubmit={onSend} className="flex items-end gap-2">
+            <form
+              onSubmit={onSend}
+              className="bg-bg sticky bottom-0 z-10 flex items-end gap-2 py-2"
+            >
               <label htmlFor="msg" className="sr-only">
                 Message
               </label>
