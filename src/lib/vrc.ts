@@ -1117,6 +1117,8 @@ export interface CheckoutInfo {
   quote: Quote;
   available: boolean;
   problems: string[];
+  /** True when the reason is that the car is already booked then (newer servers send it). */
+  taken?: boolean;
   needs: { license: boolean; insurance: boolean; phone: boolean; name: boolean };
   have: { license_status: string | null; phone: boolean; name: boolean };
   hold_text: string;

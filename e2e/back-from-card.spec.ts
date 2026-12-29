@@ -186,3 +186,23 @@ test("when the time to pay ran out, Back says so and lets the person carry on", 
   );
   await expect(page.getByTestId("checkout-form")).toBeVisible();
 });
+
+test("a pickup time already past is not called taken", async ({ page }) => {
+  // Live QA, Dec 2026: "These dates are taken" above "Pickup must be in the future."
+  await mockApi(page, {
+    "GET /api/checkout/": () => ({
+      body: checkoutInfo({
+        available: false,
+        problems: ["Pickup must be in the future."],
+        taken: false,
+        nearest: [],
+        alternatives: [],
+      }),
+    }),
+  });
+  await page.goto(`${CHECKOUT}&guest=1`);
+  await expect(page.getByTestId("unavailable")).toContainText("Pickup must be in the future.");
+  await expect(page.getByRole("heading", { name: "Choose another time" })).toBeVisible();
+  await expect(page.getByText("These dates are taken")).toHaveCount(0);
+  await expect(page.getByText(/No other free dates or cars/)).toHaveCount(0);
+});
