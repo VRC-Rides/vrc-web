@@ -243,7 +243,7 @@ function Detail({
         </Section>
       ) : null}
 
-      <BookingCase id={booking.id} currency={booking.currency} />
+      <BookingCase id={booking.id} currency={booking.currency} timeZone={booking.timezone} />
     </div>
   );
 }

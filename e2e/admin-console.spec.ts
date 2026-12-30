@@ -733,7 +733,11 @@ test.describe("email stopped", () => {
     context,
   }) => {
     await signIn(context);
-    const stopped = { ...PERSON, email_stopped: "Marked our email as spam", email_stopped_at: "2026-12-30T10:00:00Z" };
+    const stopped = {
+      ...PERSON,
+      email_stopped: "Marked our email as spam",
+      email_stopped_at: "2026-12-30T10:00:00Z",
+    };
     await mockApi(
       page,
       consoleTable({
@@ -746,5 +750,39 @@ test.describe("email stopped", () => {
     await expect(page.getByText("Email stopped", { exact: true }).last()).toBeVisible();
     await page.goto(`/admin/people/${PERSON.id}`);
     await expect(page.getByText(/Stopped: marked our email as spam/)).toBeVisible();
+  });
+});
+
+test.describe("times on a booking", () => {
+  test("messages and records on an admin booking read in the car's zone", async ({
+    page,
+    context,
+  }) => {
+    await signIn(context);
+    await mockApi(
+      page,
+      consoleTable({
+        "GET /api/admin/bookings/12/case/": {
+          body: {
+            conversation: [
+              {
+                id: 1,
+                sender: "Riley Renter",
+                role: "renter",
+                body: "On my way",
+                when: "2026-03-08T16:40:00Z",
+              },
+            ],
+            records: [],
+            claims: [],
+            timeline: [{ when: "2026-03-08T17:05:00Z", who: "System", text: "Pickup recorded" }],
+          },
+        },
+      }),
+    );
+    await page.goto("/admin/bookings/12");
+    // 16:40 UTC is 10:40 AM in Boise (Mountain daylight time from that morning), never the viewer's own zone.
+    await expect(page.getByText(/Mar 8, 2026, 10:40 AM, Mountain time/)).toBeVisible();
+    await expect(page.getByText(/Mar 8, 2026, 11:05 AM, Mountain time/)).toBeVisible();
   });
 });

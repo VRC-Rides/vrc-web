@@ -23,7 +23,16 @@ const CLAIM_STATUS: Record<string, string> = {
  * return records with their private photos, the damage claims, and a timeline of what happened.
  * Photos open through the private photo route, which lets only the two parties and admins in.
  */
-export function BookingCase({ id, currency }: { id: number; currency: string }): JSX.Element {
+export function BookingCase({
+  id,
+  currency,
+  timeZone,
+}: {
+  id: number;
+  currency: string;
+  /** The car's zone: every moment on the booking reads in it. */
+  timeZone?: string;
+}): JSX.Element {
   const { data, loading, error, reload } = useLoad(() => adminApi.bookingCase(id), [id]);
   return (
     <Async loading={loading} error={error} data={data} onRetry={reload}>
@@ -42,7 +51,7 @@ export function BookingCase({ id, currency }: { id: number; currency: string }):
                       <span className="font-semibold">{m.sender}</span>
                       <span className="text-textMuted">
                         {" "}
-                        ({ROLE[m.role] ?? m.role}), {whenText(m.when)}
+                        ({ROLE[m.role] ?? m.role}), {whenText(m.when, timeZone)}
                       </span>
                     </p>
                     <p className="break-words whitespace-pre-line">{m.body}</p>
@@ -64,7 +73,7 @@ export function BookingCase({ id, currency }: { id: number; currency: string }):
                       {r.party === "owner" ? "owner" : "renter"}
                     </h3>
                     <p className="text-textMuted text-sm">
-                      {r.by}, {whenText(r.when)}
+                      {r.by}, {whenText(r.when, timeZone)}
                     </p>
                     <p>
                       Mileage {r.odometer.toLocaleString("en-US")}, fuel {r.fuel_level}%
@@ -122,7 +131,7 @@ export function BookingCase({ id, currency }: { id: number; currency: string }):
                 {c.timeline.map((t, i) => (
                   <li key={i} className="border-border border-b py-2">
                     <p className="text-textMuted text-sm">
-                      {whenText(t.when)}, {t.who}
+                      {whenText(t.when, timeZone)}, {t.who}
                     </p>
                     <p className="break-words">{t.text}</p>
                     {t.reason ? <p className="text-textMuted text-sm">Reason: {t.reason}</p> : null}
