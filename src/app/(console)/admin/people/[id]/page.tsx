@@ -136,7 +136,7 @@ export default function PersonPage(): JSX.Element {
                       {c.name}
                     </Link>
                     <span className="text-sm">
-                      {c.city}, {money(c.daily_rate)} a day, {c.state}
+                      {c.city}, {money(c.daily_rate, c.currency)} a day, {c.state}
                     </span>
                   </li>
                 ))}
@@ -179,7 +179,7 @@ export default function PersonPage(): JSX.Element {
                       Claim #{c.id}, booking #{c.booking}
                     </Link>
                     <span className="text-sm">
-                      {money(c.amount_requested)}, <Badge>{c.status}</Badge>
+                      {money(c.amount_requested, c.currency)}, <Badge>{c.status}</Badge>
                     </span>
                   </li>
                 ))}

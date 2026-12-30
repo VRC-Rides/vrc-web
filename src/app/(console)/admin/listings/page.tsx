@@ -74,7 +74,7 @@ function Listings(): JSX.Element {
                     key: "price",
                     label: "Asking price",
                     sort: "price",
-                    render: (l) => (l.asking_price ? money(l.asking_price) : "Not set"),
+                    render: (l) => (l.asking_price ? money(l.asking_price, l.currency) : "Not set"),
                   },
                   {
                     key: "state",

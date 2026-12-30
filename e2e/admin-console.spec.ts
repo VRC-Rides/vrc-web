@@ -43,6 +43,7 @@ const COUNTS = {
 };
 const OVERVIEW = {
   counts: COUNTS,
+  waiting_for_owner: [],
   urgent: [
     {
       kind: "license",

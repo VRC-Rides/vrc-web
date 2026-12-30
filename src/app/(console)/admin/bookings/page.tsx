@@ -123,6 +123,7 @@ function Bookings(): JSX.Element {
   const view: Booking[] = rows(list.data);
   const { counts } = useConsole();
   const needAction = counts?.bookings ?? 0;
+  const waitingOwner = counts?.waiting_owner ?? 0;
   // Current and next are listed nearest first; all of them, newest pickup first unless chosen.
   const sort = params.sort || (params.view === "all" || params.status ? "-start_at" : "start_at");
 
@@ -145,17 +146,21 @@ function Bookings(): JSX.Element {
               ? "Needing action"
               : params.view === "all"
                 ? "All bookings"
-                : "Current and next"
+                : params.view === "owner"
+                  ? "Waiting for the owner"
+                  : "Current and next"
         }
       >
         <p className="text-textMuted measure text-sm" data-testid="bookings-view-note">
           {params.status
             ? "Showing the status you chose, from every period."
             : params.view === "attention"
-              ? "Requests waiting for the owner, card holds waiting to be confirmed, and trips of a suspended person. This is the number beside Bookings in the menu."
-              : params.view === "all"
-                ? "Every booking, newest pickup first."
-                : "Trips in progress, starting soon and waiting for a decision, nearest pickup first."}
+              ? "Card holds waiting to be confirmed, and trips of a suspended person. This is the number beside Bookings in the menu."
+              : params.view === "owner"
+                ? "Requests only the owner can answer. There is nothing for you to do unless one runs out."
+                : params.view === "all"
+                  ? "Every booking, newest pickup first."
+                  : "Trips in progress, starting soon and waiting for a decision, nearest pickup first."}
           {params.view !== "attention" && needAction ? (
             <>
               {" "}
@@ -165,6 +170,19 @@ function Bookings(): JSX.Element {
                 onClick={() => set({ view: "attention", status: "" })}
               >
                 {needAction} need action
+              </button>
+            </>
+          ) : null}
+          {params.view !== "owner" && waitingOwner ? (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="link"
+                data-testid="waiting-owner-link"
+                onClick={() => set({ view: "owner", status: "" })}
+              >
+                {waitingOwner} waiting for the owner
               </button>
             </>
           ) : null}
@@ -178,6 +196,11 @@ function Bookings(): JSX.Element {
             <option value="current">Current and next</option>
             <option value="attention">
               {counts ? `Needing action (${needAction})` : "Needing action"}
+            </option>
+            <option value="owner">
+              {counts?.waiting_owner
+                ? `Waiting for the owner (${counts.waiting_owner})`
+                : "Waiting for the owner"}
             </option>
             <option value="all">All bookings</option>
           </Select>

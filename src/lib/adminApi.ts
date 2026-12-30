@@ -20,6 +20,8 @@ export interface AdminPage<T> {
 export interface MenuCounts {
   approvals: number;
   bookings: number;
+  /** Requests only the owner can answer: shown plainly, never as admin work. */
+  waiting_owner: number;
   claims: number;
   reports: number;
   people: number;
@@ -41,6 +43,13 @@ export interface UrgentItem {
   booking: number | null;
   link: string;
 }
+export interface WaitingForOwner {
+  id: number;
+  car: string;
+  renter: string;
+  since: string | null;
+  link: string;
+}
 export interface TripLine {
   id: number;
   car: string;
@@ -53,6 +62,7 @@ export interface TripLine {
 export interface Overview {
   counts: MenuCounts;
   urgent: UrgentItem[];
+  waiting_for_owner: WaitingForOwner[];
   starting_today: TripLine[];
   returning_today: TripLine[];
   failures: { deposits: number; payments: number };
@@ -158,6 +168,7 @@ export interface CarRow {
   state: string;
   hidden_reason: string;
   daily_rate: string;
+  currency: string;
   owner_suspended: boolean;
 }
 export interface ListingRow {
@@ -169,6 +180,7 @@ export interface ListingRow {
   hidden: boolean;
   hidden_reason: string;
   asking_price: string;
+  currency: string;
   owner_suspended: boolean;
 }
 export interface PersonFull extends Omit<PersonRow, "trips" | "cars"> {
@@ -187,7 +199,13 @@ export interface PersonFull extends Omit<PersonRow, "trips" | "cars"> {
   }[];
   cars: CarRow[];
   listings: ListingRow[];
-  claims: { id: number; booking: number; status: string; amount_requested: string }[];
+  claims: {
+    id: number;
+    booking: number;
+    status: string;
+    amount_requested: string;
+    currency: string;
+  }[];
   reports_made: { id: number; kind: string; status: string }[];
   history: HistoryRow[];
 }

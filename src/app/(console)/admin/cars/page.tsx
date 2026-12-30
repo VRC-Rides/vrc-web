@@ -73,7 +73,7 @@ function Cars(): JSX.Element {
                     key: "rate",
                     label: "Daily rate",
                     sort: "rate",
-                    render: (c) => money(c.daily_rate),
+                    render: (c) => money(c.daily_rate, c.currency),
                   },
                   {
                     key: "state",
