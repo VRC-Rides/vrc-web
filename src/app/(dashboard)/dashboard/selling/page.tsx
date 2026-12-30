@@ -21,7 +21,7 @@ export default function SellingPage(): JSX.Element {
   return (
     <div className="space-y-fl-m">
       <PageTitle
-        title="Selling"
+        title="My listings"
         subtitle="Your cars for sale, and offers waiting for your answer."
         actions={
           block ? undefined : (

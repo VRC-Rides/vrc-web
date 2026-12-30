@@ -211,7 +211,7 @@ function IdentityContent(): JSX.Element {
   return (
     <div className="space-y-fl-m max-w-3xl">
       <PageTitle
-        title="Identity"
+        title="Driver's license"
         subtitle="Documents are stored privately and seen only by you and VRC Rides admins."
       />
       {safeNext ? (
