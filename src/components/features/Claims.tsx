@@ -116,7 +116,7 @@ export function ClaimView({
             {claim.renter_answered_at ? (
               <span className="text-textMuted text-sm">
                 {" "}
-                ({localDate(claim.renter_answered_at, undefined, true)})
+                ({localDate(claim.renter_answered_at, claim.timezone, true)})
               </span>
             ) : null}
           </p>
@@ -145,7 +145,7 @@ export function ClaimView({
             ) : null}
             {claim.decided_at ? (
               <p className="text-textMuted text-sm">
-                {localDate(claim.decided_at, undefined, true)}
+                {localDate(claim.decided_at, claim.timezone, true)}
               </p>
             ) : null}
           </div>

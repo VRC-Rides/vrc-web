@@ -86,7 +86,11 @@ export default function PersonPage(): JSX.Element {
                 rowHref={(b) => adminBookingHref(b.id)}
                 columns={[
                   { key: "car", label: "Booking", render: (b) => `#${b.id} ${b.car}` },
-                  { key: "start", label: "Pickup", render: (b) => localDate(b.start_at) },
+                  {
+                    key: "start",
+                    label: "Pickup",
+                    render: (b) => localDate(b.start_at, b.timezone),
+                  },
                   {
                     key: "status",
                     label: "Status",

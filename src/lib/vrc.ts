@@ -494,6 +494,8 @@ export interface DamageClaim {
   photos: ClaimPhoto[];
   answer_due_at: string | null;
   answer_due_text: string;
+  /** The car's time zone (IANA): every time on a claim reads in it. */
+  timezone?: string;
   renter_answer: string;
   renter_answered_at: string | null;
   deposit_takeable: string;
@@ -751,6 +753,8 @@ export interface DriverLicence {
   id: number;
   /** Admin queue: when the renter's card hold must be decided by (ISO), or null. */
   hold_deadline?: string | null;
+  /** The car's zone of the held booking that `hold_deadline` is for. */
+  hold_timezone?: string | null;
   user_email: string;
   legal_name: string;
   license_number_masked: string;
@@ -766,6 +770,7 @@ export interface DriverLicence {
     start_at: string;
     end_at: string;
     vehicle: string;
+    timezone?: string;
   } | null;
   /** Admin only: plain sentences about what looks wrong (expired, under age, name differs...). */
   warnings?: string[];
