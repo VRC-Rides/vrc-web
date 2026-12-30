@@ -33,6 +33,7 @@ const COUNTS = {
 const OVERVIEW = {
   counts: COUNTS,
   urgent: [],
+  waiting_for_owner: [],
   starting_today: [],
   returning_today: [],
   failures: { deposits: 0, payments: 0 },

@@ -97,7 +97,7 @@ export default function AdminHome(): JSX.Element {
               <Section title="Needs you now">
                 {d.urgent.length === 0 ? (
                   <p className="text-textMuted" data-testid="queues-empty">
-                    Nothing is waiting.
+                    {d.waiting_for_owner.length ? "Nothing waits for you." : "Nothing is waiting."}
                   </p>
                 ) : (
                   <ul className="border-border border-t" data-testid="urgent-list">
@@ -126,6 +126,29 @@ export default function AdminHome(): JSX.Element {
                     ))}
                   </ul>
                 )}
+                {d.waiting_for_owner.length ? (
+                  <div className="mt-fl-s" data-testid="waiting-owner">
+                    <h3 className="text-textMuted text-sm font-semibold">Waiting for the owner</h3>
+                    <p className="text-textMuted text-sm">
+                      Only the owner can answer these. Nothing for you to do unless one runs out.
+                    </p>
+                    <ul className="border-border mt-2 border-t">
+                      {d.waiting_for_owner.map((r) => (
+                        <li
+                          key={r.id}
+                          className="border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b py-3"
+                        >
+                          <Link className="link break-words" href={adminBookingHref(r.id)}>
+                            Booking #{r.id}, {r.car}
+                          </Link>
+                          <span className="text-textMuted text-sm">
+                            {r.since ? `Waiting ${ageText(r.since)}` : "Waiting"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </Section>
               <div className="space-y-fl-m">
                 <Section title="Starting in the next day">

@@ -6,6 +6,8 @@ import { useState } from "react";
 import { FormError, TextArea } from "@/components/common/Fields";
 import { Async, Notice } from "@/components/common/States";
 import { ClaimView, claimWord } from "@/components/features/Claims";
+import { PhotoThumbs, PhotoViewer, type PrivatePhoto } from "@/components/features/PhotoViewer";
+import { checkPhotoList } from "@/components/features/PrivatePhotos";
 import { Reading } from "@/components/features/TripSteps";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -183,6 +185,44 @@ function Person({ label, p }: { label: string; p: ClaimCaseData["renter"] }): JS
   );
 }
 
+/** Pickup photos beside return photos, so damage can be told from wear. Stacks on a narrow screen. */
+function ComparePhotos({ c }: { c: ClaimCaseData }): JSX.Element | null {
+  const [open, setOpen] = useState<string | null>(null);
+  const side = (k: "pickup" | "return"): PrivatePhoto[] => {
+    const word = k === "pickup" ? "Pickup" : "Return";
+    return [
+      ...checkPhotoList(c.checks[k].renter?.photos ?? [], `${word}, renter, `),
+      ...checkPhotoList(c.checks[k].owner?.photos ?? [], `${word}, owner, `),
+    ];
+  };
+  const pickup = side("pickup");
+  const back = side("return");
+  if (!pickup.length && !back.length) return null;
+  return (
+    <Card className="space-y-fl-s" data-testid="compare-photos">
+      <h2 className="t-card">Compare photos</h2>
+      <div className="gap-fl-m grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(20*var(--u))),1fr))]">
+        {(
+          [
+            ["Pickup", pickup],
+            ["Return", back],
+          ] as const
+        ).map(([title, list]) => (
+          <div key={title} className="space-y-2" data-testid={`compare-${title.toLowerCase()}`}>
+            <h3 className="font-medium">{title}</h3>
+            {list.length ? (
+              <PhotoThumbs photos={list} onOpen={setOpen} />
+            ) : (
+              <p className="text-textMuted text-sm">No photos.</p>
+            )}
+          </div>
+        ))}
+      </div>
+      <PhotoViewer photos={[...pickup, ...back]} openKey={open} onClose={() => setOpen(null)} />
+    </Card>
+  );
+}
+
 function CaseChecks({ c }: { c: ClaimCaseData }): JSX.Element {
   return (
     <Card className="space-y-fl-s">
@@ -269,6 +309,7 @@ export function ClaimCase({ id }: { id: number | string }): JSX.Element {
             <Card className="space-y-fl-s">
               <ClaimView claim={claim} role="admin" />
             </Card>
+            {c ? <ComparePhotos c={c} /> : null}
             {c ? <CaseChecks c={c} /> : null}
             {c?.messages.length ? (
               <Card className="space-y-2" data-testid="case-messages">
