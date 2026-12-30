@@ -58,7 +58,13 @@ export default function PersonPage(): JSX.Element {
           <Facts>
             <Field label="Country">{p.country}</Field>
             <Field label="Joined">{localDate(p.created_at)}</Field>
-            <Field label="Email">{p.email_verified ? "Verified" : "Not verified"}</Field>
+            <Field label="Email">
+              {p.email_stopped
+                ? `Stopped: ${p.email_stopped.toLowerCase()}${p.email_stopped_at ? `, ${localDate(p.email_stopped_at)}` : ""}. Emails go out again once the address is changed.`
+                : p.email_verified
+                  ? "Verified"
+                  : "Not verified"}
+            </Field>
             <Field label="Role">
               {p.is_super_admin ? "Super admin" : p.is_admin ? "Admin" : "Member"}
             </Field>

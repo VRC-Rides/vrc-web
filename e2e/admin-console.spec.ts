@@ -725,3 +725,25 @@ test.describe("fits every width and height", () => {
     }
   });
 });
+
+test.describe("email stopped", () => {
+  test("a bounced or complaining address shows in People and on the person page", async ({
+    page,
+    context,
+  }) => {
+    await signIn(context);
+    const stopped = { ...PERSON, email_stopped: "Marked our email as spam", email_stopped_at: "2026-12-30T10:00:00Z" };
+    await mockApi(
+      page,
+      consoleTable({
+        "GET /api/admin/people/": { body: { count: 1, page: 1, pages: 1, results: [stopped] } },
+        [`GET /api/admin/people/${PERSON.id}/`]: { body: { ...PERSON_FULL, ...stopped } },
+      }),
+    );
+    await page.goto("/admin/people");
+    await expect(page.getByRole("option", { name: "Email stopped" })).toHaveCount(1);
+    await expect(page.getByText("Email stopped", { exact: true }).last()).toBeVisible();
+    await page.goto(`/admin/people/${PERSON.id}`);
+    await expect(page.getByText(/Stopped: marked our email as spam/)).toBeVisible();
+  });
+});

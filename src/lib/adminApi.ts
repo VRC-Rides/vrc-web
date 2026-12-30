@@ -90,6 +90,9 @@ export interface PersonRow {
   trips: number | null;
   cars: number | null;
   mfa_enrolled?: boolean;
+  /** Why no email goes to this person ('' when it does): a bounce or a spam complaint reported by Amazon. */
+  email_stopped?: string;
+  email_stopped_at?: string | null;
 }
 export interface HistoryRow {
   id: number;

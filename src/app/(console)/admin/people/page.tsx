@@ -37,6 +37,7 @@ function People(): JSX.Element {
           <option value="admins">Admins</option>
           <option value="owners">Owners</option>
           <option value="renters">Renters</option>
+          <option value="email_stopped">Email stopped</option>
         </Select>
       </FilterBar>
       <Async loading={loading} error={error} data={data} onRetry={reload}>
@@ -70,6 +71,8 @@ function People(): JSX.Element {
                     render: (p) =>
                       p.suspended ? (
                         <Badge variant="danger">Suspended</Badge>
+                      ) : p.email_stopped ? (
+                        <Badge variant="warning">Email stopped</Badge>
                       ) : p.is_admin ? (
                         <Badge>Admin</Badge>
                       ) : (
