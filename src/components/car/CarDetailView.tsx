@@ -246,7 +246,12 @@ export async function CarDetailView({
           <h2 className="t-h2 mb-[max(1.1rem,1.6vw)]">More cars to drive</h2>
           <div className="grid-cards">
             {similar.slice(0, 3).map((c) => (
-              <CarCard key={c.id} car={c} from={from} />
+              // One unit on a car page: distances to the other cars read in this car's unit.
+              <CarCard
+                key={c.id}
+                car={{ ...c, country: car.country, distance_unit: car.distance_unit }}
+                from={from}
+              />
             ))}
           </div>
         </section>

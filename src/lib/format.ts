@@ -27,9 +27,16 @@ export function localDate(
     month: "short",
     day: "numeric",
     year: "numeric",
-    ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
+    // A time without the car's zone names the viewer's own zone ("3:05 PM PST"): a time is never shown zone-less.
+    ...(withTime
+      ? {
+          hour: "numeric",
+          minute: "2-digit",
+          ...(timeZone ? {} : { timeZoneName: "short" as const }),
+        }
+      : {}),
   }).format(new Date(plainDay ? `${iso}T12:00:00Z` : iso));
-  return withTime && timeZone ? `${text}, ${zoneName(timeZone)}` : text;
+  return withTime && timeZone ? `${text}, ${zoneName(timeZone)}` : text.replace(" at ", ", ");
 }
 
 /**

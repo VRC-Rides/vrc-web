@@ -113,7 +113,7 @@ export default function AdminHome(): JSX.Element {
                           <p className="text-textMuted text-sm">
                             {u.since ? `Waiting ${ageText(u.since)}` : "Waiting"}
                             {u.deadline
-                              ? `, decide by ${localDate(u.deadline, undefined, true)}`
+                              ? `, decide by ${u.deadline_text || localDate(u.deadline, undefined, true)}`
                               : ""}
                           </p>
                         </div>

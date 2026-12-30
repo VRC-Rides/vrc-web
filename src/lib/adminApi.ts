@@ -37,6 +37,7 @@ export interface UrgentItem {
   title: string;
   since: string | null;
   deadline: string | null;
+  deadline_text?: string;
   booking: number | null;
   link: string;
 }
