@@ -183,7 +183,7 @@ function Person({ label, p }: { label: string; p: ClaimCaseData["renter"] }): JS
   );
 }
 
-function CaseChecks({ c }: { c: ClaimCaseData }): JSX.Element {
+function CaseChecks({ c, timeZone }: { c: ClaimCaseData; timeZone?: string }): JSX.Element {
   return (
     <Card className="space-y-fl-s">
       <h2 className="t-card">Pickup and return</h2>
@@ -191,8 +191,8 @@ function CaseChecks({ c }: { c: ClaimCaseData }): JSX.Element {
         <div key={k} className="space-y-2" data-testid={`case-${k}`}>
           <h3 className="font-medium capitalize">{k}</h3>
           <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(14*var(--u))),1fr))]">
-            <Reading rec={c.checks[k].renter ?? null} label="Renter" />
-            <Reading rec={c.checks[k].owner ?? null} label="Owner" />
+            <Reading rec={c.checks[k].renter ?? null} label="Renter" timeZone={timeZone} />
+            <Reading rec={c.checks[k].owner ?? null} label="Owner" timeZone={timeZone} />
           </div>
         </div>
       ))}
@@ -269,7 +269,7 @@ export function ClaimCase({ id }: { id: number | string }): JSX.Element {
             <Card className="space-y-fl-s">
               <ClaimView claim={claim} role="admin" />
             </Card>
-            {c ? <CaseChecks c={c} /> : null}
+            {c ? <CaseChecks c={c} timeZone={claim.timezone} /> : null}
             {c?.messages.length ? (
               <Card className="space-y-2" data-testid="case-messages">
                 <h2 className="t-card">Messages</h2>
@@ -278,7 +278,7 @@ export function ClaimCase({ id }: { id: number | string }): JSX.Element {
                     <li key={i} className="text-sm">
                       <span className="font-semibold capitalize">{m.sender_role}</span>
                       <span className="text-textMuted">
-                        , {localDate(m.created_at, undefined, true)}
+                        , {localDate(m.created_at, claim.timezone, true)}
                       </span>
                       <p className="break-words whitespace-pre-line">{m.body}</p>
                     </li>

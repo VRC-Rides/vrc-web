@@ -62,7 +62,7 @@ function SuspendedTrips(): JSX.Element | null {
             label: "Suspended",
             render: (b) => (b.suspended === "renter" ? "Renter" : "Owner"),
           },
-          { key: "start", label: "Pickup", render: (b) => localDate(b.start_at, undefined, true) },
+          { key: "start", label: "Pickup", render: (b) => localDate(b.start_at, b.timezone, true) },
           {
             key: "act",
             label: "Decision",

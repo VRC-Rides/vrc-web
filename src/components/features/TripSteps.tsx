@@ -72,10 +72,12 @@ export function Reading({
   rec,
   label,
   you,
+  timeZone,
 }: {
   rec: ReadingData | null;
   label: string;
   you?: boolean;
+  timeZone?: string;
 }): JSX.Element {
   return (
     <div
@@ -101,7 +103,7 @@ export function Reading({
             </p>
           ) : null}
           <CheckPhotos photos={rec.photos} />
-          <p className="text-textMuted text-sm">{localDate(rec.created_at, undefined, true)}</p>
+          <p className="text-textMuted text-sm">{localDate(rec.created_at, timeZone, true)}</p>
         </>
       ) : (
         <p className="text-textMuted">Not recorded yet.</p>
@@ -486,8 +488,18 @@ function Step({
       ) : null}
       {anyRecord || step.open ? (
         <div className="gap-fl-s grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(14*var(--u))),1fr))]">
-          <Reading rec={step.renter} label="Renter" you={role === "renter"} />
-          <Reading rec={step.owner} label="Owner" you={role === "owner"} />
+          <Reading
+            rec={step.renter}
+            label="Renter"
+            you={role === "renter"}
+            timeZone={booking.timezone}
+          />
+          <Reading
+            rec={step.owner}
+            label="Owner"
+            you={role === "owner"}
+            timeZone={booking.timezone}
+          />
         </div>
       ) : null}
       {step.differ && !step.missing.some((m) => m.endsWith("_accepts_difference")) ? (
