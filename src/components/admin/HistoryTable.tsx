@@ -46,6 +46,12 @@ export function HistoryTable({ rows }: { rows: HistoryRow[] }): JSX.Element {
             <span>
               {r.change}
               {r.details ? <span className="text-textMuted block text-sm">{r.details}</span> : null}
+              {r.technical ? (
+                <details className="text-sm">
+                  <summary className="link cursor-pointer">Technical details</summary>
+                  <span className="text-textMuted block font-mono break-all">{r.technical}</span>
+                </details>
+              ) : null}
             </span>
           ),
         },

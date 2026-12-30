@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { hintClass, labelClass } from "@/components/ui/control";
 import { useAction } from "@/hooks/useLoad";
-import { localDate, money } from "@/lib/format";
+import { localDate, money, sentence } from "@/lib/format";
 import { bookings, claims, type Booking, type DamageClaim } from "@/lib/vrc";
 
 /** What was decided, in words. A decision that takes nothing is never called approved. */
@@ -103,8 +103,8 @@ export function ClaimView({
           {claim.answer_due_text && !claim.renter_answered_at ? (
             <p className="text-sm" data-testid="claim-due">
               {role === "renter"
-                ? `Answer by ${claim.answer_due_text}.`
-                : `The renter can answer until ${claim.answer_due_text}.`}
+                ? `Answer by ${sentence(claim.answer_due_text)}`
+                : `The renter can answer until ${sentence(claim.answer_due_text)}`}
             </p>
           ) : null}
         </>

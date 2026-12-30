@@ -296,3 +296,9 @@ export function carDistance(
   const n = stored === unit ? value : stored === "mi" ? value * 1.609344 : value / 1.609344;
   return `${Math.round(n).toLocaleString("en-US")} ${unit}`;
 }
+
+/** Text from the server that may or may not already end in a full stop, ended with exactly one. */
+export function sentence(text: string | null | undefined): string {
+  const t = (text ?? "").trim().replace(/[.\s]+$/, "");
+  return t ? `${t}.` : "";
+}

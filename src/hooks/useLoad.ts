@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { errorMessage } from "@/lib/vrc";
 
+/** What a page shows when the thing it asked for is gone (the API answered 404). */
+export const GONE_TEXT = "This item no longer exists.";
+
 /** Load data on mount (and when deps change) with loading, error and reload. */
 export function useLoad<T>(
   loader: () => Promise<{ data: T }>,
@@ -28,7 +31,8 @@ export function useLoad<T>(
       const res = await loaderRef.current();
       setData(res.data);
     } catch (err) {
-      setError(errorMessage(err, "Could not load this page."));
+      if ((err as { status?: number } | null)?.status === 404) setError(GONE_TEXT);
+      else setError(errorMessage(err, "Could not load this page."));
     } finally {
       setLoading(false);
     }
