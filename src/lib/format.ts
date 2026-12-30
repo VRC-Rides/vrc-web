@@ -32,6 +32,24 @@ export function localDate(
   return withTime && timeZone ? `${text}, ${zoneName(timeZone)}` : text;
 }
 
+/**
+ * The one way every deadline reads: the car's local time with the zone named, "Dec 30, 2026, 9:13 AM, Pacific time".
+ * Without a zone from the API the browser's own zone is named ("PST"), never left out.
+ */
+export function deadlineText(iso: string | null | undefined, timeZone?: string | null): string {
+  if (!iso) return "";
+  if (timeZone) return localDate(iso, timeZone, true);
+  const text = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(new Date(iso));
+  return text.replace(" at ", ", ");
+}
+
 /** "Jan 16 to Jan 17, 2027" from two calendar days (no time zone shifts a calendar day). */
 export function dayRangeText(from: string, to: string): string {
   const fmt = (iso: string, opts: Intl.DateTimeFormatOptions): string =>
@@ -301,4 +319,36 @@ export function carDistance(
 export function sentence(text: string | null | undefined): string {
   const t = (text ?? "").trim().replace(/[.\s]+$/, "");
   return t ? `${t}.` : "";
+}
+
+/** Offers waiting for an answer first (soonest deadline first), then the closed ones, newest first. */
+export function offersWaitingFirst<
+  T extends { status: string; expires_at: string; created_at: string },
+>(offers: readonly T[]): T[] {
+  return [...offers].sort((a, b) => {
+    const wa = a.status === "pending" || a.status === "countered";
+    const wb = b.status === "pending" || b.status === "countered";
+    if (wa !== wb) return wa ? -1 : 1;
+    return wa ? a.expires_at.localeCompare(b.expires_at) : b.created_at.localeCompare(a.created_at);
+  });
+}
+
+/**
+ * "12 miles from you" or "19 km from you" in the one unit of the car's own country, worked out from the
+ * straight-line kilometres the API sends. The API words it for the visitor's country, which would mix units
+ * on a car page (km beside the car's miles).
+ */
+export function distanceFromYou(car: {
+  country?: string | null;
+  distance_km?: number | null;
+  distance_text?: string | null;
+}): string | null {
+  if (car.distance_km == null) return car.distance_text ?? null;
+  const km = Number(car.distance_km);
+  if (!Number.isFinite(km)) return car.distance_text ?? null;
+  const suffix = /\bfrom this car\b/i.test(car.distance_text ?? "") ? "from this car" : "from you";
+  if (car.country === "CA")
+    return `${Math.max(1, Math.round(km)).toLocaleString("en-US")} km ${suffix}`;
+  const n = Math.max(1, Math.round(km * 0.621371));
+  return `${n.toLocaleString("en-US")} ${n === 1 ? "mile" : "miles"} ${suffix}`;
 }

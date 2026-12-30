@@ -40,6 +40,8 @@ export function memberMenu(who: {
   isOwner: boolean;
   hasTrips: boolean;
   hasListings: boolean;
+  /** Offers the person made as a buyer. */
+  hasOffersMade?: boolean;
 }): MemberMenu {
   if (who.isAdmin) return { groups: [{ title: "My account", items: [SETTINGS] }], cta: null };
   const hosts = who.isOwner;
@@ -71,9 +73,12 @@ export function memberMenu(who: {
       title: "Selling",
       items: [
         { href: ROUTES.SELLING, label: "My listings" },
-        { href: ROUTES.BUYING, label: "Offers" },
+        { href: ROUTES.OFFERS, label: "Offers" },
       ],
     });
+  if (who.hasOffersMade) {
+    groups.push({ title: "Buying", items: [{ href: ROUTES.BUYING, label: "Offers I made" }] });
+  }
   groups.push({ title: "Account", items: [MESSAGES, SETTINGS] });
   return { groups, cta: null };
 }

@@ -15,7 +15,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { carName, localDate, money, placeName } from "@/lib/format";
+import { carName, localDate, money, offersWaitingFirst, placeName } from "@/lib/format";
 import { market, privateFileUrl, type OwnerSaleListing } from "@/lib/vrc";
 
 function Documents({ id }: { id: number }): JSX.Element {
@@ -79,6 +79,8 @@ export default function ManageListingPage(): JSX.Element {
     [id],
   );
   const offers = useLoad(() => market.listingOffers(Number(id)), [id]);
+  const sortedOffers = offersWaitingFirst(offers.data ?? []);
+  const waiting = sortedOffers.some((o) => o.status === "pending" || o.status === "countered");
   const [draft, setDraft] = useState<ListingDraft | null>(null);
   const action = useAction();
   const save = useAction();
@@ -154,7 +156,11 @@ export default function ManageListingPage(): JSX.Element {
             ) : null}
             <div className="flex flex-wrap gap-2">
               {["active", "under_offer"].includes(l.status) ? (
-                <Button loading={action.busy} onClick={() => run("mark_sold")}>
+                <Button
+                  variant={waiting ? "secondary" : "primary"}
+                  loading={action.busy}
+                  onClick={() => run("mark_sold")}
+                >
                   Mark as sold
                 </Button>
               ) : null}
@@ -209,8 +215,8 @@ export default function ManageListingPage(): JSX.Element {
           </Modal>
           <section className="space-y-fl-s">
             <h2 className="t-card">Offers</h2>
-            {offers.data?.length ? (
-              offers.data.map((o) => (
+            {sortedOffers.length ? (
+              sortedOffers.map((o) => (
                 <OfferItem
                   key={o.id}
                   offer={o}

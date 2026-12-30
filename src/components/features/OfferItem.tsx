@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { useAction } from "@/hooks/useLoad";
-import { localDate, money } from "@/lib/format";
+import { deadlineText, localDate, money } from "@/lib/format";
 import { market, type Offer } from "@/lib/vrc";
 
 export function OfferItem({
@@ -26,6 +26,8 @@ export function OfferItem({
   const [counter, setCounter] = useState("");
   const [showCounter, setShowCounter] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  const [confirmCounter, setConfirmCounter] = useState(false);
   const mine = offer.viewer_party === "seller";
   const fromLabel =
     offer.made_by === "buyer"
@@ -46,7 +48,10 @@ export function OfferItem({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           {showListing ? (
-            <Link className="link text-sm" href={`/buy/${offer.listing}`}>
+            <Link
+              className="link text-sm"
+              href={mine ? `/dashboard/selling/${offer.listing}` : `/buy/${offer.listing}`}
+            >
               {offer.listing_title}
             </Link>
           ) : null}
@@ -61,7 +66,7 @@ export function OfferItem({
           <p className="text-textMuted text-sm">
             {localDate(offer.created_at)}
             {offer.status === "pending"
-              ? `, expires ${localDate(offer.expires_at, undefined, true)}`
+              ? `, answer by ${offer.expires_text || deadlineText(offer.expires_at, offer.timezone)}`
               : ""}
           </p>
         </div>
@@ -106,7 +111,7 @@ export function OfferItem({
           >
             Counter
           </Button>
-          <Button size="sm" variant="ghost" loading={busy} onClick={() => act("decline")}>
+          <Button size="sm" variant="ghost" loading={busy} onClick={() => setDeclining(true)}>
             Decline
           </Button>
         </div>
@@ -127,17 +132,7 @@ export function OfferItem({
               onChange={(e) => setCounter(e.target.value)}
             />
           </div>
-          <Button
-            disabled={!counter}
-            loading={busy}
-            onClick={() =>
-              run(async () => {
-                await market.counter(offer.id, counter, "");
-                setShowCounter(false);
-                onChange();
-              })
-            }
-          >
+          <Button disabled={!counter} loading={busy} onClick={() => setConfirmCounter(true)}>
             Send
           </Button>
         </div>
@@ -163,6 +158,58 @@ export function OfferItem({
               Yes, accept
             </Button>
             <Button variant="secondary" onClick={() => setConfirming(false)}>
+              Go back
+            </Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal
+        open={confirmCounter}
+        title="Send this counter-offer?"
+        onClose={() => setConfirmCounter(false)}
+      >
+        <div className="space-y-fl-s" data-testid="confirm-counter">
+          <p>
+            You counter with {money(counter, offer.currency)}. The other side has until the offer
+            deadline to answer.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              loading={busy}
+              onClick={() =>
+                void run(async () => {
+                  await market.counter(offer.id, counter, "");
+                  setConfirmCounter(false);
+                  setShowCounter(false);
+                  onChange();
+                })
+              }
+            >
+              Yes, send
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirmCounter(false)}>
+              Go back
+            </Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal open={declining} title="Decline this offer?" onClose={() => setDeclining(false)}>
+        <div className="space-y-fl-s" data-testid="confirm-decline">
+          <p>
+            You decline {money(offer.amount, offer.currency)}
+            {mine ? ` from ${offer.buyer_name}` : ""}. The offer is closed and it cannot be undone.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              loading={busy}
+              onClick={async () => {
+                await act("decline");
+                setDeclining(false);
+              }}
+            >
+              Yes, decline
+            </Button>
+            <Button variant="secondary" onClick={() => setDeclining(false)}>
               Go back
             </Button>
           </div>

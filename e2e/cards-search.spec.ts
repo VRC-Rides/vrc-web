@@ -174,9 +174,7 @@ test("miles in Boise, kilometers in Toronto, and never 0 km away", async ({ page
   await expect(page.getByTestId("car-card").first()).toContainText("In Toronto");
 });
 
-test("Make is chosen in the search box, shows as a removable tag", async ({
-  page,
-}, info) => {
+test("Make is chosen in the search box, shows as a removable tag", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "the phone uses one sheet, tested below");
   await page.setViewportSize({ width: 1536, height: 730 });
   await page.goto("/vehicles", { waitUntil: "networkidle" });
