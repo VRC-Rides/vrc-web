@@ -188,6 +188,14 @@ function OtherPerson({ booking, other }: { booking: Booking; other: string }): J
   // One name, once: the owner's full name from the pickup details when there is one, never the "the owner" placeholder.
   const real = other !== "the owner" && other !== "the renter" ? other : "";
   const otherName = isOwner ? real : booking.pickup?.owner_name || real;
+  // A trip that ended (canceled, declined, expired) has no pickup to show.
+  if (["cancelled", "declined", "expired"].includes(booking.status))
+    return (
+      <Card className="space-y-2">
+        <h2 className="t-card">{isOwner ? "Renter" : "Owner"}</h2>
+        {otherName ? <p data-testid="other-person">{otherName}</p> : null}
+      </Card>
+    );
   return (
     <Card className="space-y-2">
       <h2 className="t-card">{isOwner ? "Renter" : "Owner"}</h2>
@@ -248,6 +256,8 @@ export default function BookingPage(): JSX.Element {
         const cancellable =
           ["requested", "awaiting_payment", "held", "confirmed"].includes(b.status) ||
           (role === "admin" && b.status === "in_progress");
+        // An owner who is asked to answer a request answers with Accept and Decline, not "Cancel booking".
+        const awaitingOwner = isOwner && (b.status === "requested" || b.can_accept);
         const tripStarted = ["confirmed", "in_progress", "completed"].includes(b.status);
         const mine = role === "owner" ? "owner_to_renter" : "renter_to_owner";
         const step = nextStep(
@@ -421,7 +431,7 @@ export default function BookingPage(): JSX.Element {
                 <ReviewPanel booking={b} />
               </div>
             ) : null}
-            {cancellable ? <CancelPanel booking={b} onDone={reload} /> : null}
+            {cancellable && !awaitingOwner ? <CancelPanel booking={b} onDone={reload} /> : null}
           </div>
         );
       }}

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { CarPhoto, photoUrl } from "@/components/features/Cards";
 import { PriceLines } from "@/components/features/PriceLines";
 import { buttonClass } from "@/components/ui/Button";
-import { bookingRangeText, dayRangeText, money } from "@/lib/format";
+import { bookingRangeText, dayRangeText, distanceFromYou, money } from "@/lib/format";
 import { showDistance, usePlace } from "@/lib/place";
 import { DAY_RULE, timeLabel } from "@/lib/times";
 import type { Alternative, CheckoutInfo, NearestWindow, Quote } from "@/lib/vrc";
@@ -207,7 +207,7 @@ export function OtherCars({
       </H>
       <ul className="space-y-3">
         {others.map((car) => {
-          const far = showDistance(car.distance_text, place);
+          const far = showDistance(distanceFromYou(car), place);
           return (
             <li key={car.id}>
               <Link

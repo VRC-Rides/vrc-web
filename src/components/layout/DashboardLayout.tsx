@@ -63,7 +63,7 @@ function MemberNav({ open, close }: { open: boolean; close: () => void }): JSX.E
   const { user } = useAuth();
   const pathname = usePathname();
   const asOwner = useSearchParams().get("as") === "owner";
-  const [roles, setRoles] = useState({ hasTrips: false, hasListings: false });
+  const [roles, setRoles] = useState({ hasTrips: false, hasListings: false, hasOffersMade: false });
   const isAdmin = Boolean(user?.is_admin);
 
   useEffect(() => {
@@ -72,10 +72,16 @@ function MemberNav({ open, close }: { open: boolean; close: () => void }): JSX.E
     Promise.all([
       bookings.list({ as: "renter" }).catch(() => null),
       market.mine().catch(() => null),
-    ]).then(([trips, listings]) => {
+      market.myOffers("buyer").catch(() => null),
+    ]).then(([trips, listings, made]) => {
       if (!live) return;
       const tripRows = trips ? (Array.isArray(trips.data) ? trips.data : trips.data.results) : [];
-      setRoles({ hasTrips: tripRows.length > 0, hasListings: (listings?.data.length ?? 0) > 0 });
+      const madeRows = made ? (Array.isArray(made.data) ? made.data : made.data.results) : [];
+      setRoles({
+        hasTrips: tripRows.length > 0,
+        hasListings: (listings?.data.length ?? 0) > 0,
+        hasOffersMade: madeRows.length > 0,
+      });
     });
     return () => {
       live = false;
@@ -87,6 +93,7 @@ function MemberNav({ open, close }: { open: boolean; close: () => void }): JSX.E
     isOwner: Boolean(user?.is_owner),
     hasTrips: roles.hasTrips,
     hasListings: roles.hasListings,
+    hasOffersMade: roles.hasOffersMade,
   });
   return (
     <nav

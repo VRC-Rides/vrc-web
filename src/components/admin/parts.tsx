@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { FormError, TextArea } from "@/components/common/Fields";
 import { Button } from "@/components/ui/Button";
@@ -48,7 +48,10 @@ export interface Column<T> {
   render: (row: T) => ReactNode;
 }
 
-/** A table that turns into one card per row on a phone. The first column opens the row. */
+/**
+ * A table that turns into one compact card per row only when its columns no longer fit the space
+ * it has (measured, not a fixed width). The first column opens the row.
+ */
 export function DataTable<T>({
   columns,
   rows,
@@ -68,11 +71,34 @@ export function DataTable<T>({
   label: string;
 }): JSX.Element {
   const sortable = onSort ? columns.filter((c) => c.sort) : [];
+  const host = useRef<HTMLDivElement>(null);
+  const table = useRef<HTMLTableElement>(null);
+  const [cards, setCards] = useState(false);
+  // How wide the table needs to be; learned in table mode, kept while it shows as cards.
+  const needed = useRef(0);
+  useLayoutEffect(() => {
+    const box = host.current;
+    if (!box) return;
+    const decide = (): void => {
+      const room = box.clientWidth;
+      const t = table.current;
+      if (t && !cards) {
+        needed.current = t.scrollWidth;
+        setCards(t.scrollWidth > room + 1);
+      } else {
+        setCards(needed.current > room + 1);
+      }
+    };
+    decide();
+    const ro = new ResizeObserver(decide);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [rows, columns.length, cards]);
   return (
-    <>
-      {sortable.length ? (
+    <div ref={host} className="rtable-box">
+      {cards && sortable.length ? (
         // On a phone the headings are hidden, so the sort is a plain choice above the cards.
-        <label className="rtable-sort mb-3 text-sm">
+        <label className="mb-3 block text-sm">
           <span className="text-textMuted mb-1 block">Sort by</span>
           <select
             className="border-border bg-surface w-full rounded border px-3 py-2"
@@ -91,7 +117,7 @@ export function DataTable<T>({
           </select>
         </label>
       ) : null}
-      <table className="rtable" aria-label={label}>
+      <table ref={table} className={cn("rtable", cards && "rtable-cards")} aria-label={label}>
         <thead>
           <tr>
             {columns.map((c) => {
@@ -138,7 +164,7 @@ export function DataTable<T>({
           ))}
         </tbody>
       </table>
-    </>
+    </div>
   );
 }
 

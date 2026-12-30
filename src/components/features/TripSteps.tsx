@@ -39,7 +39,8 @@ export function missingText(
   step: TripStep,
 ): string | null {
   const name = NAME[key];
-  if (item === "deposit") return step.deposit_note || "Deposit not held yet. The trip cannot start.";
+  if (item === "deposit")
+    return step.deposit_note || "Deposit not held yet. The trip cannot start.";
   if (item === "renter" || item === "owner") {
     const who = item as Party;
     if (who === role) return `Waiting for you to record the ${name}.`;

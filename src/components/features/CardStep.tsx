@@ -164,6 +164,9 @@ export function CardStep({
       ) : countdown ? (
         <Notice tone="warning">Give your card within {countdown} to keep these dates.</Notice>
       ) : null}
+      {booking.late_pickup_text && !declined ? (
+        <p data-testid="late-pickup">{booking.late_pickup_text}</p>
+      ) : null}
       {declined ? (
         <div role="alert" className="space-y-2">
           <p className="text-danger font-medium">{DECLINED}</p>
@@ -182,9 +185,6 @@ export function CardStep({
         >
           <h3 className="t-card">Test payment, no real money</h3>
           {booking.hold_text ? <p data-testid="hold-text">{booking.hold_text}</p> : null}
-          {booking.late_pickup_text ? (
-            <p data-testid="late-pickup">{booking.late_pickup_text}</p>
-          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button loading={testBusy} onClick={() => void testPay("success")}>
               Pay (test)

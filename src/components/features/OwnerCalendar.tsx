@@ -45,7 +45,7 @@ function rangeText(e: OwnerCalendarEntry): string {
 }
 
 /** Bookings and blocked days of all my cars in one month view, with block and unblock. */
-export function OwnerCalendar(): JSX.Element {
+export function OwnerCalendar({ hideTitle = false }: { hideTitle?: boolean }): JSX.Element {
   // Today where the owner is: never the UTC date, which is tomorrow or yesterday for part of the day.
   const today = todayLocal();
   const [cursor, setCursor] = useState(() => ({
@@ -112,12 +112,10 @@ export function OwnerCalendar(): JSX.Element {
       aria-labelledby="owner-cal-title"
       data-testid="owner-calendar"
     >
-      <h2 id="owner-cal-title" className="t-h3">
+      <h2 id="owner-cal-title" className={hideTitle ? "sr-only" : "t-h3"}>
         Calendar
       </h2>
-      <p className="text-textMuted">
-        Bookings and blocked days of your cars. Block days when a car is not available.
-      </p>
+      <p className="text-textMuted">Block days when a car is not available.</p>
       <Card className="space-y-fl-s">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex items-center gap-2">

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { apiGet } from "@/lib/api";
+import { distanceFromYou } from "@/lib/format";
 import { placeParams, usePlace } from "@/lib/place";
 import type { Vehicle } from "@/lib/vrc";
 
@@ -15,7 +16,7 @@ export function CarDistance({ carId }: { carId: number }): JSX.Element | null {
     let stale = false;
     const q = new URLSearchParams(placeParams(place)).toString();
     apiGet<Vehicle>(`/api/vehicles/${carId}/?${q}`)
-      .then((r) => !stale && setText(r.data.distance_text ?? null))
+      .then((r) => !stale && setText(distanceFromYou(r.data)))
       .catch(() => !stale && setText(null));
     return () => {
       stale = true;

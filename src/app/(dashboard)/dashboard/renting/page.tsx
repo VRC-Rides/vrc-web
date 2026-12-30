@@ -31,7 +31,11 @@ function Trips(): JSX.Element {
   // The "Bookings of my cars" list is only for people who have cars.
   const myCars = useLoad(() => cars.mine());
   const hasCars = (myCars.data?.length ?? 0) > 0;
-  const side = params.get("as") === "owner" && hasCars ? "owner" : "renter";
+  // An owner who has never rented sees hosting only: no "My trips" tab, no renter wording.
+  const myTrips = useLoad(() => bookings.list({ as: "renter" }));
+  const rents = !myTrips.data || rows(myTrips.data).length > 0;
+  const hostOnly = hasCars && !rents;
+  const side = hasCars && (hostOnly || params.get("as") === "owner") ? "owner" : "renter";
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
   const { items } = useTodo();
   const { data, loading, error, reload } = useLoad(
@@ -47,13 +51,15 @@ function Trips(): JSX.Element {
       <PageTitle
         title={side === "owner" ? "Requests and bookings" : "Trips"}
         subtitle={
-          hasCars
-            ? "Cars you have booked, bookings of your cars, and what to do next."
-            : "Cars you have booked, and what to do next."
+          hostOnly
+            ? "Requests for your cars, bookings of your cars, and what to do next."
+            : hasCars
+              ? "Cars you have booked, bookings of your cars, and what to do next."
+              : "Cars you have booked, and what to do next."
         }
       />
       <TodoList items={items} kinds={TRIP_KINDS} />
-      {hasCars ? (
+      {hasCars && !hostOnly ? (
         <Tabs
           label="Whose trips"
           value={side}

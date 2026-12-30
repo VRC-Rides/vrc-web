@@ -386,7 +386,7 @@ export function AdminShell({ children }: { children: ReactNode }): JSX.Element {
             </nav>
             <AccountLinks className="border-border flex flex-wrap border-t p-4 md:hidden" />
           </aside>
-          <main id="main" className="px-gutter py-fl-m rtable-host min-w-0 flex-1">
+          <main id="main" className="px-gutter py-fl-m min-w-0 flex-1">
             {children}
           </main>
         </div>

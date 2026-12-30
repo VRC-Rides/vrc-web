@@ -8,7 +8,7 @@ import { claimWord } from "@/components/features/Claims";
 import { Card } from "@/components/ui/Card";
 import { useLoad } from "@/hooks/useLoad";
 import { linkedClass, useLinkedBooking } from "@/hooks/useLinkedBooking";
-import { money } from "@/lib/format";
+import { money, sentence } from "@/lib/format";
 import { admin, rows } from "@/lib/vrc";
 
 const FILTERS = [
@@ -59,7 +59,7 @@ export default function ClaimsPage(): JSX.Element {
                         {c.status === "open"
                           ? c.can_decide
                             ? ". Ready to decide."
-                            : `. Waiting for the renter until ${c.answer_due_text}.`
+                            : `. Waiting for the renter until ${sentence(c.answer_due_text)}`
                           : ""}
                       </p>
                     </Card>

@@ -14,6 +14,7 @@ export const ROUTES = {
   SELLING: "/dashboard/selling",
   SELLING_NEW: "/dashboard/selling/new",
   BUYING: "/dashboard/buying",
+  OFFERS: "/dashboard/offers",
   MESSAGES: "/dashboard/messages",
   PAYOUTS: "/dashboard/payouts",
   IDENTITY: "/dashboard/identity",

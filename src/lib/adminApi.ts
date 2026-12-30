@@ -106,6 +106,8 @@ export interface HistoryRow {
   change: string;
   details: string;
   reason: string;
+  /** Stripe and raw ids, for support only; may be empty. */
+  technical?: string;
 }
 export interface AlertRow {
   id: number;
@@ -113,6 +115,8 @@ export interface AlertRow {
   body: string;
   when: string;
   link: { label: string; href: string } | null;
+  /** The item this alert was about no longer exists: no link, say so. */
+  gone?: boolean;
   read: boolean;
   done: boolean;
 }

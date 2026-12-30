@@ -46,11 +46,11 @@ export default function BuyingPage(): JSX.Element {
     <div className="space-y-fl-l">
       <PageTitle
         title="Buying"
-        subtitle="Your offers, the cars you saved, and searches that email you."
+        subtitle="Offers you made on cars for sale, the cars you saved, and searches that email you."
       />
       <TodoList items={items} kinds={["counter_to_answer", "unread_messages"]} />
       <section className="space-y-fl-s">
-        <h2 className="t-h3">My offers</h2>
+        <h2 className="t-h3">Offers I made</h2>
         <Async
           loading={offers.loading}
           error={offers.error}

@@ -872,6 +872,10 @@ export interface Offer {
   message: string;
   status: string;
   expires_at: string;
+  /** The car's time zone (IANA), when the API sends it; deadlines name it. */
+  timezone?: string;
+  /** The deadline worded by the server in the car's local time, zone named. */
+  expires_text?: string;
   created_at: string;
   viewer_party: "buyer" | "seller" | null;
   can_respond: boolean;

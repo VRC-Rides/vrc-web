@@ -67,14 +67,21 @@ function Alerts(): JSX.Element {
                       ) : null}
                       <p className="text-textMuted text-sm">
                         {whenText(a.when)}
-                        {a.link ? (
+                        {a.gone || !a.link ? (
+                          a.gone ? (
+                            <>
+                              {", "}
+                              <span data-testid="alert-gone">This item no longer exists</span>
+                            </>
+                          ) : null
+                        ) : (
                           <>
                             {", "}
                             <Link className="link" href={a.link.href}>
                               {a.link.label}
                             </Link>
                           </>
-                        ) : null}
+                        )}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">

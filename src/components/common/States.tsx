@@ -1,8 +1,13 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { GONE_TEXT } from "@/hooks/useLoad";
 import { BOOKING_STATUS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -93,6 +98,24 @@ export function Empty({
   return <EmptyState message={message} action={action} />;
 }
 
+/** A calm message for something that was deleted or never existed, with a way back. */
+export function GoneBox(): JSX.Element {
+  const pathname = usePathname() ?? "";
+  const section = /^\/admin\/[^/]+/.exec(pathname)?.[0];
+  return (
+    <div role="status" className="border-border bg-surface p-fl-m rounded-md border">
+      <p className="t-card">{GONE_TEXT}</p>
+      {section ? (
+        <p className="mt-2">
+          <Link className="link" href={section}>
+            Back to the list
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** Renders loading / error / content. */
 export function Async<T>({
   loading,
@@ -108,6 +131,7 @@ export function Async<T>({
   children: (data: T) => ReactNode;
 }): JSX.Element {
   if (loading && data === null) return <ListSkeleton />;
+  if (error === GONE_TEXT) return <GoneBox />;
   if (error) return <ErrorBox message={error} onRetry={onRetry} />;
   if (data === null) return <ListSkeleton />;
   return <>{children(data)}</>;

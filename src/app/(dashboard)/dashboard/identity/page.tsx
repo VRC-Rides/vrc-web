@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { localDate } from "@/lib/format";
+import { localDate, sentence } from "@/lib/format";
 import { safeNextPath } from "@/lib/safe-next";
 import { identity, type DriverLicence, type OwnerVerification } from "@/lib/vrc";
 
@@ -62,7 +62,7 @@ function OwnerVerificationCard(): JSX.Element {
       {data?.status === "approved" ? <Notice tone="success">You&apos;re verified.</Notice> : null}
       {resubmit ? (
         <Notice tone="warning">
-          Not approved: {data?.rejection_reason}. Upload new documents below.
+          Not approved: {sentence(data?.rejection_reason)} Upload new documents below.
         </Notice>
       ) : null}
       {!data || resubmit ? (
@@ -137,7 +137,7 @@ function LicenceCard(): JSX.Element {
       ) : null}
       {resubmit ? (
         <Notice tone="warning">
-          Not approved: {data?.rejection_reason}. Correct the details and resubmit.
+          Not approved: {sentence(data?.rejection_reason)} Correct the details and resubmit.
         </Notice>
       ) : null}
       {!data || resubmit ? (
@@ -211,7 +211,7 @@ function IdentityContent(): JSX.Element {
   return (
     <div className="space-y-fl-m max-w-3xl">
       <PageTitle
-        title="Identity"
+        title="Driver's license"
         subtitle="Documents are stored privately and seen only by you and VRC Rides admins."
       />
       {safeNext ? (
