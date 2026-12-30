@@ -81,7 +81,8 @@ export function TodoList({
               <p className="break-words">{item.label}</p>
               {item.due_at ? (
                 <p className="text-textMuted text-sm">
-                  {DUE_WORD[item.kind] ?? "By"} {localDate(item.due_at, undefined, true)}
+                  {DUE_WORD[item.kind] ?? "By"}{" "}
+                  {item.due_text || localDate(item.due_at, undefined, true)}
                 </p>
               ) : null}
             </div>

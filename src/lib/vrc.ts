@@ -196,6 +196,8 @@ export interface TodoItem {
   web_path: string;
   app_path: string;
   due_at?: string;
+  /** The deadline in the car's own time with the zone named. */
+  due_text?: string;
 }
 export interface OwnerCalendarEntry {
   vehicle_id: number;
