@@ -64,7 +64,7 @@ export function OfferItem({
             </p>
           ) : null}
           <p className="text-textMuted text-sm">
-            {localDate(offer.created_at)}
+            {localDate(offer.created_at, offer.timezone)}
             {offer.status === "pending"
               ? `, answer by ${offer.expires_text || deadlineText(offer.expires_at, offer.timezone)}`
               : ""}

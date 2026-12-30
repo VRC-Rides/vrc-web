@@ -44,6 +44,7 @@ async function load(tab: Tab, decided: boolean): Promise<Review[]> {
       title: l.legal_name || "Driver's license",
       sub: l.user_email,
       deadline: l.hold_deadline,
+      timezone: l.hold_timezone ?? l.booking?.timezone ?? null,
       since: l.submitted_at,
       booking: l.booking?.id ?? null,
       pickup: l.booking?.start_at ?? null,
@@ -59,7 +60,7 @@ async function load(tab: Tab, decided: boolean): Promise<Review[]> {
           ? ([
               [
                 "Needed for",
-                `${l.booking.vehicle}, ${localDate(l.booking.start_at)} to ${localDate(l.booking.end_at)}`,
+                `${l.booking.vehicle}, ${localDate(l.booking.start_at, l.booking.timezone)} to ${localDate(l.booking.end_at, l.booking.timezone)}`,
               ],
             ] as [string, string][])
           : []),
@@ -224,12 +225,12 @@ function Queue({ tab, onChanged }: { tab: Tab; onChanged: () => void }): JSX.Ele
                   <span className="block break-words">{r.title}</span>
                   <span className="text-textMuted block text-sm break-words">
                     {r.booking
-                      ? `Booking #${r.booking}${r.pickup ? `, pickup ${localDate(r.pickup)}` : ""}`
+                      ? `Booking #${r.booking}${r.pickup ? `, pickup ${localDate(r.pickup, r.timezone ?? undefined)}` : ""}`
                       : "No active booking"}
                   </span>
                   <span className="text-textMuted block text-sm break-words">
                     {r.deadline
-                      ? `Decide by ${localDate(r.deadline, undefined, true)}`
+                      ? `Decide by ${localDate(r.deadline, r.timezone ?? undefined, true)}`
                       : r.since
                         ? `Waiting ${ageText(r.since)}`
                         : r.sub}

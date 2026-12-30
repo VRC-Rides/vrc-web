@@ -71,7 +71,7 @@ const NAMES: Record<string, string> = {
   "America/Metlakatla": "Alaska time",
   // Hawaii
   "Pacific/Honolulu": "Hawaii time",
-  "America/Adak": "Hawaii time",
+  "America/Adak": "Hawaii-Aleutian time",
 };
 
 /** "America/Boise" gives "Mountain time". An unknown zone gives "local time", never the raw name. */

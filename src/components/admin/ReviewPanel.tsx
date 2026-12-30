@@ -20,6 +20,8 @@ export interface Review {
   /** Who it is about, for the list. */
   sub: string;
   deadline?: string | null;
+  /** The car's time zone (IANA) for the pickup and the deadline. */
+  timezone?: string | null;
   booking?: number | null;
   /** The pickup day of the booking this is needed for. */
   pickup?: string | null;
@@ -91,12 +93,12 @@ export function ReviewPanel({
         ) : null}
         {review.pickup ? (
           <p className="text-sm" data-testid="pickup-date">
-            Pickup {localDate(review.pickup, undefined, true)}
+            Pickup {localDate(review.pickup, review.timezone ?? undefined, true)}
           </p>
         ) : null}
         {review.deadline ? (
           <p className="text-warning mt-1 font-semibold" data-testid="hold-deadline">
-            Card held, decide by {localDate(review.deadline, undefined, true)} (your time)
+            Card held, decide by {localDate(review.deadline, review.timezone ?? undefined, true)}
           </p>
         ) : null}
       </header>

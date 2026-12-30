@@ -57,6 +57,7 @@ export interface TripLine {
   start_at: string;
   end_at: string;
   status: string;
+  timezone?: string;
 }
 export interface Overview {
   counts: MenuCounts;
@@ -187,8 +188,15 @@ export interface PersonFull extends Omit<PersonRow, "trips" | "cars"> {
   email_verified: boolean;
   license: { id: number; status: string; expiry_date: string | null } | null;
   owner_verification: { id: number; status: string } | null;
-  trips: { id: number; car: string; start_at: string; status: string }[];
-  hosted: { id: number; car: string; renter: string; start_at: string; status: string }[];
+  trips: { id: number; car: string; start_at: string; status: string; timezone?: string }[];
+  hosted: {
+    id: number;
+    car: string;
+    renter: string;
+    start_at: string;
+    status: string;
+    timezone?: string;
+  }[];
   cars: CarRow[];
   listings: ListingRow[];
   claims: {
@@ -208,6 +216,7 @@ export interface SuspendedTrip {
   owner: string;
   start_at: string;
   status: string;
+  timezone?: string;
   suspended: "renter" | "owner";
 }
 

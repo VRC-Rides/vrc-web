@@ -31,7 +31,7 @@ function Trips({ items, empty }: { items: TripLine[]; empty: string }): JSX.Elem
             #{t.id} {t.car}, {t.renter}
           </Link>
           <span className="flex items-center gap-3 text-sm">
-            {localDate(t.start_at, undefined, true)}
+            {localDate(t.start_at, t.timezone, true)}
             <StatusBadge status={t.status} />
           </span>
         </li>
