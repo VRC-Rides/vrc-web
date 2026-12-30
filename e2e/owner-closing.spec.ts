@@ -236,3 +236,10 @@ test("Calendar's title shows once", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toHaveCount(1);
   await expect(page.locator("h1,h2,h3").filter({ hasText: /^Calendar$/ })).toHaveCount(2);
 });
+
+test("similar cars on a US car page read in miles, even a Canadian one", () => {
+  // The car page passes its own country to each similar card (CarDetailView).
+  expect(
+    distanceFromYou({ country: "US", distance_km: 823, distance_text: "511 miles from this car" }),
+  ).toBe("511 miles from this car");
+});
