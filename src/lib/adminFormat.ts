@@ -1,3 +1,5 @@
+import { deadlineText } from "@/lib/format";
+
 /** "3 days", "5 hours": how long ago something was. */
 export function ageText(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "";
@@ -11,8 +13,10 @@ export function ageText(iso: string | null | undefined, now = Date.now()): strin
 }
 
 /** "Dec 29, 2026, 3:05 PM PST": a time in the viewer's zone, with the zone named. */
-export function whenText(iso: string | null | undefined): string {
+/** A moment on a booking reads in the car's zone when it is given ("..., Mountain time"), else the viewer's, named. */
+export function whenText(iso: string | null | undefined, timeZone?: string | null): string {
   if (!iso) return "";
+  if (timeZone) return deadlineText(iso, timeZone);
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
