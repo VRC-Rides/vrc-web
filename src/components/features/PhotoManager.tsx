@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { FormError } from "@/components/common/Fields";
 import { Button } from "@/components/ui/Button";
+import { PHOTO_ACCEPT, PHOTO_HINT, photoProblem, preparePhoto } from "@/lib/photoPrep";
 import { errorMessage } from "@/lib/vrc";
 
 interface Photo {
@@ -13,7 +14,7 @@ interface Photo {
   image?: string;
 }
 
-/** Upload / remove public photos (JPG, PNG, WebP; resized by the browser is fine). */
+/** Upload / remove public photos (JPEG, PNG, WebP or HEIC; big ones are shrunk first). */
 export function PhotoManager({
   photos,
   upload,
@@ -36,7 +37,11 @@ export function PhotoManager({
     setBusy(true);
     setError(null);
     try {
-      for (const file of Array.from(files)) await upload(file);
+      for (const file of Array.from(files)) {
+        const problem = photoProblem(file);
+        if (problem) throw new Error(problem);
+        await upload(await preparePhoto(file));
+      }
       onChange();
     } catch (err) {
       setError(errorMessage(err, "Upload failed."));
@@ -128,14 +133,12 @@ export function PhotoManager({
         <input
           type="file"
           className="sr-only"
-          accept="image/jpeg,image/png,image/webp"
+          accept={PHOTO_ACCEPT}
           multiple
           onChange={(e) => onFiles(e.target.files)}
         />
         <span className="text-text font-semibold">{busy ? "Uploading…" : "Add photos"}</span>
-        <span className="text-sm">
-          JPG, PNG or WebP, up to 5 MB each. Start with the best side of the car.
-        </span>
+        <span className="text-sm">{PHOTO_HINT} Start with the best side of the car.</span>
       </label>
       <FormError message={error} />
     </div>

@@ -170,12 +170,12 @@ test("the owner's name shows once in the owner box, never beside the words the o
   await expect(box).toContainText("208-555-0100");
 });
 
-test("a canceled trip never says the address comes once the booking is confirmed", async ({
+test("a canceled trip has no Pickup section and never says the address comes once the booking is confirmed", async ({
   context,
   page,
 }) => {
   await signedInTrip(context, page, { status: "cancelled", cancelled_by: "renter" });
-  await expect(page.getByRole("heading", { name: "Pickup" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pickup" })).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("once the booking is confirmed");
 });
 

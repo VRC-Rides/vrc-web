@@ -373,7 +373,7 @@ export default function PayoutsPage(): JSX.Element {
   return (
     <div className="space-y-fl-m">
       <PageTitle
-        title={renterOnly ? "Payments" : "Payouts"}
+        title={renterOnly ? "Payments" : "Earnings"}
         subtitle={
           renterOnly
             ? "What you paid for your trips."

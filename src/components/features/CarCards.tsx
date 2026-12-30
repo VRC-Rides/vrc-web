@@ -5,7 +5,14 @@ import { useState } from "react";
 
 import { PhotoCarousel, PhotoViewer } from "@/components/features/CarPhotos";
 import { FavoriteButton } from "@/components/features/FavoriteButton";
-import { BOOKING_STATUS, carName, money, placeName, seatsLabel } from "@/lib/format";
+import {
+  BOOKING_STATUS,
+  carName,
+  distanceFromYou,
+  money,
+  placeName,
+  seatsLabel,
+} from "@/lib/format";
 import { photosOf } from "@/lib/photos";
 import { kmBetween, showDistance, usePlace } from "@/lib/place";
 import { distanceText, fromKm, type Unit } from "@/lib/search";
@@ -176,7 +183,7 @@ export function CarCard({
       distance={
         place
           ? null
-          : (visitorDistance(car, remembered) ?? showDistance(car.distance_text, remembered))
+          : (visitorDistance(car, remembered) ?? showDistance(distanceFromYou(car), remembered))
       }
       facts={[cap(car.transmission), seatsLabel(car.seats)]}
       href={href ?? withFrom(`/vehicles/${car.id}`, from, true)}
